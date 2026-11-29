@@ -296,7 +296,7 @@ return maplibregl$1;
   .kzrep .wlp i { height: 5px; background: #E1E6EE; border-radius: 3px; position: relative; } .kzrep .wlp i b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--navy); border-radius: 3px; } .kzrep .wlp em { font-style: normal; text-align: right; font-weight: 700; color: var(--navy); }
   .kzrep table.dpr td.nm { width: 26%; } .kzrep table.dpr td:nth-child(2) { width: 52%; font-size: 11px; line-height: 1.4; } .kzrep table.dpr td.c { font-size: 9px; line-height: 1.3; white-space: normal; color: var(--mid); }
   .kzrep .dmik > div { min-width: 0; overflow: hidden; } .kzrep .dmik table { table-layout: fixed; width: 100%; } .kzrep .dmik th:nth-child(2) { width: 13mm; } .kzrep .dmik th:nth-child(3) { width: 14mm; } .kzrep .dmik th:nth-child(4) { width: 21mm; }
-  .kzrep .dmik { display: grid; grid-template-columns: minmax(0, 1fr) 84mm; gap: 6mm; align-items: start; } .kzrep .kzmap2 { margin: 0; } .kzrep .kzmap2 img, .kzrep .kzmap2 .ph { width: 84mm; height: 98mm; display: block; border-radius: 10px; object-fit: cover; }
+  .kzrep .dmik { display: grid; grid-template-columns: minmax(0, 1fr) 84mm; gap: 6mm; align-items: start; } .kzrep .kzmap2 { margin: 0; } .kzrep .kzmap2 { margin: 0 0 4mm; } .kzrep .kzmap2 img, .kzrep .kzmap2 .ph { width: 100%; height: 100mm; display: block; border-radius: 10px; object-fit: cover; }
   .kzrep .kzmap2 .ph { background: #F3F5F9; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--mid); } .kzrep .kzmap2 figcaption { font: 500 8px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-top: 4px; }
   .kzrep table.dacc.narrow td, .kzrep table.dacc.narrow th { font-size: 10px; padding-left: 3px; padding-right: 3px; } .kzrep table.dacc.narrow td.nm small { display: block; margin: 1px 0 0 12px; font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kzrep table.dacc.narrow td.nm { width: auto; max-width: 30mm; white-space: normal; } .kzrep table.dacc.narrow .ev { font-size: 9px; padding: 1px 6px 1px 5px; } .kzrep table.dacc.narrow .bm { min-width: 0; display: block; font-size: 8.5px; }
@@ -5565,10 +5565,10 @@ return maplibregl$1;
     if (acc.length || wlh) {
       // links Nahversorgung (Tabelle), rechts Karte mit eingefärbten Gebäuden; darunter Wohnlage und Verkehrsanbindung
       const s2 = SHOT2.key === shot2Key() && SHOT2.url;
-      const map2 = `<figure class="kzmap2" id="kzMap2">${s2 ? `<img src="${SHOT2.url}" alt="Erreichbarkeit"><figcaption>Nächste Einrichtungen · M 1:${SHOT2.sc.toLocaleString('de-DE')}</figcaption>` : `<div class="ph">${SHOT2.key === shot2Key() && SHOT2.fail ? 'Karte gerade nicht verfügbar' : 'Karte wird erstellt …'}</div>`}</figure>`;
+      const map2 = `<figure class="kzmap2" id="kzMap2">${s2 ? `<img src="${SHOT2.url}" alt="Erreichbarkeit"><figcaption>Nächste Einrichtungen (Gebäude eingefärbt) · Häufungen schattiert · M 1:${SHOT2.sc.toLocaleString('de-DE')}</figcaption>` : `<div class="ph">${SHOT2.key === shot2Key() && SHOT2.fail ? 'Karte gerade nicht verfügbar' : 'Karte wird erstellt …'}</div>`}</figure>`;
       if (!s2 && P.kz && P.kz.infra) setTimeout(() => mapShot2().catch(() => {}), 50);
-      const accN = acc.find(h => h.includes('narrow')) || '', accA = acc.find(h => !h.includes('narrow')) || '';
-      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + `<div class="dmik"><div>${accN}</div>${map2}</div>` });
+      const accN = acc.find(h => h.includes(' nahv')) || '', accA = acc.find(h => !h.includes(' nahv')) || '';
+      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + map2 + accN });
       if (wlh || accA) SEC.mik.push({ h: wlh + accA + ACC_SRC });
     }
     // 4 Grundstück und Planungsrecht
@@ -5675,7 +5675,7 @@ return maplibregl$1;
   function accTable(rows) {
     if (!rows.length) return '';
     const tr = r => { const R = RATE(r.p); return `<tr><td class="nm">${r.id && ACOL[r.id] ? `<i class="sw" style="background:${ACOL[r.id]}"></i>` : ''}${esc(r.n)}${r.nm ? ` <small>${esc(cut(r.nm, 30))}</small>` : ''}</td><td class="v">${esc(r.dist)}</td><td class="v">${r.bm.t == null ? '–' : `<span class="bm">${r.bm.m}</span> ${r.bm.est ? 'ca. ' : ''}${fmtM(r.bm.t)}`}</td><td class="e">${R ? `<span class="ev ${R[1]}"><i></i>${R[0]}</span>` : ''}</td></tr>`; };
-    const grp = (g, t) => { const x = rows.filter(r => r.g === g); return x.length ? `<table class="dacc${g === 'n' ? ' narrow' : ''}"><tr><th class="g">${g === 'n' ? 'Nahversorgung' : t}</th><th>${g === 'n' ? 'Entf.' : 'Entfernung'}</th><th>${g === 'n' ? 'Weg' : 'Bestes Verkehrsmittel'}</th><th>${g === 'n' ? '' : 'Bewertung'}</th></tr>${x.map(tr).join('')}</table>` : ''; };
+    const grp = (g, t) => { const x = rows.filter(r => r.g === g); return x.length ? `<table class="dacc${g === 'n' ? ' nahv' : ''}"><tr><th class="g">${t}</th><th>Entfernung</th><th>Bestes Verkehrsmittel</th><th>Bewertung</th></tr>${x.map(tr).join('')}</table>` : ''; };
     return [grp('n', 'Nahversorgung und Infrastruktur'), grp('a', 'Verkehrsanbindung')].filter(Boolean);
   }
   // Faktorentabelle (Anhang): macht die Punkte nachvollziehbar
@@ -5880,7 +5880,7 @@ return maplibregl$1;
   }
   // ===================== Erreichbarkeitskarte (Mikrolage): nächste Einrichtungen als eingefärbte Gebäude =====================
   const ACOL = { nahv: '#14284B', kita: '#F0642D', schule: '#E39A3B', arzt: '#6F88AE', apo: '#3A8F9C', gastro: '#C9A227', hotel: '#8A6FB0', opv: '#255AA8', uni: '#255AA8', forsch: '#5A6B85' };
-  const DOS2 = { w: 84, h: 98 };
+  const DOS2 = { w: 170, h: 100 };
   function mikMarks() {
     const I = P.kz && P.kz.infra && P.kz.infra.items || {}, urb = urbanNow(), asset = kzSet().asset;
     const ids = asset === 'wohnen' ? ['nahv', 'opv', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['uni', 'forsch', 'opv', 'gastro', 'nahv'] : asset === 'buero' ? ['opv', 'gastro', 'nahv', 'hotel', 'kita'] : ['opv', 'gastro', 'nahv'];
@@ -5888,7 +5888,7 @@ return maplibregl$1;
       if (id === 'opv') { const a = urb ? I.ubahn : null, b = I.bahn; it = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; }
       return it && it.at && it.d != null && it.d <= 2500 ? { id, n: MIK[id].n, at: it.at, d: it.d, col: ACOL[id] } : null; }).filter(Boolean);
   }
-  const shot2Plan = () => { const M = mikMarks(), dmax = Math.max(300, ...M.map(m => m.d)); const need = Math.min(2500, dmax) * 1.15 * 1000 / (Math.min(DOS2.w, DOS2.h) / 2);
+  const shot2Plan = () => { const M = mikMarks(), dmax = Math.max(300, ...M.map(m => m.d)); const need = Math.min(2500, dmax) * 1.15 * 1000 / (DOS2.h / 2);
     return { M, sc: Math.min(25000, Math.max(5000, SHOT_SC.find(x => x >= need) || 25000)) }; };
   let SHOT2 = { key: '' };
   const shot2Key = () => { const I = P.kz && P.kz.infra; return [P.lon, P.lat, I ? I.at : 0, shot2Plan().sc, JSON.stringify(DOS_ST).length, kzSet().asset].join('|'); };
@@ -5898,7 +5898,7 @@ return maplibregl$1;
     const { M, sc } = shot2Plan(); SHOT2 = { key, sc };
     try { const B = await renderBase({ sc, wmm: DOS2.w, hmm: DOS2.h, key, bld: true, ret: true }); if (SHOT2.key === key) { SHOT2.url = composeShot(B, 'mik', M.map(m => Object.assign({}, m))); SHOT2.marks = M; } }
     catch (e) { if (SHOT2.key === key) SHOT2.fail = true; }
-    const f = $('kzMap2'); if (f && SHOT2.key === key) f.innerHTML = SHOT2.url ? `<img src="${SHOT2.url}" alt="Erreichbarkeit"><figcaption>Nächste Einrichtungen · M 1:${SHOT2.sc.toLocaleString('de-DE')}</figcaption>` : '<div class="ph">Karte gerade nicht verfügbar</div>';
+    const f = $('kzMap2'); if (f && SHOT2.key === key) f.innerHTML = SHOT2.url ? `<img src="${SHOT2.url}" alt="Erreichbarkeit"><figcaption>Nächste Einrichtungen (Gebäude eingefärbt) · Häufungen schattiert · M 1:${SHOT2.sc.toLocaleString('de-DE')}</figcaption>` : '<div class="ph">Karte gerade nicht verfügbar</div>';
   }
   // Grundkarte unsichtbar rendern; opt = {sc, wmm, hmm, key, bld}: Maßstab, Größe in mm, Schlüssel, Gebäudeumrisse mitnehmen
   async function renderBase(opt) {
@@ -5961,6 +5961,18 @@ return maplibregl$1;
       const inRing = (pt, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
       const area = r => { let s0 = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s0 += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(s0); };
       const near = (pt, r) => Math.min(...r.map(q => crow(pt, q) * 1000));
+      // Häufungen (mind. 3 Einrichtungen einer Art): jede Einrichtung als weicher Fleck in der Farbe – wo viele beieinander liegen, wird es dichter
+      const I2 = P.kz && P.kz.infra && P.kz.infra.items || {}, mppX = EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * Math.pow(2, B.zoom));
+      const sh = document.createElement('canvas'); sh.width = Wd; sh.height = Hd; const sg = sh.getContext('2d'); sg.setTransform(B.pr, 0, 0, B.pr, 0, 0);
+      for (const m of marks) {
+        const src = m.id === 'opv' ? [].concat((I2.ubahn || {}).pts || [], (I2.bahn || {}).pts || []) : ((I2[m.id] || {}).pts || []);
+        const inMap = src.map(q => dosProj(B, q[0], q[1])).filter(([x, y]) => x > -20 && y > -20 && x < B.w + 20 && y < B.h + 20);
+        if (inMap.length < 3) continue;
+        sg.fillStyle = m.col; sg.globalAlpha = 0.16;
+        for (const [x, y] of inMap) { sg.beginPath(); sg.arc(x, y, 90 / mppX, 0, Math.PI * 2); sg.fill(); }
+        m.cluster = true;
+      }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${Math.round(mm(2.2) * B.pr)}px)`; g.globalAlpha = 0.85; g.drawImage(sh, 0, 0); g.restore();
       for (const m of marks) {
         let best = null;
         for (const r of B.bld || []) if (inRing(m.at, r) && (!best || area(r) < area(best))) best = r;
