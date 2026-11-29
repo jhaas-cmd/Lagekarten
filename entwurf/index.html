@@ -294,6 +294,7 @@ return maplibregl$1;
   .kzrep .wls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; } .kzrep .wls span { font-size: 9px; text-align: center; color: #fff; padding: 4px 0; opacity: .28; border-radius: 3px; } .kzrep .wls span.on { opacity: 1; font-weight: 700; }
   .kzrep .wlps { margin-top: 8px; } .kzrep .wlp { display: grid; grid-template-columns: 40mm 1fr 8mm; gap: 8px; align-items: center; font-size: 10px; height: 16px; color: #2A3038; }
   .kzrep .wlp i { height: 5px; background: #E1E6EE; border-radius: 3px; position: relative; } .kzrep .wlp i b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--navy); border-radius: 3px; } .kzrep .wlp em { font-style: normal; text-align: right; font-weight: 700; color: var(--navy); }
+  .kzrep table.dpr td.nm { width: 26%; } .kzrep table.dpr td:nth-child(2) { width: 52%; font-size: 11px; line-height: 1.4; } .kzrep table.dpr td.c { font-size: 9px; line-height: 1.3; white-space: normal; color: var(--mid); }
   #printArea { display: none; }
   @media print {
     @page { size: A4; margin: 0; }
@@ -4694,7 +4695,7 @@ return maplibregl$1;
         miss.forEach((c, j) => { q2 += '(' + c.q.map(x => `${x}(around:${c.far},${L});`).join('') + `)->.m${j};.m${j} ${c.name ? 'out tags center qt;' : 'out skel center qt;'}.m${j} out count;`; });
         try { const e2 = await overpassQ(q2); let j = 0, buf = [];
           for (const e of e2) { if (e.type === 'count') { const c = miss[j++], ds = buf.map(x => { const p = x.center || x; return { d: crow(here, [p.lon, p.lat]) * 1000, nm: (x.tags || {})['name:de'] || (x.tags || {}).name || '' }; }).filter(x => x.d <= c.far * 1.15 + 50).sort((a, b) => a.d - b.d);
-              if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, pts: [] }; else T[c.id].far = c.far; buf = []; } else buf.push(e); } } catch (e) {}
+              if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, pts: [] }; else { T[c.id].far = c.far; delete T[c.id].unk; } buf = []; } else buf.push(e); } } catch (e) {}
       }
       if (P.kz !== Z) return;
       Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
@@ -4775,7 +4776,7 @@ return maplibregl$1;
         if (c.count) { out[c.id] = { n: null }; continue; }
         const ds = (by[c.id] || []).filter(x => x.d <= RR * 1.05).sort((a, b) => a.d - b.d);
         out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
-        if (!ds.length) out[c.id].far = RR;
+        if (!ds.length) out[c.id].unk = RR;          // in den Kacheln nichts gefunden – erst Overpass kann „weit weg“ bestätigen
       }
       return out;
     } finally { map.remove(); div.remove(); }
@@ -5032,6 +5033,7 @@ return maplibregl$1;
         if (!P.kz.bbsr || P.kz.bbsr.err || P.kz.bbsr.missing || !samePt(P.kz.bbsr)) later.push(loadBBSR().then(() => { renderKz(); snap(); }));
         if (!P.kz.ink || P.kz.ink.err || !samePt(P.kz.ink) || !INK || !('gem' in P.kz.ink) || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))) later.push(loadInkar().then(() => { renderKz(); snap(); }));
         await Promise.all(later);
+        if (prStale()) loadPR().catch(e => console.warn('Planungsrecht', e.message));
       } catch (e) { $('kzHint').textContent = 'Zensusdaten gerade nicht erreichbar (' + e.message + ').'; }
       $('kzGo').disabled = false; renderCalc();
     })().finally(() => { kzBusy = null; renderCalc(); });
@@ -5371,6 +5373,59 @@ return maplibregl$1;
     ['fnp', 'Flächennutzungsplan'], ['bplan', 'Bebauungsplan'], ['erhalt', 'Erhaltungssatzung · Milieuschutz'], ['denkmal', 'Denkmalschutz'],
     ['sanierung', 'Sanierungsgebiet'], ['stellpl', 'Stellplatzsatzung'], ['gestalt', 'Gestaltungssatzung'], ['baum', 'Baumschutz']
   ];
+  // ===================== Planungsrecht automatisch (Bayern: Denkmalliste BLfD; München: Geoportal der Stadt) =====================
+  // Abfrage am Projektpunkt (WMS-Sachauskunft), Ergebnis in P.prAuto = {at, lon, lat, items: {key: {t, src, d}}}; manuelle Angaben in P.pr haben Vorrang
+  const PR_SRC = {
+    denkmal: { wms: 'https://geoservices.bayern.de/od/wms/gdi/v1/denkmal', fmt: 'text/plain', src: 'Bayerische Denkmalliste (BLfD)' },
+    muc: { wms: 'https://geoportal.muenchen.de/geoserver/plan/wms', fmt: 'application/json', src: 'Geoportal München' }
+  };
+  const prStale = () => { const A = P.prAuto; return P.lon != null && (!A || A.lon !== P.lon || A.lat !== P.lat || A.v !== 2); };
+  async function gfi(S0, layer, lon, lat) {
+    const R = 6378137, X = lon * Math.PI / 180 * R, Y = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R, h = 15;
+    const q = `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=${layer}&QUERY_LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX=${[X - h, Y - h, X + h, Y + h].join(',')}&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=${encodeURIComponent(S0.fmt)}&FEATURE_COUNT=5`;
+    const r = await fetchT(S0.wms + '?' + q, 15000); if (!r.ok) throw new Error(S0.src + ' ' + r.status);
+    const txt = await r.text();
+    if (/json/.test(S0.fmt)) { const j = JSON.parse(txt); return (j.features || []).map(f => f.properties || {}); }
+    // Textausgabe des Bayern-Dienstes: „Feature 123: schluessel = 'wert' …“
+    return txt.split(/Feature \d+:/).slice(1).map(b => { const o = {}; b.replace(/(\w+) = '([^']*)'/g, (m, k, v) => { o[k] = v; return m; }); return o; });
+  }
+  // kurze Beschreibung aus unbekannten Attributen: bevorzugt Name/Nummer/Bezeichnung/Datum
+  const prTxt = p => { const ks = Object.keys(p).filter(k => p[k] != null && p[k] !== '' && typeof p[k] !== 'object' && !/^(objectid|fid|id|gid|shape|geom|the_geom|url|link|info)/i.test(k));
+    const pri = ks.filter(k => /nr|nummer|name|bez|titel|plan|gebiet|satzung|datum|kraft|stand/i.test(k)); return [...new Set(pri.concat(ks))].slice(0, 3).map(k => String(p[k]).replace(/<[^>]+>/g, '').slice(0, 80)).join(' · '); };
+  async function loadPR() {
+    const lon = P.lon, lat = P.lat, ags = P.kz && P.kz.ink && P.kz.ink.ags || '', gem = P.kz && P.kz.ink && P.kz.ink.gem || '';
+    const BY = ags.startsWith('09') || P.region === 'BY', MUC = ags === '09162' || gem === '09162000';
+    if (!BY) { P.prAuto = { v: 2, lon, lat, at: Date.now(), items: {}, none: true }; return; }
+    const d = new Date().toLocaleDateString('de-DE'), it = {}, job = [];
+    // Denkmäler (ganz Bayern)
+    job.push((async () => {
+      const S0 = PR_SRC.denkmal, [ed, en, bd] = await Promise.all(['einzeldenkmalO', 'bauensembleO', 'bodendenkmalO'].map(l => gfi(S0, l, lon, lat).catch(() => null)));
+      if (!ed && !en && !bd) return;
+      const t = [];
+      (ed || []).forEach(o => t.push('Baudenkmal ' + (o.aktennummer || '') + (o.funktion ? ' · ' + o.funktion : '') + (o.beschreibung ? ' – ' + o.beschreibung.slice(0, 140) : '')));
+      (en || []).forEach(o => t.push('im Ensemble ' + (o.tradobjbez || o.beschreibung || o.aktennummer || '').slice(0, 100)));
+      (bd || []).forEach(o => t.push('Bodendenkmal ' + (o.aktennummer || '') + (o.beschreibung ? ' – ' + o.beschreibung.slice(0, 80) : '')));
+      it.denkmal = { t: t.length ? t.join('; ') : 'kein Eintrag in der Denkmalliste am Projektpunkt', src: S0.src, d, hit: t.length > 0 };
+    })());
+    // München: B-Pläne, Erhaltungssatzung, Sanierungsgebiet, Baumschutz
+    if (MUC) job.push((async () => {
+      const S0 = PR_SRC.muc, L = { bk: 'vagrund_baug_umgriff_veredelt_in_kraft', ba: 'vagrund_baug_umgriff_veredelt_in_aufstellung', er: 'satz_erhalt_poly', sa: 'satz_sanierung_poly', bs: 'unb_baumsch_poly_2025_gesamt', ul: 'vagrund_baug_umgriff_umlegung' };
+      const R = {}; await Promise.all(Object.entries(L).map(async ([k, l]) => { R[k] = await gfi(S0, l, lon, lat).catch(() => null); }));
+      const has = a => a && a.length, ok = a => a !== null;
+      if (ok(R.bk) || ok(R.ba)) it.bplan = { t: has(R.bk) ? 'Bebauungsplan in Kraft: ' + R.bk.map(prTxt).join('; ') + (has(R.ba) ? ' · in Aufstellung: ' + R.ba.map(prTxt).join('; ') : '')
+        : has(R.ba) ? 'kein rechtskräftiger Plan, Bebauungsplan in Aufstellung: ' + R.ba.map(prTxt).join('; ') : 'kein Bebauungsplan – Beurteilung voraussichtlich nach § 34 BauGB (Einfügen in die Umgebung)', src: S0.src, d, hit: has(R.bk) || has(R.ba) };
+      if (ok(R.er)) it.erhalt = { t: has(R.er) ? 'Erhaltungssatzung (Milieuschutz): ' + R.er.map(prTxt).join('; ') : 'keine Erhaltungssatzung', src: S0.src, d, hit: has(R.er) };
+      if (ok(R.sa)) it.sanierung = { t: has(R.sa) ? 'Sanierungsgebiet: ' + R.sa.map(prTxt).join('; ') : 'kein Sanierungsgebiet', src: S0.src, d, hit: has(R.sa) };
+      if (ok(R.bs)) it.baum = { t: has(R.bs) ? 'im Geltungsbereich der Baumschutzverordnung' : 'außerhalb der Baumschutzverordnung', src: S0.src, d, hit: has(R.bs) };
+      if (has(R.ul)) it.bplan && (it.bplan.t += ' · Umlegungsgebiet');
+      it.stellpl = { t: 'Stellplatzsatzung der Landeshauptstadt München (gesamtes Stadtgebiet)', src: 'Landeshauptstadt München', d, hit: true };
+    })());
+    await Promise.all(job);
+    if (P.lon !== lon || P.lat !== lat) return;
+    P.prAuto = { v: 2, lon, lat, at: Date.now(), items: it, muc: MUC };
+    renderKz(); snap();
+  }
+  loadPR = track('Planungsrecht', loadPR);
   function fazitAuto(sc) {
     if (!sc || sc.total == null) return '';
     const A = ANAME[sc.asset], th = sc.themes.filter(t => t.p != null).sort((a, b) => b.p - a.p);
@@ -5407,10 +5462,10 @@ return maplibregl$1;
       if (acc[1]) SEC.mik.push({ h: acc[1] + ACC_SRC });
     }
     // 4 Grundstück und Planungsrecht
-    const PR = P.pr || {}, B = P.brw;
+    const PRA = (P.prAuto && P.prAuto.lon === P.lon && P.prAuto.lat === P.lat && P.prAuto.items) || {}, PR = Object.assign({}, PRA, Object.fromEntries(Object.entries(P.pr || {}).filter(([k, v]) => v && v.t))), B = P.brw;
     const prRows = PR_ITEMS.map(([k, n]) => { const e = PR[k]; return `<tr><td class="nm">${n}</td><td style="text-align:left">${e && e.t ? esc(e.t) : '<span class="ng">nicht geprüft</span>'}</td><td class="c">${e && e.src ? esc(e.src) + (e.d ? ', ' + esc(e.d) : '') : ''}</td></tr>`; }).join('');
     const brwRow = `<tr><td class="nm">Bodenrichtwert</td><td style="text-align:left">${B && +B.v > 0 ? fmtN(+B.v, 0, '€/m²') + (B.d ? ' · Stichtag ' + esc(B.d) : '') : B && B.t ? esc(B.t) : '<span class="ng">nicht eingetragen</span>'}</td><td class="c">${B && +B.v > 0 ? 'BORIS, eingetragen' : ''}</td></tr>`;
-    if (PR_ITEMS.some(([k]) => PR[k] && PR[k].t) || (B && (+B.v > 0 || B.t))) SEC.pr.push({ h: secH('04', 'Grundstück und Planungsrecht', 'manuelle Angaben mit Quelle und Stand') + `<table class="dpr"><tr><th class="g">Merkmal</th><th style="text-align:left">Angabe</th><th>Quelle · Stand</th></tr>${prRows}${brwRow}</table><div class="tsrc">Angaben ohne Rechtsverbindlichkeit; maßgeblich sind die Unterlagen der Gemeinde.</div>` });
+    if (PR_ITEMS.some(([k]) => PR[k] && PR[k].t) || (B && (+B.v > 0 || B.t))) SEC.pr.push({ h: secH('04', 'Grundstück und Planungsrecht', (P.prAuto && P.prAuto.items && Object.keys(P.prAuto.items).length ? 'automatisch abgefragt (Stand siehe Quelle), manuell ergänzbar' : 'manuelle Angaben mit Quelle und Stand')) + `<table class="dpr"><tr><th class="g">Merkmal</th><th style="text-align:left">Angabe</th><th>Quelle · Stand</th></tr>${prRows}${brwRow}</table><div class="tsrc">Angaben ohne Rechtsverbindlichkeit; maßgeblich sind die Unterlagen der Gemeinde.</div>` });
     // 5 Markt
     const mItems = [];
     const sm = inkSer('amiete');
@@ -5489,7 +5544,8 @@ return maplibregl$1;
     const opNm = () => { const a = urb ? I.ubahn : null, b = I.bahn; const x = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; return x && x.nm || ''; };
     for (const id of ids) {
       const M = MIK[id], d = id === 'opv' ? opvD() : infraD(id);
-      if (d == null) { const far = id === 'opv' ? (I.bahn || {}).far : (I[id] || {}).far; if (far) out.push({ g: 'n', n: M.n, nm: '', dist: 'über ' + fmtK(far), bm: { m: '–', t: null }, p: 0 }); continue; }
+      if (d == null) { const E = id === 'opv' ? (I.bahn || {}) : (I[id] || {}); if (E.far) out.push({ g: 'n', n: M.n, nm: '', dist: 'über ' + fmtK(E.far), bm: { m: '–', t: null }, p: 0 });
+        else if (E.unk) out.push({ g: 'n', n: M.n, nm: '', dist: 'nicht ermittelt', bm: { m: '–', t: null }, p: null }); continue; }
       const [full, zero] = urb ? M.u : M.l, p = ptsDist(d, full, zero), bm = bestMode(d * 1.3, null, null);
       out.push({ g: 'n', n: M.n, nm: id === 'opv' ? opNm() : (I[id] || {}).nm || '', dist: fmtK(d), bm, p });
     }
@@ -6686,6 +6742,7 @@ return maplibregl$1;
     if (kzStale()) runKz();
     else if (P.kz && infraStale() && !busyOn('Infrastruktur')) loadInfra().catch(() => {});
     if (!kzStale() && P.kz && (!P.kz.emp || !samePt(P.kz.emp)) && !busyOn('Arbeitgeber')) loadEmployers();
+    if (!kzStale() && P.kz && P.kz.ink && prStale() && !busyOn('Planungsrecht')) loadPR().catch(e => console.warn('Planungsrecht', e.message));
     if (!kzStale() && P.kz && (!P.kz.city || (P.kz.city.err && Date.now() - (P.kz.city.tried || 0) > 600000))) { if (P.kz.city) P.kz.city.tried = Date.now(); loadCity(); }
   }
   const projGroup = () => groups.find(g => !g.tabs.length);
