@@ -261,3 +261,4 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - `overpassQ`: Abfragen laufen nacheinander (`ovChain`); Server mit 429/5xx/Fehlerseite 3 min gesperrt (`OVCOOL`) und übersprungen.
 - `loadInfra`: fällt Overpass aus → `infraFromTiles(Z, R)`: unsichtbare Karte (Zoom 14, Umkreis bis 2,5 km), POIs der OpenFreeMap-Kacheln über Unterklassen (`TILE_INF`), Ergebnis `P.kz.infra.src = 'tiles'` (ohne Einzelhandels-Anzahl).
 - `computeKpi`: ohne Overpass weiter mit festen Zielen (Flughafen, Messe, Zentren); Bahnhof/Autobahn fehlen dann.
+- Einrichtungen jetzt zuerst aus den Kartenkacheln (`infraFromTiles` liefert `out`), Overpass nur noch für Kategorien, die im Umkreis 2,5 km fehlen (eine Abfrage im weiten Umkreis), und als Rückfall, wenn die Kacheln nichts liefern. Stadtvergleich-Wiederholung nach Fehler erst nach 10 min (vorher 1 min).

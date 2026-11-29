@@ -4684,6 +4684,23 @@ return maplibregl$1;
   async function loadInfra() {
     const Z = P.kz; if (!Z) return;
     const R = Z.r, L = `${P.lat.toFixed(5)},${P.lon.toFixed(5)}`, cats = INFRA;
+    // 1) Kartenkacheln (OpenFreeMap, ohnehin geladen) – keine Overpass-Abfrage nötig
+    let T = null; try { T = await infraFromTiles(Z, R); } catch (e) { console.warn('Einrichtungen aus Kacheln', e.message); }
+    if (T && ['nahv', 'kita', 'schule', 'gastro'].some(id => T[id] && T[id].d != null)) {
+      // 2) Overpass nur für Einrichtungen, die im Umkreis von 2,5 km fehlen (ländlich), eine Abfrage im weiten Umkreis
+      const here = [P.lon, P.lat], miss = cats.filter(c => c.q && T[c.id] && T[c.id].d == null);
+      if (miss.length) {
+        let q2 = '[out:json][timeout:60];';
+        miss.forEach((c, j) => { q2 += '(' + c.q.map(x => `${x}(around:${c.far},${L});`).join('') + `)->.m${j};.m${j} ${c.name ? 'out tags center qt;' : 'out skel center qt;'}.m${j} out count;`; });
+        try { const e2 = await overpassQ(q2); let j = 0, buf = [];
+          for (const e of e2) { if (e.type === 'count') { const c = miss[j++], ds = buf.map(x => { const p = x.center || x; return { d: crow(here, [p.lon, p.lat]) * 1000, nm: (x.tags || {})['name:de'] || (x.tags || {}).name || '' }; }).filter(x => x.d <= c.far * 1.15 + 50).sort((a, b) => a.d - b.d);
+              if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, pts: [] }; else T[c.id].far = c.far; buf = []; } else buf.push(e); } } catch (e) {}
+      }
+      if (P.kz !== Z) return;
+      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
+      renderKz(); snap(); return;
+    }
+    // 3) keine Kacheldaten: wie bisher alles über Overpass
     const here = [P.lon, P.lat], dist = e => crow(here, e.center ? [e.center.lon, e.center.lat] : [e.lon, e.lat]) * 1000;
     const set = (c, rad) => '(' + c.q.map(x => `${x}(around:${rad},${L});`).join('') + ')';
     const outq = c => c.name ? 'out tags center qt;' : 'out skel center qt;';
@@ -4692,7 +4709,7 @@ return maplibregl$1;
     geo.forEach((c, i) => { q += `${set(c, Math.max(R, c.near))}->.c${i};.c${i} ${outq(c)}.c${i} out count;`; });
     cats.filter(c => c.count).forEach(c => { q += `${c.count}(around:${R},${L});out count;`; });
     let els;
-    try { els = await overpassQ(q); } catch (e) { console.warn('Overpass nicht erreichbar – Einrichtungen aus den Kartenkacheln', e.message); return infraFromTiles(Z, R); }
+    try { els = await overpassQ(q); } catch (e) { console.warn('Overpass nicht erreichbar', e.message); if (P.kz === Z) { Z.infraErr = true; renderKz(); } return; }
     const res = {}; let i = 0, buf = [];
     const cnt = [];
     for (const e of els) { if (e.type === 'count') { if (i < geo.length) { res[geo[i].id] = buf; i++; buf = []; } else cnt.push(+e.tags.total); } else buf.push(e); }
@@ -4760,9 +4777,7 @@ return maplibregl$1;
         out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
         if (!ds.length) out[c.id].far = RR;
       }
-      if (P.kz !== Z) return;
-      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, src: 'tiles', urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
-      renderKz(); snap();
+      return out;
     } finally { map.remove(); div.remove(); }
   }
   const EMP_R = 10000;
@@ -6671,7 +6686,7 @@ return maplibregl$1;
     if (kzStale()) runKz();
     else if (P.kz && infraStale() && !busyOn('Infrastruktur')) loadInfra().catch(() => {});
     if (!kzStale() && P.kz && (!P.kz.emp || !samePt(P.kz.emp)) && !busyOn('Arbeitgeber')) loadEmployers();
-    if (!kzStale() && P.kz && (!P.kz.city || (P.kz.city.err && Date.now() - (P.kz.city.tried || 0) > 60000))) { if (P.kz.city) P.kz.city.tried = Date.now(); loadCity(); }
+    if (!kzStale() && P.kz && (!P.kz.city || (P.kz.city.err && Date.now() - (P.kz.city.tried || 0) > 600000))) { if (P.kz.city) P.kz.city.tried = Date.now(); loadCity(); }
   }
   const projGroup = () => groups.find(g => !g.tabs.length);
   function foldProject() { const g = projGroup(); if (g && $('startCard').hidden) g.set(true); syncProjLine(); }
