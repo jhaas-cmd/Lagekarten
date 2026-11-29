@@ -5595,13 +5595,15 @@ return maplibregl$1;
     paginate(box, blocks, 'ATLAS · ' + pname + ' · ' + ANAME[K.asset] + ' · ' + new Date(Z.at || Date.now()).toLocaleDateString('de-DE'));
     capShot();
   }
-  // Kartenausschnitt für das Dossier: ATLAS-Graustufenstil, Maßstab so, dass der Radius ganz hineinpasst;
+  // Kartenausschnitt für das Dossier: eigener Dossier-Stil (DOS_ST), Maßstab so, dass der Radius ganz hineinpasst;
   // die Grundkarte wird einmal gerendert, Radius, Einrichtungen und Projektpunkt werden darüber gezeichnet
   let SHOT = { key: '' };
   const SHOT_SC = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000];
   const DOS = { w: 170, h: 84 };       // mm
   const shotPlan = () => { const R = P.kz ? P.kz.r : 1000, sc = SHOT_SC.find(x => x >= 2.3 * R * 1000 / DOS.h) || 300000; return { R, sc, kind: 'mk' }; };
-  const dosStyleId = () => S.presets.gieag_atlas_mk ? 'gieag_atlas_mk' : S.use.mk;
+  // Kartenstil der Dossier-Karte: von Julius festgelegt (Export „2 · Diagrammatisch · Makrolage (eigene)“, 29.11.2026); Maßstab folgt dem Radius (shotPlan)
+  const DOS_ST = {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"zwei","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":false,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":true,"minor":false,"mwRef":{"on":true,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":true,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":1500,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":false,"min":2000,"abroad":true},"settle":{"on":true,"color":"#C4C7CB","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#7E8388","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#A3A9AE","w":0.5,"lbl":false,"mode":"both","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#4A4F55","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","w":0.35,"mode":"line","fill":"#FFFFFF","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":true,"color":"#FFFFFF","w":0.1,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.25,"classic":true,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#C4C7CB","inner":25,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":40},"wood":{"on":true,"mode":"half-m","color":"#8E9399","alpha":100},"field":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100,"link":false},"veg":{"on":true,"preset":"eigen"},"park":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":false,"alpha":80,"tone":"grau"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":true,"type":"km","size":"1000","color":"#A3A9AE","w":0.1,"dash":"dashed","lbl":true,"alpha":100}};
+  const dosStyleId = () => { if (!S.presets.__dossier) Object.defineProperty(S.presets, '__dossier', { value: { name: 'Dossier-Karte', base: 'mi', fixed: true, st: dm(stDef('mi'), JSON.parse(JSON.stringify(DOS_ST))) }, enumerable: false, configurable: true }); return '__dossier'; };
   const baseKey = () => { const p = shotPlan(); return [P.lon, P.lat, p.R, p.sc, dosStyleId(), JSON.stringify((S.presets[dosStyleId()] || {}).st || '')].join('|'); };
   const shotKey = () => { const I = P.kz && P.kz.infra; return baseKey() + '|' + (I ? I.at : 0) + '|' + esc(P.name || '') + '|' + kzSet().asset; };
   function capShot() {
@@ -5642,10 +5644,12 @@ return maplibregl$1;
       S.use[kind] = sid;
       try { g.setTransform(pr, 0, 0, pr, 0, 0); drawBase(g, map, kind, w, h, false); } finally { S.use[kind] = keepUse; }
       g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(map.getCanvas(), 0, 0, Wd, Hd);
-      // alles in Graustufen und leicht aufgehellt – Farbe bleibt den Hervorhebungen vorbehalten
-      const t = document.createElement('canvas'); t.width = Wd; t.height = Hd; const tg = t.getContext('2d');
-      tg.filter = 'grayscale(1) contrast(0.92) brightness(1.06)'; tg.drawImage(c, 0, 0);
-      BASE = { key: bk, canvas: t, w, h, pr, k, zoom, center: [P.lon, P.lat], sc };
+      // Wasserschatten und Raster der Dossier-Vorlage (wie in der Karte)
+      S.use[kind] = sid;
+      try { const T = ST(kind); g.setTransform(pr, 0, 0, pr, 0, 0); try { drawWaterShadow(g, map, k, w, h, T); } catch (e) {} if (T.grid.on) { drawGrid(g, map, kind, k, w, h, false); if (T.grid.lbl) drawGrid(g, map, kind, k, w, h, true); } }
+      finally { S.use[kind] = keepUse; g.setTransform(1, 0, 0, 1, 0, 0); }
+      // Stil ist bereits grau – kein zusätzlicher Filter mehr
+      BASE = { key: bk, canvas: c, w, h, pr, k, zoom, center: [P.lon, P.lat], sc };
     } finally { map.remove(); div.remove(); }
   }
   // Web-Mercator ohne Karte: Länge/Breite → Pixel im Dossierbild
