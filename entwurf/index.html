@@ -4489,12 +4489,33 @@ return maplibregl$1;
         msg.className = 'ok';
         msg.innerHTML = `✓ erreichbar · ${res.layers.length} Ebenen (${res.layers.filter(l => l.q).length} abfragbar) · Format ${esc(res.fmt)}<br>` +
           (res.hits.length ? res.hits.map(h => `<b>${esc(h.L.title || h.L.name)}</b>: ${esc(h.info.slice(0, 220))}`).join('<br>') : 'am Projektpunkt keine Einträge');
-        PR_REPORT += `\n== ${t.name} (${t.wms}) – erreichbar, Format ${res.fmt}\nEbenen: ${res.layers.map(l => l.name + (l.q ? '*' : '') + ' [' + l.title + ']').join('; ')}\nTreffer am Punkt:\n` +
+        PR_REPORT += `\n== ${t.name} (${t.wms}) – erreichbar, Format ${res.fmt}\nEbenen: ${res.layers.length > 40 ? res.layers.length + ' (gekürzt) – ' + res.layers.filter(l => /fnp|baug|bp_|satz|baum|denkmal|bplan|fplan/i.test(l.name)).slice(0, 40).map(l => l.name + (l.q ? '*' : '')).join('; ') : res.layers.map(l => l.name + (l.q ? '*' : '') + ' [' + l.title + ']').join('; ')}\nTreffer am Punkt:\n` +
           (res.hits.map(h => '- ' + h.L.name + ': ' + h.info).join('\n') || '- keine') + '\n';
       } catch (e) {
         msg.className = 'no'; msg.textContent = '✗ ' + (e.message === 'Failed to fetch' ? 'nicht erreichbar oder im Browser gesperrt' : e.message);
         PR_REPORT += `\n== ${t.name} (${t.wms}) – FEHLER: ${e.message}\n`;
       }
+    }
+    // Flächennutzungsplan München gezielt suchen (Widmung): Gruppe g_fnp direkt abfragen + Ebenenverzeichnis des gesamten Geoportals
+    if (P.lon != null) {
+      const r = document.createElement('div'); r.className = 'srow'; r.style.gridTemplateColumns = '1fr';
+      r.innerHTML = '<div><b>München · Flächennutzungsplan suchen</b><small class="wait">wird geprüft …</small></div>'; box.appendChild(r);
+      const msg = r.querySelector('small'), L = [];
+      for (const [wms, layer, fmt] of [['https://geoportal.muenchen.de/geoserver/plan/wms', 'g_fnp', 'application/json'], ['https://geoportal.muenchen.de/geoserver/plan/wms', 'g_fnp', 'text/plain']]) {
+        try { const f = await gfi({ wms, fmt, src: '' }, layer, P.lon, P.lat); L.push(`${layer} (${fmt}): ${f.length ? f.map(x => JSON.stringify(x).slice(0, 300)).join(' | ') : 'keine Treffer'}`); }
+        catch (e) { L.push(`${layer} (${fmt}): Fehler ${e.message}`); }
+      }
+      try {
+        const r0 = await fetchT('https://geoportal.muenchen.de/geoserver/wms?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0', 45000); const txt = await r0.text();
+        const x = new DOMParser().parseFromString(txt, 'text/xml'), all = [...x.getElementsByTagName('Layer')].map(l => { const kid = n => [...l.children].find(c => c.localName === n); return { n: kid('Name') ? kid('Name').textContent.trim() : '', t: kid('Title') ? kid('Title').textContent.trim() : '', q: l.getAttribute('queryable') === '1' }; }).filter(l => l.n);
+        const m = all.filter(l => /fl[äa]chennutzung|fnp|baugebiet|nutzungsart|wohngebiet/i.test(l.n + ' ' + l.t));
+        L.push(`Geoportal gesamt: ${all.length} Ebenen (${Math.round(txt.length / 1024)} KB), passend: ${m.map(l => l.n + (l.q ? '*' : '') + ' [' + l.t + ']').join('; ') || 'keine'}`);
+        for (const l of m.filter(l => l.q).slice(0, 10)) { try { const f = await gfi({ wms: 'https://geoportal.muenchen.de/geoserver/wms', fmt: 'application/json', src: '' }, encodeURIComponent(l.n), P.lon, P.lat); L.push(`  ${l.n}: ${f.length ? f.map(x => JSON.stringify(x).slice(0, 300)).join(' | ') : 'keine Treffer'}`); } catch (e) { L.push(`  ${l.n}: Fehler ${e.message}`); } }
+      } catch (e) { L.push('Geoportal gesamt: Fehler ' + e.message); }
+      const A = P.prAuto && P.prAuto.items ? P.prAuto.items : null;
+      L.push('Gespeichert im Projekt: ' + (A ? Object.entries(A).map(([k, v]) => k + ' = ' + v.t).join(' | ') : 'noch nichts'));
+      msg.className = 'ok'; msg.innerHTML = L.map(esc).join('<br>');
+      PR_REPORT += '\n== München · Flächennutzungsplan suchen\n' + L.join('\n') + '\n';
     }
     $('prTestGo').disabled = false; $('prTestCopy').hidden = false;
   };
@@ -5383,7 +5404,7 @@ return maplibregl$1;
     denkmal: { wms: 'https://geoservices.bayern.de/od/wms/gdi/v1/denkmal', fmt: 'text/plain', src: 'Bayerische Denkmalliste (BLfD)' },
     muc: { wms: 'https://geoportal.muenchen.de/geoserver/plan/wms', fmt: 'application/json', src: 'Geoportal München' }
   };
-  const prStale = () => { const A = P.prAuto; return P.lon != null && (!A || A.lon !== P.lon || A.lat !== P.lat || A.v !== 3); };
+  const prStale = () => { const A = P.prAuto; return P.lon != null && (!A || A.lon !== P.lon || A.lat !== P.lat || A.v !== 4); };
   async function gfi(S0, layer, lon, lat) {
     const R = 6378137, X = lon * Math.PI / 180 * R, Y = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R, h = 15;
     const q = `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=${layer}&QUERY_LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX=${[X - h, Y - h, X + h, Y + h].join(',')}&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=${encodeURIComponent(S0.fmt)}&FEATURE_COUNT=5`;
@@ -5408,7 +5429,7 @@ return maplibregl$1;
   async function loadPR() {
     const lon = P.lon, lat = P.lat, ags = P.kz && P.kz.ink && P.kz.ink.ags || '', gem = P.kz && P.kz.ink && P.kz.ink.gem || '';
     const BY = ags.startsWith('09') || P.region === 'BY', MUC = ags === '09162' || gem === '09162000';
-    if (!BY) { P.prAuto = { v: 3, lon, lat, at: Date.now(), items: {}, none: true }; return; }
+    if (!BY) { P.prAuto = { v: 4, lon, lat, at: Date.now(), items: {}, none: true }; return; }
     const d = new Date().toLocaleDateString('de-DE'), it = {}, job = [];
     // Denkmäler (ganz Bayern)
     job.push((async () => {
@@ -5434,16 +5455,18 @@ return maplibregl$1;
       it.stellpl = { t: 'Stellplatzsatzung der Landeshauptstadt München (gesamtes Stadtgebiet)', src: 'Landeshauptstadt München', d, hit: true };
       // Flächennutzungsplan (Widmung): Ebenen im gesamten Geoportal suchen, Darstellung am Punkt abfragen
       try {
+        const g0 = await gfi(S0, 'g_fnp', lon, lat).catch(() => null);           // Gruppe direkt – GeoServer antwortet oft auch für Gruppen
+        if (g0 && g0.length) { it.fnp = { t: [...new Set(g0.map(prTxt).filter(Boolean))].slice(0, 2).join('; '), src: 'Geoportal München · FNP', d, hit: true }; throw 'fertig'; }
         const MW = { wms: 'https://geoportal.muenchen.de/geoserver/wms', fmt: 'application/json', src: 'Geoportal München · FNP' };
         const fl = (await prLayers(MW.wms, /fl[äa]chennutzung|(^|[_:])fnp/i, /änderung|aenderung|einzelaend|erklärung|gewsich|bioklim|lsp_|schraff|url/i)).slice(0, 6);
         const hits = []; for (const l of fl) { const f = await gfi(MW, encodeURIComponent(l.n), lon, lat).catch(() => null); if (f && f.length) hits.push(...f.map(prTxt).filter(Boolean)); }
         if (fl.length) it.fnp = { t: hits.length ? [...new Set(hits)].slice(0, 2).join('; ') : 'keine Darstellung am Projektpunkt gefunden', src: MW.src + ' (' + fl.map(l => l.n.split(':').pop()).join(', ') + ')', d, hit: hits.length > 0 };
         else it.fnp = { t: 'im Geoportal nicht abfragbar – FNP-Viewer der Stadt prüfen', src: 'Geoportal München', d, hit: false };
-      } catch (e) { it.fnp = { t: 'Abfrage gerade nicht möglich (' + e.message + ')', src: 'Geoportal München', d, hit: false }; }
+      } catch (e) { if (e !== 'fertig') it.fnp = { t: 'Abfrage gerade nicht möglich (' + e.message + ')', src: 'Geoportal München', d, hit: false }; }
     })());
     await Promise.all(job);
     if (P.lon !== lon || P.lat !== lat) return;
-    P.prAuto = { v: 3, lon, lat, at: Date.now(), items: it, muc: MUC };
+    P.prAuto = { v: 4, lon, lat, at: Date.now(), items: it, muc: MUC };
     renderKz(); snap(); renderCalc();
   }
   loadPR = track('Planungsrecht', loadPR);
