@@ -217,3 +217,8 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
   Makro/Mikro über `lc('settle', …)` (Quelle `landuse`, Musterebene `settle-pat`); reine Muster in voller Farbe, Fläche aufgehellt wie bisher bei Einzelgebäuden.
   Landkarte (`drawSettlements`, Canvas): Flächen auf Hilfsblatt, dann mit `patImage` gefüllt (mm-Maß aus `W / fmt('ov').w`).
 - Vorübergehend: Knopf „⇩ Stil dieser Karte exportieren“ (`[data-p=exp]` im Stil-Reiter) → `ATLAS_Stil_<Karte>_<Vorlage>_<Datum>.json` ({app: 'atlas-kartenstil', karte, vorlage, name, fam, massstab, st (vollständig)}). Julius sammelt die Dateien aller Karten; Claude baut sie als Satz fest ein (`FAMS[fam].tuned` bzw. neue Familie), danach Knopf wieder entfernen.
+## Entscheidungen Markt- und Standortanalyse (29.11.2026)
+- Dossier gliedern nach Makro · Mikro · Grundstück/Planungsrecht · Markt · Fazit. Scoreboard bewertet nur flächendeckend objektiv Messbares (Makro, Mikro, später Risiken) gegen feste Bezugswerte (Deutschland bzw. feste Entfernungsschwellen), je Assetklasse immer gleiche Faktoren; Markt/Grundstück/Wettbewerb erscheinen, zählen aber nicht.
+- Zielbild: internes Tool, Ergebnisse aber extern vorzeigbar (z. B. drei Grundstücke für Mixed Use Wohnen/Einzelhandel/Büro einem externen IC vorlegen) → mehrere Nutzungen je Standort und Vergleich mehrerer Standorte vorsehen; Assetklasse Einzelhandel fehlt noch.
+- Kein RIWIS bei GIEAG; Anschaffung, sobald ATLAS es nötig macht – Schnittstelle im Hinterkopf behalten.
+- Reihenfolge: 1. Planungsrecht · 2. OSM-Abgleich stabilisieren (läuft laut Julius nicht stabil genug) · danach Scoreboard/Dossier · später Lärm, Hochwasser, ÖPNV-Takt.
