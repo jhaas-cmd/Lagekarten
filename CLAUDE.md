@@ -256,3 +256,8 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Seite 1 (Übersicht) = ein Block aus Kopf, Kernwerten, Karte (74 mm) und Scoreboard – bleibt immer zusammen; Gliederung erst danach. Dossier-Karte bei 1 km Radius 1:30.000 (shotPlan).
 - `loadInfra`: Treffer außerhalb des abgefragten Umkreises (×1,15) werden verworfen (`bad`, Zwischenspeicher der Abfrage geleert); fehlt danach eine Einrichtung, zeigt die Erreichbarkeit „über <far>“ in Rot statt unsinniger Entfernungen. Ursache der 200-km-Werte (Friedrichshafen) noch offen.
 - `DOS_ST` ersetzt durch Julius' Feintuning (22:37, Raster aus). Diagnose „Einrichtungen am Projektort prüfen“ (`#infTestGo`, `#infTestOut`, in „Hilfe & Diagnose“ über dem Planungsrecht-Test): fragt Supermärkte in 1,5 km bei allen Overpass-Servern einzeln ab (ohne Zwischenspeicher) und listet das gespeicherte Infrastruktur-Ergebnis; Bericht in die Zwischenablage.
+## OSM-Abfragen stabiler (29.11.2026, nachts)
+- Befund Julius (Friedrichshafen): alle Overpass-Server gleichzeitig unbrauchbar – overpass-api.de 429 (zu viele Anfragen), mail.ru HTML-Fehlerseite, private.coffee und kumi ohne Antwort in 30 s.
+- `overpassQ`: Abfragen laufen nacheinander (`ovChain`); Server mit 429/5xx/Fehlerseite 3 min gesperrt (`OVCOOL`) und übersprungen.
+- `loadInfra`: fällt Overpass aus → `infraFromTiles(Z, R)`: unsichtbare Karte (Zoom 14, Umkreis bis 2,5 km), POIs der OpenFreeMap-Kacheln über Unterklassen (`TILE_INF`), Ergebnis `P.kz.infra.src = 'tiles'` (ohne Einzelhandels-Anzahl).
+- `computeKpi`: ohne Overpass weiter mit festen Zielen (Flughafen, Messe, Zentren); Bahnhof/Autobahn fehlen dann.

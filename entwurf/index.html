@@ -2350,10 +2350,12 @@ return maplibregl$1;
     const here = [P.lon, P.lat], A = P.lat.toFixed(5) + ',' + P.lon.toFixed(5);
     $('kpiGo').disabled = true; $('kpiHint').textContent = 'Ziele werden gesucht …';
     try {
-      const els = await overpassQ('[out:json][timeout:60];' +
+      // Bahnhöfe und Autobahn aus Overpass; fällt Overpass aus, geht es mit den festen Zielen (Flughafen, Messe, Zentren) weiter
+      let els = [], ovFail = false;
+      try { els = await overpassQ('[out:json][timeout:60];' +
         `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:60000,${A});out body;` +
         `node["railway"~"^(station|halt)$"](around:8000,${A});out body;` +
-        `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"="motorway"];out body;`);
+        `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"="motorway"];out body;`); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
       const at = e => e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
       const near = list => list.filter(at).sort((a, b) => crow(here, at(a)) - crow(here, at(b)))[0];
       const T = e => e.tags || {}, nm = e => T(e)['name:de'] || T(e).name || '';
@@ -2655,19 +2657,22 @@ return maplibregl$1;
   // Overpass: Server gestaffelt parallel (nächster startet nach 2,5 s oder sofort bei Fehler), schnellste Antwort gewinnt;
   // gleiche Abfragen laufen nur einmal, Ergebnisse bleiben 20 Minuten im Speicher; der zuletzt schnellste Server kommt zuerst
   const OVQ = new Map(); let ovBest = 0;
+  const OVCOOL = {};                        // Server → gesperrt bis (Zeitpunkt), nach 429 oder Fehlerseite
+  let ovChain = Promise.resolve();          // Abfragen nacheinander statt gleichzeitig (Overpass erlaubt je Nutzer nur wenige gleichzeitige)
   function overpassQ(q, ok) {
     const hit = OVQ.get(q);
     if (hit && (hit.p || Date.now() - hit.t < 20 * 60e3)) return hit.p || Promise.resolve(hit.v);
     // erst im dauerhaften Zwischenspeicher (24 h) nachsehen, dann erst die Server fragen
     const key = 'ovp:' + q;
     const p = DBC.get(key).then(c => c && Date.now() - c.t < 24 * 36e5 && (!ok || ok(c.v)) ? c.v
-      : overpassRace(q, ok).then(v => { DBC.set(key, { t: Date.now(), v }); return v; }))
+      : (ovChain = ovChain.catch(() => {}).then(() => overpassRace(q, ok))).then(v => { DBC.set(key, { t: Date.now(), v }); return v; }))
       .then(v => { OVQ.set(q, { v, t: Date.now() }); if (OVQ.size > 60) OVQ.delete(OVQ.keys().next().value); return v; },
         e => { OVQ.delete(q); throw e; });
     OVQ.set(q, { p }); return p;
   }
   function overpassRace(q, ok) {
-    const order = MIRRORS.map((_, i) => (i + ovBest) % MIRRORS.length), ctls = [];
+    let order = MIRRORS.map((_, i) => (i + ovBest) % MIRRORS.length); const ctls = [];
+    const free = order.filter(i => !(OVCOOL[i] > Date.now())); if (free.length) order = free;      // gesperrte Server überspringen (außer alle gesperrt)
     return new Promise((res, rej) => {
       let next = 0, open = 0, done = false, last, timer;
       const launch = () => {
@@ -2677,8 +2682,8 @@ return maplibregl$1;
         timer = setTimeout(launch, 7000);         // nächster Server erst nach 7 s ohne Antwort (schont die Server)
         fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
           .then(async r => {
-            if (!r.ok) throw new Error(url + ' ' + r.status);
-            const js = await r.json();
+            if (!r.ok) { if (r.status === 429 || r.status >= 500) OVCOOL[i] = Date.now() + 180e3; throw new Error(url + ' ' + r.status); }
+            let js; try { js = await r.json(); } catch (e) { OVCOOL[i] = Date.now() + 180e3; throw new Error(url + ' liefert keine Daten'); }
             if (js.remark && /timed out|out of memory|rate_limited/i.test(js.remark)) throw new Error(js.remark);
             if (ok && !ok(js.elements || [])) throw new Error(url + ' ohne Ergebnis');
             if (done) return; done = true; ovBest = i; clearTimeout(timer); ctls.forEach(c => c !== ctl && c.abort()); res(js.elements || []);
@@ -4503,7 +4508,7 @@ return maplibregl$1;
       } catch (e) { lines.push(`${url.split('/')[2]}: Fehler ${e.message}, ${Date.now() - t0} ms`); }
     }));
     const I = P.kz && P.kz.infra;
-    if (I) { lines.push('Gespeichertes Ergebnis (' + new Date(I.at).toLocaleString('de-DE') + ', Punkt ' + (+I.lat).toFixed(5) + ',' + (+I.lon).toFixed(5) + (I.bad ? ', ' + I.bad + ' Treffer verworfen' : '') + '):');
+    if (I) { lines.push('Gespeichertes Ergebnis (' + (I.src === 'tiles' ? 'aus Kartenkacheln, ' : 'aus Overpass, ') + new Date(I.at).toLocaleString('de-DE') + ', Punkt ' + (+I.lat).toFixed(5) + ',' + (+I.lon).toFixed(5) + (I.bad ? ', ' + I.bad + ' Treffer verworfen' : '') + '):');
       for (const [k, v] of Object.entries(I.items || {})) lines.push(`   ${k}: Anzahl ${v.n}, nächster ${v.d == null ? '–' : v.d + ' m'} ${v.nm || ''}${v.far ? ' (nichts in ' + v.far + ' m)' : ''}`); }
     out.textContent = lines.join('\n'); $('infTestGo').disabled = false;
     navigator.clipboard.writeText(lines.join('\n')).then(() => status('Ergebnis kopiert – bitte an Claude geben.'), () => {});
@@ -4686,7 +4691,8 @@ return maplibregl$1;
     let q = '[out:json][timeout:60];';
     geo.forEach((c, i) => { q += `${set(c, Math.max(R, c.near))}->.c${i};.c${i} ${outq(c)}.c${i} out count;`; });
     cats.filter(c => c.count).forEach(c => { q += `${c.count}(around:${R},${L});out count;`; });
-    const els = await overpassQ(q);
+    let els;
+    try { els = await overpassQ(q); } catch (e) { console.warn('Overpass nicht erreichbar – Einrichtungen aus den Kartenkacheln', e.message); return infraFromTiles(Z, R); }
     const res = {}; let i = 0, buf = [];
     const cnt = [];
     for (const e of els) { if (e.type === 'count') { if (i < geo.length) { res[geo[i].id] = buf; i++; buf = []; } else cnt.push(+e.tags.total); } else buf.push(e); }
@@ -4723,6 +4729,41 @@ return maplibregl$1;
     if (bad) { console.warn('Infrastruktur: ' + bad + ' Treffer außerhalb des Umkreises verworfen – Zwischenspeicher wird geleert'); DBC.set('ovp:' + q, { t: 0, v: [] }); OVQ.delete(q); }
     Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
     renderKz(); snap();
+  }
+  // Ersatz ohne Overpass: Einrichtungen aus den Vektorkacheln (OpenFreeMap, Zoom 14) im Umkreis bis 2,5 km
+  // Zuordnung über die Unterklasse der Kachel-POIs; Anzahl im Radius, nächster Standort mit Name
+  const TILE_INF = { nahv: ['supermarket'], kita: ['kindergarten', 'childcare'], schule: ['school'], arzt: ['doctors', 'doctor', 'clinic'], apo: ['pharmacy'],
+    gastro: ['restaurant', 'cafe', 'bar', 'pub', 'biergarten', 'fast_food'], hotel: ['hotel', 'apartment'], uni: ['university', 'college'], forsch: ['research_institute'],
+    ubahn: ['subway', 'light_rail'], bahn: ['station', 'halt'] };
+  async function infraFromTiles(Z, R) {
+    const RR = Math.max(R, 2500), z = 14, w = Math.min(4096, Math.ceil(2 * RR / (EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * 2 ** z))) + 64);
+    const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-30000px;top:0;width:${w}px;height:${w}px;pointer-events:none;`; document.body.appendChild(div);
+    const map = new maplibregl.Map({ container: div, center: [P.lon, P.lat], zoom: z, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
+      style: { version: 8, sources: { omt: { type: 'vector', url: TILES } }, layers: [{ id: 'p', type: 'circle', source: 'omt', 'source-layer': 'poi', paint: { 'circle-radius': 1, 'circle-opacity': 0.01 } }] } });
+    try {
+      await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('Kacheln laden nicht')), 30000); map.once('load', () => map.once('idle', () => { clearTimeout(t); res(); })); });
+      const here = [P.lon, P.lat], seen = new Set(), by = {};
+      for (const f of map.querySourceFeatures('omt', { sourceLayer: 'poi' })) {
+        if (f.geometry.type !== 'Point') continue;
+        const pr = f.properties, sub = pr.subclass, cl = pr.class, c = f.geometry.coordinates, k = c[0].toFixed(5) + c[1].toFixed(5) + sub; if (seen.has(k)) continue; seen.add(k);
+        for (const id in TILE_INF) {
+          let hit = TILE_INF[id].includes(sub);
+          if (id === 'bahn' && hit && cl !== 'railway') hit = false;
+          if (id === 'ubahn' && !hit && cl === 'railway' && /subway|light_rail/.test(pr.station || '')) hit = true;
+          if (hit) (by[id] = by[id] || []).push({ d: crow(here, c) * 1000, nm: pr['name:de'] || pr.name || '', p: [+c[0].toFixed(5), +c[1].toFixed(5)] });
+        }
+      }
+      const out = {};
+      for (const c of INFRA) {
+        if (c.count) { out[c.id] = { n: null }; continue; }
+        const ds = (by[c.id] || []).filter(x => x.d <= RR * 1.05).sort((a, b) => a.d - b.d);
+        out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
+        if (!ds.length) out[c.id].far = RR;
+      }
+      if (P.kz !== Z) return;
+      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, src: 'tiles', urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
+      renderKz(); snap();
+    } finally { map.remove(); div.remove(); }
   }
   const EMP_R = 10000;
   async function loadEmployers() {
