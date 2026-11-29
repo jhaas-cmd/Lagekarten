@@ -245,12 +245,42 @@ return maplibregl$1;
   .kzmap { margin: 0 0 22px; } .kzmap img { display: block; width: 100%; border: 1px solid #E3E6EA; }
   .kzmap .ph { height: 260px; display: flex; align-items: center; justify-content: center; background: #F5F7FA; color: var(--grau); font-size: 12px; border: 1px solid #E3E6EA; }
   .kzmap figcaption { font-size: 10px; color: var(--grau); margin-top: 5px; letter-spacing: .04em; }
+  /* Dossier in A4-Seiten */
+  .kzrep.paged { background: none; box-shadow: none; padding: 0; width: auto; }
+  .kzrep .dpage { width: 210mm; height: 297mm; box-sizing: border-box; padding: 12mm 14mm 0; margin: 0 auto 8mm; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.08); position: relative; overflow: hidden; }
+  .kzrep .dpin { height: 263mm; overflow: hidden; }
+  .kzrep .dpno { position: absolute; left: 14mm; right: 14mm; bottom: 8mm; display: flex; justify-content: space-between; padding-top: 2.5mm; border-top: 1px solid var(--rule); font: 500 7.5px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--mid); }
+  .kzrep .dblk { margin-bottom: 5mm; } .kzrep .dblk:last-child { margin-bottom: 0; }
+  .kzrep .dblk > table, .kzrep .dblk table { margin-bottom: 0; }
+  .kzrep .dblk .dtop { margin-bottom: 20px; } .kzrep .dblk .dhero { margin-bottom: 18px; } .kzrep .dblk .hl { font-size: 40px; }
+  .kzrep .dblk .kfig { gap: 0 14px; margin-bottom: 18px; } .kzrep .dblk .kfig > div { min-width: 0; } .kzrep .dblk .kfig .tv { font-size: 21px; } .kzrep .dblk .kfig .tn, .kzrep .dblk .kfig .tc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kzrep .dblk .kzmap { margin: 0; } .kzrep .dblk .kzmap img, .kzrep .dblk .kzmap .ph { height: 78mm; object-fit: cover; }
+  .dosm { position: absolute !important; left: -10000px; top: 0; visibility: hidden; }
+  .kzrep .dsec { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font: 800 15px/1.2 'Archivo', var(--font); color: var(--navy); text-transform: uppercase; letter-spacing: .04em; padding-bottom: 5px; border-bottom: 1.5px solid var(--navy); margin-bottom: 9px; }
+  .kzrep .dsec span { color: var(--hi); font-size: 11px; letter-spacing: .1em; } .kzrep .dsec small { flex-basis: 100%; font: 400 9.5px var(--font); text-transform: none; letter-spacing: 0; color: var(--mid); }
+  .kzrep .dgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 8mm; } .kzrep .dchart { width: 100%; height: auto; display: block; font-family: var(--font); }
+  .kzrep .dnote { font-size: 10.5px; line-height: 1.5; color: #2A3038; margin: 6px 0 0; } .kzrep .ng { color: #9AA3AF; }
+  .kzrep .dfazit { font-size: 12px; line-height: 1.6; color: #1A1F26; padding: 8px 10px; background: #F5F7FA; border-left: 3px solid var(--navy); outline: none; white-space: pre-wrap; }
+  .kzrep .dfazit:focus { background: #EEF3FA; }
+  .kzrep table.dpr td, .kzrep table.dfac td { padding-top: 5px; padding-bottom: 5px; }
+  .kzrep .sboard { display: grid; grid-template-columns: 34mm 1fr 52mm; gap: 6mm; padding-top: 10px; border-top: 1.5px solid var(--navy); }
+  .kzrep .sboard .idx { font: 900 46px/1 'Archivo', var(--font); color: var(--navy); margin-top: 6px; } .kzrep .sboard .idx small { font: 600 12px var(--font); color: var(--mid); margin-left: 3px; }
+  .kzrep .sblab { font: 700 10px var(--font); letter-spacing: .14em; text-transform: uppercase; margin-top: 4px; } .kzrep .sbcov { font-size: 9px; color: var(--mid); margin-top: 8px; }
+  .kzrep .sbr { display: grid; grid-template-columns: 38mm 1fr 8mm; align-items: center; gap: 6px; height: 19px; font-size: 10.5px; color: #2A3038; white-space: nowrap; }
+  .kzrep .sbn small { color: var(--mid); font-size: 8.5px; } .kzrep .sbb { position: relative; height: 8px; background: #EEF1F5; } .kzrep .sbb i { position: absolute; left: 0; top: 0; bottom: 0; }
+  .kzrep .sbb b { position: absolute; top: -3px; bottom: -3px; width: 1px; background: #14284B; } .kzrep .sbv { font-weight: 700; text-align: right; color: var(--navy); }
+  .kzrep .sbax { display: grid; grid-template-columns: 38mm 1fr 8mm; gap: 6px; font-size: 8px; color: var(--mid); margin-top: 3px; } .kzrep .sbax span:nth-child(1) { grid-column: 2; display: none; }
+  .kzrep .sbax span:nth-child(2) { grid-column: 2; text-align: center; } .kzrep .sbax span:nth-child(3) { display: none; }
+  .kzrep .sbs ul { margin: 4px 0 8px; padding: 0; list-style: none; font-size: 10.5px; line-height: 1.55; } .kzrep .sbs li { display: flex; gap: 6px; align-items: baseline; }
+  .kzrep .sbs li i { width: 6px; height: 6px; flex: 0 0 auto; background: #2E7D32; transform: translateY(-1px); } .kzrep .sbs li.neg i { background: #C0392B; } .kzrep .sbs li span { color: var(--mid); font-size: 9px; margin-left: auto; white-space: nowrap; }
+  .kzrep .sbs li.nn { color: #9AA3AF; } .kzrep .sboard .note { grid-column: 1 / -1; font-size: 9px; color: var(--mid); }
   #printArea { display: none; }
   @media print {
-    @page { size: A4; margin: 12mm; }
+    @page { size: A4; margin: 0; }
     body > *:not(#printArea) { display: none !important; }
     html, body { height: auto; background: #fff; }
     #printArea { display: block; } #printArea .kzrep { box-shadow: none; width: auto; padding: 0; }
+    #printArea .dpage { margin: 0; box-shadow: none; break-after: page; } #printArea .dpage:last-child { break-after: auto; }
     #printArea * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     #printArea h3, #printArea tr, #printArea .kzsum, #printArea .kztiles, #printArea .kzmap { break-inside: avoid; }
     #printArea .more button { display: none; }
@@ -4958,6 +4988,301 @@ return maplibregl$1;
     if (sw < 2) return null;
     return { idx: Math.round(100 + sv / sw * 100), items: items.sort((a, b) => b.c - a.c) };
   }
+  // ===================== Dossier: Standortbewertung (Scoreboard) =====================
+  // Punkte 0–100 je Faktor; 50 = so gut wie der Vergleichsraum (vorerst Bundesland) bzw. Mitte der Entfernungsschwellen
+  const clamp1 = v => Math.max(-1, Math.min(1, v));
+  const ptsRel = (v, ref, span, dir = 1) => v == null || !ref ? null : 50 + 50 * clamp1(dir * (v / ref - 1) / span);
+  const ptsDiff = (v, ref, span, dir = 1) => v == null || ref == null ? null : 50 + 50 * clamp1(dir * (v - ref) / span);
+  // Entfernung: volle Punkte bis „full“, null Punkte ab „zero“, dazwischen linear
+  const ptsDist = (d, full, zero) => d == null ? null : d <= full ? 100 : d >= zero ? 0 : 100 * (zero - d) / (zero - full);
+  // Mikrolage in Metern Luftlinie: städtisch / ländlich (voll, null)
+  const MIK = {
+    nahv: { n: 'Lebensmittelmarkt', u: [400, 1200], l: [800, 3000] }, opv: { n: 'ÖPNV-Halt', u: [400, 1200], l: [800, 3000] },
+    kita: { n: 'Kita', u: [500, 1500], l: [1000, 4000] }, schule: { n: 'Schule', u: [600, 1800], l: [1500, 5000] },
+    arzt: { n: 'Arztpraxis', u: [500, 1500], l: [1500, 5000] }, apo: { n: 'Apotheke', u: [500, 1500], l: [1500, 5000] },
+    gastro: { n: 'Gastronomie', u: [300, 1000], l: [800, 3000] }, hotel: { n: 'Hotel', u: [800, 2500], l: [2000, 8000] },
+    uni: { n: 'Hochschule', u: [3000, 15000], l: [5000, 30000] }, forsch: { n: 'Forschungseinrichtung', u: [3000, 15000], l: [5000, 30000] }
+  };
+  const urbanNow = () => !!(P.kz && P.kz.infra && P.kz.infra.urban);
+  const infraD = id => { const I = P.kz && P.kz.infra && P.kz.infra.items ? P.kz.infra.items[id] : null; return I && I.d != null ? I.d : null; };
+  const opvD = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'); return a == null ? b : b == null ? a : Math.min(a, b); };
+  const anbKm = key => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === key) : null; return A ? A.km : null; };
+  const fmtK = v => v == null ? '–' : v >= 1000 ? (v / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km' : Math.round(v / 10) * 10 + ' m';
+  // Landeswert-Trend für einen INKAR-Indikator
+  const landTrend = id => { const Z = P.kz; if (!INK || !Z || !Z.ink || !Z.ink.ags) return null; return inkTrend(((INK.land || {})[id] || {})[Z.ink.ags.slice(0, 2)]); };
+  const landLast = id => { const Z = P.kz; if (!INK || !Z || !Z.ink || !Z.ink.ags) return null; return inkLast(((INK.land || {})[id] || {})[Z.ink.ags.slice(0, 2)]); };
+  // Faktoren: t = Art, n = Bezeichnung
+  const SF = {
+    ink: (f) => { const R = inkRaw(f.id); if (!R || R.v == null) return null; const ref = R.land;
+      const p = f.mode === 'diff' ? ptsDiff(R.v, ref, f.span, f.dir) : ptsRel(R.v, ref, f.span, f.dir);
+      const I = (INK.ind || {})[f.id] || {}, u = I.u && !/je|Verhältnis/.test(I.u) ? ' ' + I.u : '';
+      return p == null ? null : { p, val: fmtN(R.v, I.d || 0, '', f.mode === 'diff') + u, ref: ref != null ? 'Land ' + fmtN(ref, I.d || 0, '', f.mode === 'diff') + u : '', src: 'INKAR, ' + (R.lvl || 'Kreis') }; },
+    trend: (f) => { const R = inkRaw(f.id), L = landTrend(f.id); if (!R || !R.tr || !L) return null;
+      return { p: ptsDiff(R.tr.p, L.p, f.span), val: (R.tr.p >= 0 ? '+' : '') + fmtN(R.tr.p, 0, '%') + ' seit ' + R.tr.y0, ref: 'Land ' + (L.p >= 0 ? '+' : '') + fmtN(L.p, 0, '%'), src: 'INKAR, ' + R.lvl }; },
+    rent: () => { const B = P.kz && P.kz.bbsr, L = landLast('amiete'); if (!B || !(B.v > 0) || !L) return null;
+      return { p: ptsRel(+B.v, L, 0.3), val: fmtN(+B.v, 2, '€/m²'), ref: 'Land ' + fmtN(L, 2, '€/m²'), src: 'BBSR über INKAR, Kreis' }; },
+    rentTr: () => { const B = P.kz && P.kz.bbsr, L = landTrend('amiete'); if (!B || !B.tr || !L) return null;
+      return { p: ptsDiff(B.tr.p, L.p, 15), val: (B.tr.p >= 0 ? '+' : '') + fmtN(B.tr.p, 0, '%') + ' seit ' + B.tr.y0, ref: 'Land ' + (L.p >= 0 ? '+' : '') + fmtN(L.p, 0, '%'), src: 'BBSR über INKAR, Kreis' }; },
+    zen: (f) => { const r = (kzRowsCache || []).find(x => x.k.n === f.zn); if (!r || r.v == null || r.de == null) return null;
+      return { p: f.mode === 'diff' ? ptsDiff(r.v, r.de, f.span, f.dir) : ptsRel(r.v, r.de, f.span, f.dir), val: fmtN(r.v, r.k.d, r.k.u, r.k.sign), ref: 'Deutschland ' + fmtN(r.de, r.k.d, r.k.u, r.k.sign), src: 'Zensus 2022, Radius' }; },
+    mik: (f) => { const M = MIK[f.id], d = f.id === 'opv' ? opvD() : infraD(f.id); if (d == null) return null; const [a, b] = urbanNow() ? M.u : M.l;
+      return { p: ptsDist(d, a, b), val: fmtK(d), ref: 'voll bis ' + fmtK(a) + ', null ab ' + fmtK(b), src: 'OpenStreetMap, Luftlinie' }; },
+    anb: (f) => { const km = anbKm(f.key), A = ANB[f.key]; if (km == null || !A) return null;
+      return { p: ptsDist(km, A.good, 2 * A.ok - A.good), val: fmtN(km, km < 10 ? 1 : 0, 'km'), ref: 'voll bis ' + A.good + ' km', src: 'Valhalla/OSM, Straße' }; },
+    gap: () => { const G = supplyGap(); if (!G) return null;
+      const p = G.need <= 0 ? 30 : ptsDist(G.built / G.need, 0.5, 1.5);
+      return { p, val: G.need > 0 ? 'Bedarf ' + G.need.toLocaleString('de-DE') + ' · gebaut ' + G.built.toLocaleString('de-DE') : 'kein Zusatzbedarf (Bevölkerung rückläufig)', ref: G.y0 + '–' + G.y1 + ', ' + G.lvl, src: 'INKAR, abgeleitet' }; }
+  };
+  // Bewertungsschema je Assetklasse: Themen mit Gewicht (Summe 100), Faktoren mit Gewicht
+  const SCORE = {
+    wohnen: [
+      { n: 'Nachfrage & Demografie', w: 25, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'wans', mode: 'diff', span: 8, n: 'Wanderungssaldo' }, { t: 'ink', id: 'bev10', mode: 'diff', span: 6, n: 'Bevölkerung 10 J.' }] },
+      { n: 'Mikrolage', w: 25, f: [{ t: 'mik', id: 'nahv', w: 25, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'opv', w: 25, n: 'ÖPNV-Halt' }, { t: 'mik', id: 'kita', w: 15, n: 'Kita' }, { t: 'mik', id: 'schule', w: 15, n: 'Schule' }, { t: 'mik', id: 'arzt', w: 5, n: 'Arztpraxis' }, { t: 'mik', id: 'apo', w: 5, n: 'Apotheke' }] },
+      { n: 'Markt', w: 25, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', n: 'Mietentwicklung' }, { t: 'ink', id: 'baul', span: 0.5, n: 'Baulandpreise' }, { t: 'gap', n: 'Angebotslücke' }, { t: 'zen', zn: 'Leerstand marktaktiv', dir: -1, span: 1, w: 0.5, n: 'Leerstand' }] },
+      { n: 'Erreichbarkeit', w: 12.5, f: [{ t: 'anb', key: 'zt', n: 'Zentrum' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }] },
+      { n: 'Kaufkraft', w: 12.5, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'hhek', span: 0.25, n: 'Haushaltseinkommen' }, { t: 'ink', id: 'med', span: 0.25, n: 'Medianeinkommen' }] }
+    ],
+    buero: [
+      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 2, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }, { t: 'anb', key: 'fh', n: 'Flughafen' }, { t: 'anb', key: 'as', n: 'Autobahn' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 30, f: [{ t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'udl', span: 0.5, n: 'Unternehmensdienste' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }] },
+      { n: 'Nachfrage & Demografie', w: 15, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'bev10', mode: 'diff', span: 6, n: 'Bevölkerung 10 J.' }] },
+      { n: 'Mikrolage', w: 15, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', n: 'Hotel' }] },
+      { n: 'Kaufkraft', w: 10, f: [{ t: 'ink', id: 'med', span: 0.25, n: 'Medianeinkommen' }, { t: 'ink', id: 'medak', span: 0.25, n: 'Medianeinkommen Akademiker' }] }
+    ],
+    light: [
+      { n: 'Erreichbarkeit', w: 40, f: [{ t: 'anb', key: 'as', w: 2, n: 'Autobahn' }, { t: 'anb', key: 'fh', n: 'Flughafen' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'mik', id: 'opv', n: 'ÖPNV-Halt' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 35, f: [{ t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }] },
+      { n: 'Nachfrage & Demografie', w: 15, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }] },
+      { n: 'Kaufkraft', w: 10, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }] }
+    ],
+    logistik: [
+      { n: 'Erreichbarkeit', w: 50, f: [{ t: 'anb', key: 'as', w: 3, n: 'Autobahn' }, { t: 'anb', key: 'fh', n: 'Flughafen' }, { t: 'anb', key: 'fhx', n: 'Internationales Drehkreuz' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 30, f: [{ t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
+      { n: 'Nachfrage & Demografie', w: 20, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'bev10', mode: 'diff', span: 6, n: 'Bevölkerung 10 J.' }] }
+    ],
+    fue: [
+      { n: 'Wissen & Forschung', w: 30, f: [{ t: 'mik', id: 'uni', n: 'Hochschule' }, { t: 'mik', id: 'forsch', n: 'Forschungseinrichtung' }, { t: 'ink', id: 'stud', span: 1, n: 'Studierende' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT/Naturwissenschaften' }] },
+      { n: 'Erreichbarkeit', w: 25, f: [{ t: 'mik', id: 'opv', n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', n: 'Flughafen' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 20, f: [{ t: 'ink', id: 'medak', span: 0.25, n: 'Medianeinkommen Akademiker' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }] },
+      { n: 'Mikrolage', w: 15, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }] },
+      { n: 'Nachfrage & Demografie', w: 10, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }] }
+    ]
+  };
+  const SCORE_FINAL = { wohnen: true };            // abgestimmte Schemata; übrige vorläufig
+  let kzRowsCache = null;
+  function standortScore() {
+    const asset = kzSet().asset, def = SCORE[asset] || SCORE.wohnen, themes = [], all = [];
+    for (const T of def) {
+      const fs = T.f.map(f => { let r = null; try { r = SF[f.t](f); } catch (e) {} return Object.assign({ n: f.n, w: f.w || 1 }, r || {}, { ok: !!(r && r.p != null && isFinite(r.p)) }); });
+      const ok = fs.filter(x => x.ok), sw = ok.reduce((a, x) => a + x.w, 0);
+      const p = sw ? ok.reduce((a, x) => a + x.p * x.w, 0) / sw : null;
+      themes.push({ n: T.n, w: T.w, p, fs, cov: fs.length ? ok.length / fs.length : 0 });
+      ok.forEach(x => all.push(Object.assign({ th: T.n }, x)));
+    }
+    const tw = themes.filter(t => t.p != null).reduce((a, t) => a + t.w, 0);
+    const total = tw ? Math.round(themes.filter(t => t.p != null).reduce((a, t) => a + t.p * t.w, 0) / tw) : null;
+    const cov = themes.reduce((a, t) => a + t.cov * t.w, 0) / themes.reduce((a, t) => a + t.w, 0);
+    const plus = all.filter(x => x.p >= 65).sort((a, b) => b.p - a.p).slice(0, 3), minus = all.filter(x => x.p <= 35).sort((a, b) => a.p - b.p).slice(0, 3);
+    return { asset, themes, total, cov, plus, minus, final: !!SCORE_FINAL[asset] };
+  }
+  const scoreLab = p => p == null ? '–' : p >= 70 ? 'sehr gut' : p >= 58 ? 'gut' : p >= 42 ? 'durchschnittlich' : p >= 30 ? 'unterdurchschnittlich' : 'schwach';
+  const scoreCol = p => p == null ? '#C9D0DA' : p >= 58 ? '#2E7D32' : p >= 42 ? '#C9A227' : '#C0392B';
+  // Angebotslücke Wohnen: zusätzliche Haushalte (Bevölkerungszuwachs / Haushaltsgröße) gegen fertiggestellte Wohnungen, 5 Jahre
+  function supplyGap() {
+    const b = inkSer('bev'), f = inkSer('fert'), h = inkRaw('hhgr'); if (!b || !f) return null;
+    const ys = Object.keys(b.loc).map(Number).sort((a, c) => a - c), y1 = ys[ys.length - 1], y0 = y1 - 5; if (b.loc[y0] == null) return null;
+    const hh = h && h.v > 1 ? h.v : 2;
+    let built = 0, n = 0;
+    for (let y = y0 + 1; y <= y1; y++) { const r = f.loc[y]; if (r != null) { built += r * (b.loc[y] || b.loc[y1]) / 1000; n++; } }
+    if (n < 3) return null;
+    return { y0, y1, need: Math.round((b.loc[y1] - b.loc[y0]) / hh), built: Math.round(built * 5 / n), lvl: b.lvl };
+  }
+  // INKAR-Zeitreihe am Projektort (Gemeinde, sonst Kreis) samt Land und Bund
+  function inkSer(id) {
+    const Z = P.kz; if (!INK || INK.missing || !Z || !Z.ink || !Z.ink.ags) return null;
+    const I = INK.ind[id] || {}, G = Z.ink.gem ? INKG[Z.ink.gem.slice(0, 2)] : null;
+    const gs = I.gem && G && G.v && G.v[id] ? G.v[id][Z.ink.gem] : null, loc = gs || ((INK.v || {})[id] || {})[Z.ink.ags];
+    if (!loc || typeof loc !== 'object') return null;
+    return { loc, land: ((INK.land || {})[id] || {})[Z.ink.ags.slice(0, 2)], de: (INK.de || {})[id], lvl: gs ? 'Gemeinde' : 'Kreis',
+      where: inkName(gs ? (G.n || {})[Z.ink.gem] || Z.ink.gemN : (INK.n || {})[Z.ink.ags] || Z.ink.kreis), u: I.u || '', d: I.d || 0 };
+  }
+  const LAND_N = { '01': 'Schleswig-Holstein', '02': 'Hamburg', '03': 'Niedersachsen', '04': 'Bremen', '05': 'Nordrhein-Westfalen', '06': 'Hessen', '07': 'Rheinland-Pfalz', '08': 'Baden-Württemberg', '09': 'Bayern', '10': 'Saarland', '11': 'Berlin', '12': 'Brandenburg', '13': 'Mecklenburg-Vorpommern', '14': 'Sachsen', '15': 'Sachsen-Anhalt', '16': 'Thüringen' };
+  const landName = () => P.kz && P.kz.ink && P.kz.ink.ags ? LAND_N[P.kz.ink.ags.slice(0, 2)] || 'Land' : 'Land';
+  // Kürzel für enge Diagrammbeschriftungen
+  const LAND_K = { '01': 'SH', '02': 'HH', '03': 'NI', '04': 'HB', '05': 'NRW', '06': 'HE', '07': 'RP', '08': 'BW', '09': 'BY', '10': 'SL', '11': 'BE', '12': 'BB', '13': 'MV', '14': 'SN', '15': 'ST', '16': 'TH' };
+  const landK = () => P.kz && P.kz.ink && P.kz.ink.ags ? LAND_K[P.kz.ink.ags.slice(0, 2)] || 'Land' : 'Land';
+  const cut = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+
+  // ===================== Diagramme (SVG, druckfest) =====================
+  const DC = { loc: '#14284B', land: '#8A97AB', de: '#C9D0DA', hi: '#F0642D' };
+  const svgT = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.s || 9}" fill="${o.c || '#5A6B85'}" text-anchor="${o.a || 'start'}"${o.b ? ' font-weight="700"' : ''}>${esc(t)}</text>`;
+  // Linien: series = [{name, ser:{Jahr:Wert}, col, dash}], idx = auf erstes gemeinsames Jahr = 100
+  function lineChart(title, series, o = {}) {
+    series = series.filter(s => s.ser && Object.keys(s.ser).length > 1); if (!series.length) return '';
+    const yrs = [...new Set(series.flatMap(s => Object.keys(s.ser).map(Number)))].filter(y => y >= (o.from || 2013)).sort((a, b) => a - b); if (yrs.length < 2) return '';
+    const base = yrs.find(y => series.every(s => s.ser[y] != null)) || yrs[0];
+    const val = (s, y) => s.ser[y] == null ? null : o.idx ? (s.ser[base] ? s.ser[y] / s.ser[base] * 100 : null) : s.ser[y];
+    const vs = series.flatMap(s => yrs.map(y => val(s, y))).filter(v => v != null && isFinite(v));
+    let lo = Math.min(...vs), hi = Math.max(...vs); const pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
+    const W = 330, H = 150, L = 30, R = 76, T = 22, B = 20, X = y => L + (y - yrs[0]) / (yrs[yrs.length - 1] - yrs[0]) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">` + svgT(0, 11, title, { s: 10, c: '#14284B', b: true });
+    const ticks = 3; for (let i = 0; i <= ticks; i++) { const v = lo + (hi - lo) * i / ticks, yy = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#E6EAEF" stroke-width=".6"/>` + svgT(L - 4, yy + 3, v.toLocaleString('de-DE', { maximumFractionDigits: o.d != null ? o.d : 0 }), { a: 'end', s: 8 }); }
+    s += svgT(X(yrs[0]), H - 6, String(yrs[0]), { s: 8 }) + svgT(X(yrs[yrs.length - 1]), H - 6, String(yrs[yrs.length - 1]), { s: 8, a: 'end' });
+    const ends = [];
+    for (const se of series) {
+      const pts = yrs.map(y => [y, val(se, y)]).filter(p => p[1] != null);
+      if (pts.length < 2) continue;
+      s += `<polyline fill="none" stroke="${se.col}" stroke-width="${se.w || 1.6}"${se.dash ? ' stroke-dasharray="3 2"' : ''} points="${pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}"/>`;
+      const lp = pts[pts.length - 1]; ends.push({ y: Y(lp[1]), t: cut(se.name, 12) + ' ' + lp[1].toLocaleString('de-DE', { maximumFractionDigits: o.d != null ? o.d : 0 }), c: se.col });
+    }
+    ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 10) ends[i].y = ends[i - 1].y + 10;
+    ends.forEach(e => { s += svgT(W - R + 4, e.y + 3, e.t, { s: 8, c: e.c === DC.de ? '#8A93A0' : e.c }); });
+    if (o.idx) s += svgT(W - R, 11, 'Index ' + base + ' = 100', { s: 8, a: 'end' });
+    return s + '</svg>';
+  }
+  // waagerechte Balken: items = [{n, v, col, t}]
+  function barChart(title, items, o = {}) {
+    items = items.filter(i => i.v != null && isFinite(i.v)); if (!items.length) return '';
+    const W = 330, rowH = 17, T = 22, H = T + items.length * rowH + 6, L = o.lw || 118, max = o.max || Math.max(...items.map(i => i.v)) * 1.1 || 1;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">` + svgT(0, 11, title, { s: 10, c: '#14284B', b: true });
+    items.forEach((it, i) => { const y = T + i * rowH, w = Math.max(1, (W - L - 52) * it.v / max);
+      s += svgT(L - 6, y + 10, it.n, { a: 'end', s: 8.5, c: '#2A3038' }) + `<rect x="${L}" y="${y + 2}" width="${w.toFixed(1)}" height="${rowH - 6}" fill="${it.col || DC.loc}"/>` + svgT(L + w + 4, y + 10.5, it.t || '', { s: 8.5, c: '#2A3038' });
+      if (o.marks) o.marks.forEach(m => { const mx = L + (W - L - 52) * m / max; s += `<line x1="${mx}" x2="${mx}" y1="${y}" y2="${y + rowH - 2}" stroke="#14284B" stroke-width=".8" stroke-dasharray="2 1.5"/>`; });
+    });
+    return s + '</svg>';
+  }
+  // Entfernungsprofil: je Einrichtung Balken bis zur Entfernung, Hintergrund grün/gelb/rot nach Schwellen
+  function distChart(title, items) {
+    items = items.filter(i => i.d != null); if (!items.length) return '';
+    const W = 330, rowH = 17, T = 22, H = T + items.length * rowH + 16, L = 104;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">` + svgT(0, 11, title, { s: 10, c: '#14284B', b: true });
+    items.forEach((it, i) => { const y = T + i * rowH, span = it.zero * 1.25, X = d => L + (W - L - 44) * Math.min(d, span) / span;
+      s += svgT(L - 6, y + 10, it.n, { a: 'end', s: 8.5, c: '#2A3038' });
+      s += `<rect x="${L}" y="${y + 3}" width="${(X(it.full) - L).toFixed(1)}" height="${rowH - 8}" fill="#DCEBDD"/><rect x="${X(it.full).toFixed(1)}" y="${y + 3}" width="${(X(it.zero) - X(it.full)).toFixed(1)}" height="${rowH - 8}" fill="#F4ECCF"/><rect x="${X(it.zero).toFixed(1)}" y="${y + 3}" width="${(X(span) - X(it.zero)).toFixed(1)}" height="${rowH - 8}" fill="#F3D9D5"/>`;
+      s += `<circle cx="${X(it.d).toFixed(1)}" cy="${y + rowH / 2 - 0.5}" r="3.6" fill="${DC.loc}"/>` + svgT(W - 40, y + 10.5, fmtK(it.d), { s: 8.5, c: '#2A3038' });
+    });
+    s += svgT(L, H - 3, 'grün = volle Punkte · gelb = abnehmend · rot = keine Punkte', { s: 7.5 });
+    return s + '</svg>';
+  }
+  // gestapelter Balken (Altersstruktur): rows = [{n, parts:[a,b,c]}]
+  function stackChart(title, rows, names, cols) {
+    rows = rows.filter(r => r.parts.every(v => v != null)); if (!rows.length) return '';
+    const W = 330, rowH = 20, T = 22, H = T + rows.length * rowH + 20, L = 80, w = W - L - 8;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">` + svgT(0, 11, title, { s: 10, c: '#14284B', b: true });
+    rows.forEach((r, i) => { const y = T + i * rowH, tot = r.parts.reduce((a, b) => a + b, 0) || 1; let x = L;
+      s += svgT(L - 6, y + 11, r.n, { a: 'end', s: 8.5, c: '#2A3038' });
+      r.parts.forEach((v, k) => { const ww = w * v / tot; s += `<rect x="${x.toFixed(1)}" y="${y + 2}" width="${ww.toFixed(1)}" height="${rowH - 6}" fill="${cols[k]}"/>`; if (ww > 26) s += svgT(x + ww / 2, y + 12, fmtN(v, 0, '%'), { a: 'middle', s: 8, c: k === 1 ? '#14284B' : '#fff' }); x += ww; });
+    });
+    let lx = L; names.forEach((n, k) => { s += `<rect x="${lx}" y="${H - 12}" width="8" height="8" fill="${cols[k]}"/>` + svgT(lx + 11, H - 5, n, { s: 8 }); lx += 70; });
+    return s + '</svg>';
+  }
+
+  // ===================== Seitenaufbau: Blöcke auf A4-Seiten verteilen =====================
+  // Jeder Block bleibt ganz; passt er nicht mehr, beginnt er auf der nächsten Seite. „brk“ erzwingt eine neue Seite.
+  function paginate(box, blocks, foot) {
+    let M = document.getElementById('dosMeasure');
+    if (!M) { M = document.createElement('div'); M.id = 'dosMeasure'; M.className = 'kzrep dosm'; document.body.appendChild(M); }
+    M.innerHTML = '<div class="dpage"><div class="dpin"></div></div>';
+    const inner = M.querySelector('.dpin'), maxH = inner.clientHeight || 1000, pages = []; let cur = [];
+    for (const b of blocks) {
+      if (!b || !b.h) continue;
+      if (b.brk && cur.length) { pages.push(cur); cur = []; inner.innerHTML = ''; }
+      const el = document.createElement('div'); el.className = 'dblk' + (b.cls ? ' ' + b.cls : ''); el.innerHTML = b.h; inner.appendChild(el);
+      if (inner.scrollHeight > maxH + 1 && cur.length) { inner.removeChild(el); pages.push(cur); cur = []; inner.innerHTML = ''; inner.appendChild(el); }
+      cur.push(b);
+    }
+    if (cur.length) pages.push(cur);
+    M.innerHTML = '';
+    box.innerHTML = pages.map((p, i) => `<div class="dpage"><div class="dpin">${p.map(b => `<div class="dblk${b.cls ? ' ' + b.cls : ''}">${b.h}</div>`).join('')}</div><div class="dpno"><span>${foot}</span><span>Seite ${i + 1} von ${pages.length}</span></div></div>`).join('');
+  }
+  // Abschnittskopf: Nummer und Titel, bleibt immer mit dem ersten Inhalt zusammen (steht im selben Block)
+  const secH = (no, t, sub) => `<div class="dsec"><span>${no}</span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+  const PR_ITEMS = [
+    ['fnp', 'Flächennutzungsplan'], ['bplan', 'Bebauungsplan'], ['erhalt', 'Erhaltungssatzung · Milieuschutz'], ['denkmal', 'Denkmalschutz'],
+    ['sanierung', 'Sanierungsgebiet'], ['stellpl', 'Stellplatzsatzung'], ['gestalt', 'Gestaltungssatzung'], ['baum', 'Baumschutz']
+  ];
+  function fazitAuto(sc) {
+    if (!sc || sc.total == null) return '';
+    const A = ANAME[sc.asset], th = sc.themes.filter(t => t.p != null).sort((a, b) => b.p - a.p);
+    let t = `Für ${A} erreicht der Standort ${sc.total} von 100 Punkten (${scoreLab(sc.total)}).`;
+    if (th.length > 1) t += ` Am stärksten ist das Thema ${th[0].n} (${Math.round(th[0].p)}), am schwächsten ${th[th.length - 1].n} (${Math.round(th[th.length - 1].p)}).`;
+    if (sc.plus.length) t += ' Positiv: ' + sc.plus.map(x => x.n).join(', ') + '.';
+    if (sc.minus.length) t += ' Kritisch: ' + sc.minus.map(x => x.n).join(', ') + '.';
+    const G = sc.asset === 'wohnen' ? supplyGap() : null;
+    if (G && G.need > 0) t += G.built < G.need ? ` Seit ${G.y0} wurden weniger Wohnungen fertiggestellt als Haushalte hinzukamen – Hinweis auf eine Angebotslücke.` : ` Die Fertigstellungen seit ${G.y0} decken den rechnerischen Zusatzbedarf.`;
+    return t;
+  }
+  // Abschnitte nach der ersten Seite
+  function dossierSections(sc, rows) {
+    const out = [], Z = P.kz, LNL = landName(), LN = landK(), asset = kzSet().asset;
+    // 2 Makrolage
+    const sb = inkSer('bev'), sk = inkSer('kauf'), ss = inkSer('sva');
+    const mk = [
+      sb ? lineChart('Bevölkerung', [{ name: sb.where || sb.lvl, ser: sb.loc, col: DC.loc }, { name: LN, ser: sb.land, col: DC.land }, { name: 'DE', ser: sb.de, col: DC.de, dash: true }], { idx: true }) : '',
+      sk ? lineChart('Kaufkraft je Einwohner', [{ name: sk.where || sk.lvl, ser: sk.loc, col: DC.loc }, { name: LN, ser: sk.land, col: DC.land }, { name: 'DE', ser: sk.de, col: DC.de, dash: true }], { idx: true }) : '',
+      ss ? lineChart('Beschäftigte am Arbeitsort', [{ name: ss.where || ss.lvl, ser: ss.loc, col: DC.loc }, { name: LN, ser: ss.land, col: DC.land }, { name: 'DE', ser: ss.de, col: DC.de, dash: true }], { idx: true }) : '',
+      (() => { const p = inkRaw('prog30'), p2 = inkRaw('prog45'); if (!p) return ''; return barChart('Bevölkerungsprognose (Kreis)', [
+        { n: '2022–2030 Kreis', v: Math.abs(p.v), t: fmtN(p.v, 1, '%', true), col: p.v >= 0 ? DC.loc : DC.hi }, { n: '2022–2030 ' + LN, v: p.land != null ? Math.abs(p.land) : null, t: fmtN(p.land, 1, '%', true), col: DC.land },
+        p2 ? { n: '2022–2045 Kreis', v: Math.abs(p2.v), t: fmtN(p2.v, 1, '%', true), col: p2.v >= 0 ? DC.loc : DC.hi } : null, p2 ? { n: '2022–2045 ' + LN, v: p2.land != null ? Math.abs(p2.land) : null, t: fmtN(p2.land, 1, '%', true), col: DC.land } : null].filter(Boolean)); })()
+    ].filter(Boolean);
+    if (mk.length) {
+      out.push({ h: secH('02', 'Makrolage', 'Entwicklung seit 2013 · Index, ' + (sb ? sb.lvl : 'Gemeinde') + ' im Vergleich mit ' + LNL + ' (' + LN + ') und Deutschland (DE)') + `<div class="dgrid">${mk.slice(0, 2).join('')}</div>`, brk: true });
+      if (mk.length > 2) out.push({ h: `<div class="dgrid">${mk.slice(2).join('')}</div><div class="tsrc">Quelle: INKAR (BBSR); Gemeindewerte, wo vorhanden, sonst Kreis</div>` });
+    }
+    // 3 Mikrolage
+    const urb = urbanNow(), mikIds = asset === 'wohnen' ? ['nahv', 'opv', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['uni', 'forsch', 'opv', 'gastro', 'nahv'] : ['opv', 'gastro', 'nahv', 'hotel', 'kita'];
+    const dItems = mikIds.map(id => { const M = MIK[id], d = id === 'opv' ? opvD() : infraD(id), [full, zero] = urb ? M.u : M.l; return { n: M.n, d, full, zero }; });
+    const anbs = (kpiOk() ? P.kpiList || [] : []).filter(a => a.min != null);
+    const aChart = anbs.length ? barChart('Fahrzeiten', anbs.map(a => ({ n: short(a.label.replace(/^(Bahnhof|Zentrum|Flughafen|Drehkreuz) /, '')).slice(0, 24), v: a.min, t: fmtM(a.min) + (a.mode === 'Fuß' ? ' zu Fuß' : ''), col: DC.loc })), { lw: 128 }) : '';
+    const dChart = distChart('Nächste Einrichtungen (Luftlinie)', dItems);
+    if (dChart || aChart) out.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Schwellenwerte') + `<div class="dgrid">${dChart}${aChart}</div><div class="tsrc">Quelle: OpenStreetMap-Mitwirkende; Fahrzeiten Valhalla (Straße bzw. Fußweg)</div>`, brk: !mk.length });
+    // 4 Grundstück und Planungsrecht
+    const PR = P.pr || {}, B = P.brw;
+    const prRows = PR_ITEMS.map(([k, n]) => { const e = PR[k]; return `<tr><td class="nm">${n}</td><td style="text-align:left">${e && e.t ? esc(e.t) : '<span class="ng">nicht geprüft</span>'}</td><td class="c">${e && e.src ? esc(e.src) + (e.d ? ', ' + esc(e.d) : '') : ''}</td></tr>`; }).join('');
+    const brwRow = `<tr><td class="nm">Bodenrichtwert</td><td style="text-align:left">${B && +B.v > 0 ? fmtN(+B.v, 0, '€/m²') + (B.d ? ' · Stichtag ' + esc(B.d) : '') : B && B.t ? esc(B.t) : '<span class="ng">nicht eingetragen</span>'}</td><td class="c">${B && +B.v > 0 ? 'BORIS, eingetragen' : ''}</td></tr>`;
+    out.push({ h: secH('04', 'Grundstück und Planungsrecht', 'manuelle Angaben mit Quelle und Stand') + `<table class="dpr"><tr><th class="g">Merkmal</th><th style="text-align:left">Angabe</th><th>Quelle · Stand</th></tr>${prRows}${brwRow}</table><div class="tsrc">Angaben ohne Rechtsverbindlichkeit; maßgeblich sind die Unterlagen der Gemeinde.</div>` });
+    // 5 Markt
+    const mItems = [];
+    const sm = inkSer('amiete');
+    if (sm) mItems.push(lineChart('Angebotsmiete Wohnen (€/m²)', [{ name: 'Kreis', ser: sm.loc, col: DC.loc }, { name: LN, ser: sm.land, col: DC.land }, { name: 'DE', ser: sm.de, col: DC.de, dash: true }], { d: 0 }));
+    const bl = inkRaw('baul'); if (bl) mItems.push(barChart('Baulandpreise (€/m²)', [{ n: 'Kreis', v: bl.v, t: fmtN(bl.v, 0, '€/m²') }, { n: LN, v: bl.land, t: fmtN(bl.land, 0, '€/m²'), col: DC.land }, { n: 'Deutschland', v: bl.de, t: fmtN(bl.de, 0, '€/m²'), col: DC.de }]));
+    const G = supplyGap(); if (G && asset === 'wohnen') mItems.push(barChart('Angebotslücke ' + G.y0 + '–' + G.y1 + ' (' + G.lvl + ')', [{ n: 'Zusätzliche Haushalte', v: Math.max(0, G.need), t: G.need > 0 ? G.need.toLocaleString('de-DE') : 'keine (Bevölkerung rückläufig)' }, { n: 'Fertiggestellte Wohnungen', v: G.built, t: G.built.toLocaleString('de-DE'), col: G.built < G.need ? DC.hi : DC.land }], { lw: 128 }));
+    const M = (P.mm || {})[asset];
+    if (mItems.length || M) out.push({ h: secH('05', 'Markt', 'Vergleich mit ' + LNL + ' · Deutschland informativ') + `<div class="dgrid">${mItems.join('')}</div>` + (M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>` : '') + '<div class="tsrc">Quelle: INKAR (BBSR), Angebotsmieten IDN ImmoDaten über BBSR; Angebotslücke abgeleitet (Bevölkerungszuwachs ÷ Haushaltsgröße gegen Fertigstellungen, ohne Ersatzbedarf)</div>' });
+    // 6 Produkthinweis
+    const zr = n => (rows.find(r => r.k.n === n) || {});
+    const u18 = zr('Anteil unter 18 Jahre'), o65 = zr('Anteil ab 65 Jahre');
+    const age = stackChart('Altersstruktur', [
+      { n: 'Radius', parts: u18.v != null && o65.v != null ? [u18.v, 100 - u18.v - o65.v, o65.v] : [null] },
+      { n: 'Deutschland', parts: u18.de != null && o65.de != null ? [u18.de, 100 - u18.de - o65.de, o65.de] : [null] }], ['unter 18', '18–64', 'ab 65'], ['#5A6B85', '#C9D0DA', '#14284B']);
+    const e1 = inkRaw('ein1'), hk = inkRaw('hhkind'), hg = zr('Ø Haushaltsgröße'), wf = zr('Wohnfläche je Einwohner');
+    const hh = barChart('Haushalte', [
+      e1 ? { n: 'Einpersonenhaushalte', v: e1.v, t: fmtN(e1.v, 1, '%') + (e1.land != null ? '  (' + LN + ' ' + fmtN(e1.land, 1, '%') + ')' : '') } : null,
+      hk ? { n: 'Haushalte mit Kindern', v: hk.v, t: fmtN(hk.v, 1, '%') + (hk.land != null ? '  (' + LN + ' ' + fmtN(hk.land, 1, '%') + ')' : ''), col: DC.land } : null].filter(Boolean), { max: 60, lw: 112 });
+    const kv = [hg.v != null ? `Ø Haushaltsgröße im Radius <b>${fmtN(hg.v, 2, 'Personen')}</b> (Deutschland ${fmtN(hg.de, 2, '')})` : '', wf.v != null ? `Wohnfläche je Einwohner <b>${fmtN(wf.v, 1, 'm²')}</b> (Deutschland ${fmtN(wf.de, 1, 'm²')})` : ''].filter(Boolean);
+    if (asset === 'wohnen' && (age || hh || kv.length)) out.push({ h: secH('06', 'Produkthinweis', 'Bewohnerstruktur – Hinweis auf das passende Produkt, ohne Bewertung') + `<div class="dgrid">${age}${hh}</div>` + (kv.length ? `<p class="dnote">${kv.join(' · ')}</p>` : '') + '<p class="dnote ng">Wohnungsgrößen im Radius (Zensus 2022) werden ergänzt.</p><div class="tsrc">Quelle: Zensus 2022 (Radius), INKAR (Gemeinde bzw. Kreis)</div>' });
+    // 7 Fazit
+    const auto = fazitAuto(sc), own = P.fazit && P.fazit.trim();
+    out.push({ h: secH('07', 'Fazit', own ? 'redaktionell bearbeitet' : 'automatisch vorformuliert – im Dossier anklicken und überschreiben') + `<div class="dfazit" contenteditable="true" data-act="fazit" spellcheck="true">${esc(own || auto || 'Für ein Fazit fehlen noch Kennzahlen.')}</div>` });
+    return out;
+  }
+  // Scoreboard (Seite 1)
+  function scoreHtml(sc) {
+    if (!sc || sc.total == null) return '';
+    const bars = sc.themes.map(t => `<div class="sbr"><span class="sbn">${esc(t.n)} <small>${String(t.w).replace('.', ',')} %</small></span><span class="sbb"><i style="width:${t.p == null ? 0 : Math.round(t.p)}%;background:${scoreCol(t.p)}"></i><b style="left:50%"></b></span><span class="sbv">${t.p == null ? '–' : Math.round(t.p)}</span></div>`).join('');
+    const li = (x, c) => `<li class="${c}"><i></i>${esc(x.n)} <span>${esc(x.val || '')}</span></li>`;
+    return `<div class="sboard"><div class="sbl"><div class="kick">Lagebewertung ${esc(ANAME[sc.asset])}</div><div class="idx">${sc.total}<small>/ 100</small></div><div class="sblab" style="color:${scoreCol(sc.total)}">${scoreLab(sc.total)}</div>
+      <div class="sbcov">Datenabdeckung ${Math.round(sc.cov * 100)} %${sc.final ? '' : ' · Schema vorläufig'}</div></div>
+      <div class="sbm">${bars}<div class="sbax"><span>0</span><span>50 = Vergleichsraum</span><span>100</span></div></div>
+      <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
+      <div class="note">Punkte je Faktor gegen ${esc(landName())} (Marktdaten, INKAR) bzw. Deutschland (Zensus) und feste Entfernungsschwellen; je Assetklasse immer dieselben Faktoren. Indikation, kein Gutachten.</div></div>`;
+  }
+  // Faktorentabelle (Anhang): macht die Punkte nachvollziehbar
+  function scoreTable(sc) {
+    if (!sc) return [];
+    return sc.themes.map(t => ({ h: `<table class="dfac"><tr><th class="g">${esc(t.n)} · ${String(t.w).replace('.', ',')} %</th><th>Wert</th><th>Vergleich</th><th>Punkte</th></tr>` +
+      t.fs.map(f => `<tr${f.ok ? '' : ' class="ext"'}><td class="nm">${esc(f.n)}</td><td class="v">${f.ok ? esc(f.val || '') : '–'}</td><td class="c">${f.ok ? esc(f.ref || '') : 'keine Daten'}</td><td class="v">${f.ok ? Math.round(f.p) : '–'}</td></tr>`).join('') + `</table>` }));
+  }
   const busyOn = l => (BUSY.get(l) || {}).n > 0;
   function renderKz() {
     const box = $('kzRep'); if (!box) return;
@@ -4975,6 +5300,7 @@ return maplibregl$1;
     const ref = cName ? (C.kind || 'Stadt') : 'Stadt';
     const cHead = cName ? esc(cName) : C && C.err ? 'Stadt –' : 'Stadt …';
     const rows = kzRows(), sc = kzScore(rows);
+    kzRowsCache = rows; const SCx = standortScore();
     let html = head, lageHtml = '';
     const sk = shotKey();
     const mapHtml = `<figure class="kzmap" id="kzMap">${SHOT.key === sk && SHOT.url ? `<img src="${SHOT.url}" alt="Mikrolage mit Radius">` : `<div class="ph">${SHOT.key === sk && SHOT.fail ? 'Kartenausschnitt gerade nicht verfügbar' : 'Kartenausschnitt wird erstellt …'}</div>`}</figure>`;
@@ -5009,8 +5335,8 @@ return maplibregl$1;
       return `<div><div class="tv">${fmtN(r.v, r.k.d, '', r.k.sign)}<small>${r.k.u || ''}</small></div><div class="tn">${esc(short(r.k.n))}</div><div class="tc">${r.um != null ? esc(cName || 'Stadt') + ' ' + fmtN(r.um, r.k.d, r.k.u, r.k.sign) : r.de != null ? 'Deutschland ' + fmtN(r.de, r.k.d, r.k.u, r.k.sign) : ''}</div></div>`;
     }).filter(Boolean).slice(0, 4);
     if (tiles.length) html += `<div class="kfig" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>`;
-    html += mapHtml + lageHtml;
-    // Tabellen je Gruppe
+    const page1 = html + mapHtml; html = '';
+    // Tabellen je Gruppe (Anhang)
     const showExt = !!K.showExt, extN = rows.filter(r => r.ext).length;
     let cur = '';
     const G = g => `<th class="g">${KZGS[g] || KZG[g]}</th>`;
@@ -5106,8 +5432,15 @@ return maplibregl$1;
     if (extN) html += `<div class="more">${showExt ? '' : extN + ' weitere Kennzahlen (Kaufkraft, Pendler, Bodenrichtwert …) sind nicht frei abrufbar.'}<button data-act="ext">${showExt ? 'nicht verfügbare ausblenden' : 'anzeigen'}</button></div>`;
     if (C && C.err) html += `<div class="more">Stadtvergleich gerade nicht möglich (${esc(C.err)}). <button data-act="city">erneut versuchen</button></div>`;
     html += `<div class="foot">Einschätzung: Radius im Vergleich zu ${esc(cName || 'der Stadt bzw. Gemeinde')} (Gemeinde- und Kreiswerte im Vergleich zum Land); grün = für ${ANAME[K.asset]} günstig, gelb = ordentlich, rot = ungünstig, grau = neutral oder etwa gleich. Quelle: Statistische Ämter des Bundes und der Länder, Zensus 2022 und 2011, Ergebnisse im 100-m-Gitter (Datenlizenz Deutschland – Namensnennung 2.0); Regionalatlas Deutschland; Gemeindegrenze © OpenStreetMap-Mitwirkende. Mittelwerte gewichtet (Miete nach Wohnungen, Altersangaben nach Einwohnern, Haushaltsgröße und Eigentümerquote nach Haushalten). Einzelne Rasterzellen sind aus Datenschutzgründen ohne Wert. Bestandsmieten, Stichtag 15.05.2022.</div>`;
-    html += `<div class="dfoot"><span>ATLAS · axperon site information</span><span>${pname}</span></div>`;
-    box.innerHTML = html;
+    const dfootIgnored = `<div class="dfoot"><span>ATLAS · axperon site information</span><span>${pname}</span></div>`;
+    // Seiten: 1 Überblick · Abschnitte 02–07 · Anhang (Faktoren, Detailtabellen)
+    const tbl = html.split(/(?=<table>)|(?=<div class="more">)|(?=<div class="foot">)/).filter(x => x.trim());
+    const anh = scoreTable(SCx);
+    const blocks = [{ h: page1 }, { h: scoreHtml(SCx) || lageHtml }, ...dossierSections(SCx, rows)];
+    if (anh.length) { blocks.push({ h: secH('08', 'Anhang · Bewertung je Faktor', 'Punkte 0–100, 50 = Vergleichswert') + anh[0].h, brk: true }); anh.slice(1).forEach(b => blocks.push(b)); }
+    tbl.forEach((h, i) => blocks.push({ h: (i === 0 ? secH('09', 'Anhang · Kennzahlen im Detail', 'Radius ' + radTxt(Z.r) + ' · Gemeinde bzw. Kreis · Deutschland') : '') + h, brk: i === 0 && !anh.length }));
+    box.classList.add('paged');
+    paginate(box, blocks, 'ATLAS · ' + pname + ' · ' + ANAME[K.asset] + ' · ' + new Date(Z.at || Date.now()).toLocaleDateString('de-DE'));
     capShot();
   }
   // Kartenausschnitt für das Dossier: ATLAS-Graustufenstil, Maßstab so, dass der Radius ganz hineinpasst;
@@ -5236,6 +5569,11 @@ return maplibregl$1;
     const imgs = [...pa.querySelectorAll('img')];
     Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => window.print());
   };
+  $('kzRep').addEventListener('focusout', e => {
+    const el = e.target; if (!el || el.dataset.act !== 'fazit') return;
+    const t = el.innerText.trim(), auto = fazitAuto(standortScore()).trim();
+    P.fazit = t && t !== auto ? t : ''; snap();
+  });
   $('kzRep').addEventListener('click', e => {
     const b = e.target.closest('button[data-act]'); if (!b) return;
     if (b.dataset.act === 'ext') { kzSet().showExt = !kzSet().showExt; saveS(); renderKz(); }
