@@ -222,3 +222,5 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Zielbild: internes Tool, Ergebnisse aber extern vorzeigbar (z. B. drei Grundstücke für Mixed Use Wohnen/Einzelhandel/Büro einem externen IC vorlegen) → mehrere Nutzungen je Standort und Vergleich mehrerer Standorte vorsehen; Assetklasse Einzelhandel fehlt noch.
 - Kein RIWIS bei GIEAG; Anschaffung, sobald ATLAS es nötig macht – Schnittstelle im Hinterkopf behalten.
 - Reihenfolge: 1. Planungsrecht · 2. OSM-Abgleich stabilisieren (läuft laut Julius nicht stabil genug) · danach Scoreboard/Dossier · später Lärm, Hochwasser, ÖPNV-Takt.
+- Julius 29.11. abends: Bayern-Landesportal Bauleitplanung (abgelöst durch DiPlanung, 1.11.2026) NICHT einbauen. Grundsatz: alles Manuelle ist ein Kann, kein Muss – eine erste Analyse muss allein mit automatisch bezogenen Werten auskommen, danach geführte manuelle Verfeinerung.
+- Gewichtung Wohnen (Vorschlag nach Julius' Reihenfolge): Nachfrage & Demografie inkl. Haushalts-/Wohnungsgrößen 25 % · Mikrolage 25 % (Punktesystem Erreichbarkeiten, urban/ländlich unterschiedlich) · Markt 25 % · Erreichbarkeit 12,5 % · Kaufkraft 12,5 %.
