@@ -525,6 +525,11 @@ return maplibregl$1;
       <button id="srcTestGo">Datenquellen am Projektort prüfen</button>
       <div id="srcTestOut" class="srctest"></div>
       <p class="hint">Prüft, welche freien Luftbild- und Satellitendienste in diesem Browser laden und sich in die Karte übernehmen lassen. Gezeigt wird je ein Ausschnitt von ca. 400 × 400 m um den Projektpunkt. Grün = nutzbar, Rot = gesperrt oder kein Bild.</p>
+      <button id="prTestGo" style="margin-top:10px">Planungsrecht-Dienste am Projektort prüfen</button>
+      <label class="f" style="margin-top:6px">Weiterer Kartendienst (Adresse, optional)<input type="text" id="prTestUrl" placeholder="https://…/wms"></label>
+      <div id="prTestOut" class="srctest"></div>
+      <button id="prTestCopy" hidden>Ergebnis für Claude kopieren</button>
+      <p class="hint">Fragt Denkmal-, Bebauungsplan- und Satzungsdienste direkt am Projektpunkt ab und zeigt, was sie dort liefern. Das Ergebnis bitte kopieren und an Claude geben – daraus wird der Baustein „Planungsrecht“.</p>
     </section>
 
     <section id="sec_glob">
@@ -4375,6 +4380,59 @@ return maplibregl$1;
     const q = `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${encodeURIComponent(L.name)}&STYLES=&CRS=${caps.c3857 ? 'EPSG:3857' : 'EPSG:4326'}&BBOX=${bb.join(',')}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=FALSE`;
     return { src: t.wms + '?' + q, layer: L.title || L.name };
   }
+  // Planungsrecht: Dienste testen (Ebenen + Sachauskunft am Projektpunkt), Ergebnis als Text für den Einbau
+  const PR_TESTS = [
+    { name: 'München · Planungsrecht (FNP, B-Pläne, Erhaltungssatzungen, Sanierungsgebiete)', wms: 'https://geoportal.muenchen.de/geoserver/plan/wms' },
+    { name: 'Bayern · Denkmäler (BLfD)', wms: 'https://geoservices.bayern.de/od/wms/gdi/v1/denkmal' },
+    { name: 'Bayern · Bauleitpläne Umringe (altes Landesportal)', wms: 'https://gdiserv.bayern.de/bauleitplanung/wms' }
+  ];
+  let PR_REPORT = '';
+  async function prProbe(t, lon, lat) {
+    const r = await fetch(t.wms + (t.wms.includes('?') ? '&' : '?') + 'SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0');
+    if (!r.ok) throw new Error('Dienst antwortet mit ' + r.status);
+    const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    const layers = [...x.getElementsByTagName('Layer')].map(l => { const kid = n => [...l.children].find(c => c.localName === n);
+      return { name: kid('Name') && kid('Name').textContent.trim(), title: kid('Title') ? kid('Title').textContent.trim() : '', q: l.getAttribute('queryable') === '1' }; }).filter(l => l.name);
+    const fmts = [...x.getElementsByTagName('GetFeatureInfo')].flatMap(g => [...g.getElementsByTagName('Format')].map(f => f.textContent.trim()));
+    const fmt = ['application/json', 'application/geo+json', 'text/plain', 'text/html', 'application/vnd.ogc.gml', 'text/xml'].find(f => fmts.includes(f)) || fmts[0] || 'text/plain';
+    const R = 6378137, X = lon * Math.PI / 180 * R, Y = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R, h = 30;
+    const out = [];
+    for (const L of layers.filter(l => l.q).slice(0, 25)) {
+      const q = `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=${encodeURIComponent(L.name)}&QUERY_LAYERS=${encodeURIComponent(L.name)}&STYLES=&CRS=EPSG:3857&BBOX=${[X - h, Y - h, X + h, Y + h].join(',')}&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=${encodeURIComponent(fmt)}&FEATURE_COUNT=5`;
+      try {
+        const g = await fetch(t.wms + (t.wms.includes('?') ? '&' : '?') + q), txt = await g.text();
+        let info = txt;
+        if (/json/.test(fmt)) { try { const j = JSON.parse(txt); info = (j.features || []).map(f => JSON.stringify(f.properties)).join(' | '); } catch (e) {} }
+        else if (/html|xml|gml/.test(fmt)) info = new DOMParser().parseFromString(txt, 'text/html').body.textContent;
+        info = info.replace(/\s+/g, ' ').trim();
+        if (info && !/no features|keine (daten|objekte)|^$/i.test(info)) out.push({ L, info: info.slice(0, 600) });
+      } catch (e) { out.push({ L, info: '(Abfrage fehlgeschlagen: ' + e.message + ')' }); }
+    }
+    return { layers, fmt, hits: out };
+  }
+  $('prTestGo').onclick = async () => {
+    const box = $('prTestOut'); box.innerHTML = ''; $('prTestGo').disabled = true; $('prTestCopy').hidden = true;
+    const extra = ($('prTestUrl').value || '').trim(), list = PR_TESTS.concat(extra ? [{ name: 'Eigener Dienst', wms: extra.split('?')[0] }] : []);
+    PR_REPORT = `ATLAS Planungsrecht-Test ${new Date().toLocaleString('de-DE')} · Punkt ${P.lat.toFixed(5)}, ${P.lon.toFixed(5)} · ${P.place || ''}\n`;
+    for (const t of list) {
+      const r = document.createElement('div'); r.className = 'srow'; r.style.gridTemplateColumns = '1fr';
+      r.innerHTML = `<div><b>${esc(t.name)}</b><small class="wait">wird geprüft …</small></div>`; box.appendChild(r);
+      const msg = r.querySelector('small');
+      try {
+        const res = await prProbe(t, P.lon, P.lat);
+        msg.className = 'ok';
+        msg.innerHTML = `✓ erreichbar · ${res.layers.length} Ebenen (${res.layers.filter(l => l.q).length} abfragbar) · Format ${esc(res.fmt)}<br>` +
+          (res.hits.length ? res.hits.map(h => `<b>${esc(h.L.title || h.L.name)}</b>: ${esc(h.info.slice(0, 220))}`).join('<br>') : 'am Projektpunkt keine Einträge');
+        PR_REPORT += `\n== ${t.name} (${t.wms}) – erreichbar, Format ${res.fmt}\nEbenen: ${res.layers.map(l => l.name + (l.q ? '*' : '') + ' [' + l.title + ']').join('; ')}\nTreffer am Punkt:\n` +
+          (res.hits.map(h => '- ' + h.L.name + ': ' + h.info).join('\n') || '- keine') + '\n';
+      } catch (e) {
+        msg.className = 'no'; msg.textContent = '✗ ' + (e.message === 'Failed to fetch' ? 'nicht erreichbar oder im Browser gesperrt' : e.message);
+        PR_REPORT += `\n== ${t.name} (${t.wms}) – FEHLER: ${e.message}\n`;
+      }
+    }
+    $('prTestGo').disabled = false; $('prTestCopy').hidden = false;
+  };
+  $('prTestCopy').onclick = () => { navigator.clipboard.writeText(PR_REPORT).then(() => status('Ergebnis kopiert – bitte an Claude geben.'), () => status('Kopieren nicht möglich.')); };
   $('srcTestGo').onclick = async () => {
     const box = $('srcTestOut'); box.innerHTML = ''; $('srcTestGo').disabled = true;
     const rows = SRC_TESTS.map(t => {
