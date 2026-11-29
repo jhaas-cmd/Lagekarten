@@ -295,6 +295,13 @@ return maplibregl$1;
   .kzrep .wlps { margin-top: 8px; } .kzrep .wlp { display: grid; grid-template-columns: 40mm 1fr 8mm; gap: 8px; align-items: center; font-size: 10px; height: 16px; color: #2A3038; }
   .kzrep .wlp i { height: 5px; background: #E1E6EE; border-radius: 3px; position: relative; } .kzrep .wlp i b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--navy); border-radius: 3px; } .kzrep .wlp em { font-style: normal; text-align: right; font-weight: 700; color: var(--navy); }
   .kzrep table.dpr td.nm { width: 26%; } .kzrep table.dpr td:nth-child(2) { width: 52%; font-size: 11px; line-height: 1.4; } .kzrep table.dpr td.c { font-size: 9px; line-height: 1.3; white-space: normal; color: var(--mid); }
+  .kzrep .dmik > div { min-width: 0; overflow: hidden; } .kzrep .dmik table { table-layout: fixed; width: 100%; } .kzrep .dmik th:nth-child(2) { width: 13mm; } .kzrep .dmik th:nth-child(3) { width: 14mm; } .kzrep .dmik th:nth-child(4) { width: 21mm; }
+  .kzrep .dmik { display: grid; grid-template-columns: minmax(0, 1fr) 84mm; gap: 6mm; align-items: start; } .kzrep .kzmap2 { margin: 0; } .kzrep .kzmap2 img, .kzrep .kzmap2 .ph { width: 84mm; height: 98mm; display: block; border-radius: 10px; object-fit: cover; }
+  .kzrep .kzmap2 .ph { background: #F3F5F9; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--mid); } .kzrep .kzmap2 figcaption { font: 500 8px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-top: 4px; }
+  .kzrep table.dacc.narrow td, .kzrep table.dacc.narrow th { font-size: 10px; padding-left: 3px; padding-right: 3px; } .kzrep table.dacc.narrow td.nm small { display: block; margin: 1px 0 0 12px; font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kzrep table.dacc.narrow td.nm { width: auto; max-width: 30mm; white-space: normal; } .kzrep table.dacc.narrow .ev { font-size: 9px; padding: 1px 6px 1px 5px; } .kzrep table.dacc.narrow .bm { min-width: 0; display: block; font-size: 8.5px; }
+  .kzrep table.dacc i.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  .kzrep .dchart.wide { width: 100%; height: auto; margin: 4px 0 6px; }
   #printArea { display: none; }
   @media print {
     @page { size: A4; margin: 0; }
@@ -4584,7 +4591,7 @@ return maplibregl$1;
     return zSum([cx - R, cy - R, cx + R, cy + R], (x, y) => (x - cx) * (x - cx) + (y - cy) * (y - cy) <= R2, Math.PI * R2 / 1e6);
   }
   async function zSum(bb, test, km2) {
-    const A = { p: 0, q: 0, n: 0, d: 0, cells: 0, w: {}, b: [0, 0, 0, 0, 0, 0, 0, 0], wr: [0, 0, 0, 0, 0], hg: [0, 0, 0, 0, 0], fs: [0, 0], ag: [0, 0, 0, 0, 0, 0, 0, 0, 0], gt: [0, 0, 0, 0, 0, 0, 0, 0], he: [0, 0, 0, 0, 0, 0, 0] };
+    const A = { p: 0, q: 0, n: 0, d: 0, cells: 0, w: {}, b: [0, 0, 0, 0, 0, 0, 0, 0], wr: [0, 0, 0, 0, 0], hg: [0, 0, 0, 0, 0], fs: [0, 0], rv: [], ag: [0, 0, 0, 0, 0, 0, 0, 0, 0], gt: [0, 0, 0, 0, 0, 0, 0, 0], he: [0, 0, 0, 0, 0, 0, 0] };
     const W = { r: 'd', u: 'p', o: 'p', a: 'p', h: 'n', e: 'n', v: 'd', s: 'p' };
     for (const k in W) A.w[k] = [0, 0];
     const keys = [];
@@ -4604,6 +4611,7 @@ return maplibregl$1;
         // Wohnungen nach Räumen (w1–w5), Haushalte nach Größe (g1–g5), Ø Wohnungsgröße (f, gewichtet mit Wohnungen)
         if (t.w1) { let wd = 0; for (let k = 0; k < 5; k++) { const c = t['w' + (k + 1)][j]; if (c > 0) { A.wr[k] += c; wd += c; } const g = t['g' + (k + 1)][j]; if (g > 0) A.hg[k] += g; }
           if (t.f[j] > 0 && wd > 0) { A.fs[0] += t.f[j] * wd; A.fs[1] += wd; } }
+        if (t.r && t.r[j] > 0 && t.d && t.d[j] > 0) A.rv.push([t.r[j] / 100, t.d[j]]);      // Miete je Zelle für die Spanne
         if (t.y1) for (let k = 0; k < 9; k++) { const c = t['y' + (k + 1)][j]; if (c > 0) A.ag[k] += c; }      // Alter in 10er-Gruppen
         if (t.t1) for (let k = 0; k < 8; k++) { const c = t['t' + (k + 1)][j]; if (c > 0) A.gt[k] += c; }      // Gebäudetypen
         if (t.k1) for (let k = 0; k < 7; k++) { const c = t['k' + (k + 1)][j]; if (c > 0) A.he[k] += c; }      // Heizenergie
@@ -4612,6 +4620,8 @@ return maplibregl$1;
     const out = { p: A.p, q: A.q, n: A.n, d: A.d, cells: A.cells, km2, b: A.b };
     if (A.wr.some(v => v > 0)) { out.wr = A.wr; out.hg = A.hg; out.f = A.fs[1] ? A.fs[0] / A.fs[1] : null; }
     if (A.ag.some(v => v > 0)) out.ag = A.ag;
+    if (A.rv.length >= 5) { A.rv.sort((a, b) => a[0] - b[0]); const tw = A.rv.reduce((a, x) => a + x[1], 0), q = f => { let c = 0; for (const x of A.rv) { c += x[1]; if (c >= f * tw) return x[0]; } return A.rv[A.rv.length - 1][0]; };
+      out.rq = [0.1, 0.25, 0.5, 0.75, 0.9].map(q); }
     if (A.gt.some(v => v > 0)) out.gt = A.gt;
     if (A.he.some(v => v > 0)) out.he = A.he;
     for (const k in W) out[k] = A.w[k][1] ? A.w[k][0] / A.w[k][1] : null;
@@ -4719,8 +4729,8 @@ return maplibregl$1;
         let q2 = '[out:json][timeout:60];';
         miss.forEach((c, j) => { q2 += '(' + c.q.map(x => `${x}(around:${c.far},${L});`).join('') + `)->.m${j};.m${j} ${c.name ? 'out tags center qt;' : 'out skel center qt;'}.m${j} out count;`; });
         try { const e2 = await overpassQ(q2); let j = 0, buf = [];
-          for (const e of e2) { if (e.type === 'count') { const c = miss[j++], ds = buf.map(x => { const p = x.center || x; return { d: crow(here, [p.lon, p.lat]) * 1000, nm: (x.tags || {})['name:de'] || (x.tags || {}).name || '' }; }).filter(x => x.d <= c.far * 1.15 + 50).sort((a, b) => a.d - b.d);
-              if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, pts: [] }; else { T[c.id].far = c.far; delete T[c.id].unk; } buf = []; } else buf.push(e); } } catch (e) {}
+          for (const e of e2) { if (e.type === 'count') { const c = miss[j++], ds = buf.map(x => { const p = x.center || x; return { d: crow(here, [p.lon, p.lat]) * 1000, nm: (x.tags || {})['name:de'] || (x.tags || {}).name || '', p: [p.lon, p.lat] }; }).filter(x => x.d <= c.far * 1.15 + 50).sort((a, b) => a.d - b.d);
+              if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, at: ds[0].p, pts: [] }; else { T[c.id].far = c.far; delete T[c.id].unk; } buf = []; } else buf.push(e); } } catch (e) {}
       }
       if (P.kz !== Z) return;
       Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
@@ -4752,7 +4762,7 @@ return maplibregl$1;
           list: uniq.slice(0, c.list).map(x => ({ nm: x.nm, d: Math.round(x.d) })), pts: uniq.filter(x => x.d <= R * 1.6).slice(0, 40).map(x => [x.p[0], x.p[1], x.nm]) };
         return;
       }
-      out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '',
+      out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', at: ds.length ? ds[0].p : null,
         pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
     };
     geo.forEach(c => fill(c, res[c.id] || [], Math.max(R, c.near)));
@@ -4800,7 +4810,7 @@ return maplibregl$1;
       for (const c of INFRA) {
         if (c.count) { out[c.id] = { n: null }; continue; }
         const ds = (by[c.id] || []).filter(x => x.d <= RR * 1.05).sort((a, b) => a.d - b.d);
-        out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
+        out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', at: ds.length ? ds[0].p : null, pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
         if (!ds.length) out[c.id].unk = RR;          // in den Kacheln nichts gefunden – erst Overpass kann „weit weg“ bestätigen
       }
       return out;
@@ -4983,7 +4993,7 @@ return maplibregl$1;
   const evDist = (v, txt) => v == null ? '' : `<span class="ev ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'mid'}"><i></i>${txt[v + 1]}</span>`;
   const radTxt = r => r >= 1000 ? (r / 1000).toLocaleString('de-DE') + ' km' : r + ' m';
   const samePt = o => o && o.lon === P.lon && o.lat === P.lat;
-  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || Z.zv !== 4; };   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
+  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || Z.zv !== 5; };   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
     const K = kzSet();
     $('kzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === K.asset));
@@ -5044,13 +5054,13 @@ return maplibregl$1;
         const [r, r25] = await Promise.all([zAgg(cx, cy, K.r), big ? zAgg(cx, cy, 25000) : null]);
         if (!ZC.de) ZC.de = await zjson('de.json');
         const old = samePt(P.kz) ? P.kz : null;
-        P.kz = { zv: 4, r: K.r, asset: K.asset, at: Date.now(), res: r, r25, lon: P.lon, lat: P.lat, traffic: old ? old.traffic : null, ra: old ? old.ra : null, city: old ? old.city : null, infra: old && old.infra && old.infra.r === K.r ? old.infra : null }; snap();
+        P.kz = { zv: 5, r: K.r, asset: K.asset, at: Date.now(), res: r, r25, lon: P.lon, lat: P.lat, traffic: old ? old.traffic : null, ra: old ? old.ra : null, city: old ? old.city : null, infra: old && old.infra && old.infra.r === K.r ? old.infra : null }; snap();
         if (!r.cells) $('kzHint').textContent = 'Im Radius liegen keine bewohnten Rasterzellen (z. B. Gewerbegebiet) – Radius vergrößern.';
         else syncKzUI();
         renderKz();
         const later = [];
         later.push(wohnlageAt(cx, cy).then(w => { if (P.kz) { P.kz.wl = w; renderKz(); } }).catch(() => {}));
-        if (!P.kz.city || P.kz.city.err) later.push(loadCity());
+        if (!P.kz.city || P.kz.city.err || (P.kz.city.s && !P.kz.city.s.rq)) later.push(loadCity());
         if (!P.kz.emp || !samePt(P.kz.emp) || P.kz.emp.err) later.push(loadEmployers());
         if (infraStale()) later.push(loadInfra().catch(e => { P.kz.infraErr = true; renderKz(); }));
         if (!kpiOk()) later.push(computeKpi().then(() => renderKz()));
@@ -5303,6 +5313,40 @@ return maplibregl$1;
     s += svgT(L, H - 3, 'grün = volle Punkte · gelb = abnehmend · rot = keine Punkte', { s: 7.5 });
     return s + '</svg>';
   }
+  // Mietniveau: Bestandsmiete (Zensus, Radius/Stadt/DE mit Spanne), Angebotsmiete (BBSR, Kreis/Land/DE), Mietspiegel (eingetragen) – alles in Dunkelblau mit Transparenzen
+  function rentChart() {
+    const Z = P.kz; if (!Z || !Z.res) return '';
+    const C = Z.city && Z.city.s ? Z.city.s : null, cN = Z.city && Z.city.name ? Z.city.name : 'Stadt', DE = ZC.de || {}, B = Z.bbsr, LN = landK();
+    const M = (P.mm || {}).wohnen, spg = M && M.art === 'spiegel' && +M.v > 0 ? M : null, aL = landLast('amiete');
+    const G = [
+      { t: 'Bestandsmiete', s: 'Zensus 2022 · alle Mietverträge', bars: [{ n: 'Radius', v: Z.res.r ? Z.res.r / 100 : null, q: Z.res.rq, o: 1 }, { n: cut(cN, 12), v: C && C.r ? C.r / 100 : null, q: C && C.rq, o: 0.55 }, { n: 'Deutschland', v: DE.r ? DE.r / 100 : null, o: 0.22 }] },
+      { t: 'Angebotsmiete', s: 'BBSR · Inserate, Kreis', bars: [{ n: cut(B && B.kreis || 'Kreis', 12), v: B && +B.v > 0 ? +B.v : null, o: 0.55 }, { n: LN, v: aL, o: 0.35 }, { n: 'Deutschland', v: B && +B.de > 0 ? +B.de : (inkSer('amiete') ? inkLast(inkSer('amiete').de) : null), o: 0.22 }] },
+      { t: 'Mietspiegel', s: spg ? (spg.src || 'eingetragen') : 'manuell eintragen: Marktmiete, Art Mietspiegel', bars: spg ? [{ n: cut(cN, 12), v: +spg.v, v2: +spg.v2 > +spg.v ? +spg.v2 : null, o: 0.7 }] : [] }
+    ];
+    const vals = G.flatMap(g => g.bars.flatMap(b => [b.v, b.v2, b.q && b.q[4]])).filter(v => v > 0); if (!vals.length) return '';
+    const W = 680, H = 290, L = 34, T = 74, Bt = 46, max = Math.ceil(Math.max(...vals) * 1.12 / 2) * 2, Y = v => T + (1 - v / max) * (H - T - Bt), gw = (W - L - 10) / 3;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart wide">`
+      + svgT(0, 13, 'Mietniveau Wohnen (€/m² nettokalt)', { s: 12, c: '#14284B', b: true }) + svgT(W, 13, 'Balken = Mittelwert · Schattierung = Spanne der Rasterzellen (10–90 % bzw. 25–75 %)', { s: 8.5, a: 'end' });
+    for (let v = 0; v <= max; v += max > 20 ? 5 : 2) { const y = Y(v); s += `<line x1="${L}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="#E6EAEF" stroke-width=".7"/>` + svgT(L - 5, y + 3, String(v), { a: 'end', s: 8.5 }); }
+    const ref = G[0].bars[1].v;          // Bezug: Bestandsmiete der Stadt
+    G.forEach((g, gi) => {
+      const x0 = L + gi * gw + 14, bw = Math.min(44, (gw - 40) / 3);
+      s += svgT(x0, 40, g.t, { s: 10.5, c: '#14284B', b: true }) + svgT(x0, 52, cut(g.s, 48), { s: 8 });
+      if (!g.bars.length) { s += `<rect x="${x0}" y="${Y(max * 0.5)}" width="${gw - 40}" height="${Y(0) - Y(max * 0.5)}" fill="#14284B" fill-opacity=".04" stroke="#14284B" stroke-opacity=".25" stroke-dasharray="3 3"/>` + svgT(x0 + (gw - 40) / 2, Y(max * 0.25), 'noch nicht eingetragen', { a: 'middle', s: 9 }); return; }
+      g.bars.forEach((b, i) => { const x = x0 + i * (bw + 12), cx = x + bw / 2;
+        if (b.v == null) { s += svgT(cx, Y(0) - 6, '–', { a: 'middle', s: 10 }) + svgT(cx, H - Bt + 14, b.n, { a: 'middle', s: 8.5, c: '#2A3038' }); return; }
+        if (b.q) { s += `<rect x="${x - 5}" y="${Y(b.q[4])}" width="${bw + 10}" height="${Y(b.q[0]) - Y(b.q[4])}" rx="3" fill="#14284B" fill-opacity=".08"/><rect x="${x - 2}" y="${Y(b.q[3])}" width="${bw + 4}" height="${Y(b.q[1]) - Y(b.q[3])}" rx="2" fill="#14284B" fill-opacity=".14"/>`; }
+        // Balken: Dunkelblau in abgestufter Deckkraft, oben eine kräftige Kante (keine Verläufe – im Druck sonst unsichtbar)
+        s += `<rect x="${x}" y="${Y(b.v2 || b.v)}" width="${bw}" height="${Y(0) - Y(b.v2 || b.v)}" fill="#14284B" fill-opacity="${b.o}"/><rect x="${x}" y="${Y(b.v2 || b.v)}" width="${bw}" height="2.5" fill="#14284B"/>`;
+        if (b.v2) s += `<line x1="${x}" x2="${x + bw}" y1="${Y(b.v)}" y2="${Y(b.v)}" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/>`;
+        if (b.q) s += `<line x1="${x - 5}" x2="${x + bw + 5}" y1="${Y(b.q[2])}" y2="${Y(b.q[2])}" stroke="#14284B" stroke-width="1" stroke-opacity=".5"/>`;
+        s += svgT(cx, Y(b.v2 || b.v) - 5, fmtN(b.v, 2, '') + (b.v2 ? '–' + fmtN(b.v2, 2, '') : ''), { a: 'middle', s: 9.5, c: '#14284B', b: true }) + svgT(cx, H - Bt + 14, b.n, { a: 'middle', s: 8.5, c: '#2A3038' });
+        if (ref && b.v && !(gi === 0 && i === 1)) s += svgT(cx, H - Bt + 26, Math.round(b.v / ref * 100) + ' %', { a: 'middle', s: 8, c: '#5A6B85' });
+      });
+    });
+    if (ref) s += svgT(L, H - 6, '% = im Verhältnis zur Bestandsmiete ' + cN + ' (= 100 %)', { s: 8 });
+    return s + '</svg>';
+  }
   // Altersverteilung als Glockenkurve: Anteile je 10er-Altersgruppe, Radius als Fläche, Deutschland gestrichelt
   function ageChart(ag, de) {
     const t = ag.reduce((a, b) => a + b, 0); if (!(t > 0)) return '';
@@ -5502,8 +5546,13 @@ return maplibregl$1;
     const urb = urbanNow(), acc = accTable(accRows(asset));
     const wlh = wlHtml(Z && Z.wl);
     if (acc.length || wlh) {
-      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + wlh + (acc[0] || '') + (acc.length === 1 ? ACC_SRC : ''), brk: !mk.length });
-      if (acc[1]) SEC.mik.push({ h: acc[1] + ACC_SRC });
+      // links Nahversorgung (Tabelle), rechts Karte mit eingefärbten Gebäuden; darunter Wohnlage und Verkehrsanbindung
+      const s2 = SHOT2.key === shot2Key() && SHOT2.url;
+      const map2 = `<figure class="kzmap2" id="kzMap2">${s2 ? `<img src="${SHOT2.url}" alt="Erreichbarkeit"><figcaption>Nächste Einrichtungen · M 1:${SHOT2.sc.toLocaleString('de-DE')}</figcaption>` : `<div class="ph">${SHOT2.key === shot2Key() && SHOT2.fail ? 'Karte gerade nicht verfügbar' : 'Karte wird erstellt …'}</div>`}</figure>`;
+      if (!s2 && P.kz && P.kz.infra) setTimeout(() => mapShot2().catch(() => {}), 50);
+      const accN = acc.find(h => h.includes('narrow')) || '', accA = acc.find(h => !h.includes('narrow')) || '';
+      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + `<div class="dmik"><div>${accN}</div>${map2}</div>` });
+      if (wlh || accA) SEC.mik.push({ h: wlh + accA + ACC_SRC });
     }
     // 4 Grundstück und Planungsrecht
     const PRA = (P.prAuto && P.prAuto.lon === P.lon && P.prAuto.lat === P.lat && P.prAuto.items) || {}, PR = Object.assign({}, PRA, Object.fromEntries(Object.entries(P.pr || {}).filter(([k, v]) => v && v.t))), B = P.brw;
@@ -5512,12 +5561,14 @@ return maplibregl$1;
     if (PR_ITEMS.some(([k]) => PR[k] && PR[k].t) || (B && (+B.v > 0 || B.t))) SEC.pr.push({ h: secH('04', 'Grundstück und Planungsrecht', (P.prAuto && P.prAuto.items && Object.keys(P.prAuto.items).length ? 'automatisch abgefragt (Stand siehe Quelle), manuell ergänzbar' : 'manuelle Angaben mit Quelle und Stand')) + `<table class="dpr"><tr><th class="g">Merkmal</th><th style="text-align:left">Angabe</th><th>Quelle · Stand</th></tr>${prRows}${brwRow}</table><div class="tsrc">Angaben ohne Rechtsverbindlichkeit; maßgeblich sind die Unterlagen der Gemeinde.</div>` });
     // 5 Markt
     const mItems = [];
+    const rcH = asset === 'wohnen' ? rentChart() : '';
     const sm = inkSer('amiete');
     if (sm) mItems.push(lineChart('Angebotsmiete Wohnen (€/m²)', [{ name: 'Kreis', ser: sm.loc, col: DC.loc }, { name: LN, ser: sm.land, col: DC.land }, { name: 'DE', ser: sm.de, col: DC.de, dash: true }], { d: 0 }));
     const bl = inkRaw('baul'); if (bl) mItems.push(barChart('Baulandpreise (€/m²)', [{ n: 'Kreis', v: bl.v, t: fmtN(bl.v, 0, '€/m²') }, { n: LN, v: bl.land, t: fmtN(bl.land, 0, '€/m²'), col: DC.land }, { n: 'Deutschland', v: bl.de, t: fmtN(bl.de, 0, '€/m²'), col: DC.de }]));
     const G = supplyGap(); if (G && asset === 'wohnen') mItems.push(barChart('Angebotslücke ' + G.y0 + '–' + G.y1 + ' (' + G.lvl + ')', [{ n: 'Zusätzliche Haushalte', v: Math.max(0, G.need), t: G.need > 0 ? G.need.toLocaleString('de-DE') : 'keine (Bevölkerung rückläufig)' }, { n: 'Fertiggestellte Wohnungen', v: G.built, t: G.built.toLocaleString('de-DE'), col: G.built < G.need ? DC.hi : DC.land }], { lw: 128 }));
     const M = (P.mm || {})[asset];
-    if (mItems.length || M) SEC.mkt.push({ h: secH('05', 'Markt', 'Vergleich mit ' + LNL + ' · Deutschland informativ') + `<div class="dgrid">${mItems.join('')}</div>` + (M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>` : '') + '<div class="tsrc">Quelle: INKAR (BBSR), Angebotsmieten IDN ImmoDaten über BBSR; Angebotslücke abgeleitet (Bevölkerungszuwachs ÷ Haushaltsgröße gegen Fertigstellungen, ohne Ersatzbedarf)</div>' });
+    if (rcH) SEC.mkt.push({ h: secH('05', 'Markt', 'Vergleich mit ' + LNL + ' · Deutschland informativ') + rcH });
+    if (mItems.length || M) SEC.mkt.push({ h: (rcH ? '' : secH('05', 'Markt', 'Vergleich mit ' + LNL + ' · Deutschland informativ')) + `<div class="dgrid">${mItems.join('')}</div>` + (M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>` : '') + '<div class="tsrc">Quelle: INKAR (BBSR), Angebotsmieten IDN ImmoDaten über BBSR; Angebotslücke abgeleitet (Bevölkerungszuwachs ÷ Haushaltsgröße gegen Fertigstellungen, ohne Ersatzbedarf)</div>' });
     // 6 Produkthinweis
     const zr = n => (rows.find(r => r.k.n === n) || {});
     const u18 = zr('Anteil unter 18 Jahre'), o65 = zr('Anteil ab 65 Jahre');
@@ -5588,10 +5639,10 @@ return maplibregl$1;
     const opNm = () => { const a = urb ? I.ubahn : null, b = I.bahn; const x = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; return x && x.nm || ''; };
     for (const id of ids) {
       const M = MIK[id], d = id === 'opv' ? opvD() : infraD(id);
-      if (d == null) { const E = id === 'opv' ? (I.bahn || {}) : (I[id] || {}); if (E.far) out.push({ g: 'n', n: M.n, nm: '', dist: 'über ' + fmtK(E.far), bm: { m: '–', t: null }, p: 0 });
-        else if (E.unk) out.push({ g: 'n', n: M.n, nm: '', dist: 'nicht ermittelt', bm: { m: '–', t: null }, p: null }); continue; }
+      if (d == null) { const E = id === 'opv' ? (I.bahn || {}) : (I[id] || {}); if (E.far) out.push({ g: 'n', id, n: M.n, nm: '', dist: 'über ' + fmtK(E.far), bm: { m: '–', t: null }, p: 0 });
+        else if (E.unk) out.push({ g: 'n', id, n: M.n, nm: '', dist: 'nicht ermittelt', bm: { m: '–', t: null }, p: null }); continue; }
       const [full, zero] = urb ? M.u : M.l, p = ptsDist(d, full, zero), bm = bestMode(d * 1.3, null, null);
-      out.push({ g: 'n', n: M.n, nm: id === 'opv' ? opNm() : (I[id] || {}).nm || '', dist: fmtK(d), bm, p });
+      out.push({ g: 'n', id, n: M.n, nm: id === 'opv' ? opNm() : (I[id] || {}).nm || '', dist: fmtK(d), bm, p });
     }
     const opv = opvD();
     for (const a of (kpiOk() ? P.kpiList || [] : [])) {
@@ -5606,8 +5657,8 @@ return maplibregl$1;
   const ACC_SRC = '<div class="tsrc">Einrichtungen: OpenStreetMap-Mitwirkende, Luftlinie · Anbindung über das Straßennetz (Valhalla) · Zeiten zu Fuß (4,8 km/h), Rad (15 km/h) und ÖPNV geschätzt, Auto aus dem Routing · bestes Verkehrsmittel: zu Fuß bis 12 min, sonst Rad bis 15 min, sonst ÖPNV oder Auto</div>';
   function accTable(rows) {
     if (!rows.length) return '';
-    const tr = r => { const R = RATE(r.p); return `<tr><td class="nm">${esc(r.n)}${r.nm ? ` <small>${esc(cut(r.nm, 30))}</small>` : ''}</td><td class="v">${esc(r.dist)}</td><td class="v">${r.bm.t == null ? '–' : `<span class="bm">${r.bm.m}</span> ${r.bm.est ? 'ca. ' : ''}${fmtM(r.bm.t)}`}</td><td class="e">${R ? `<span class="ev ${R[1]}"><i></i>${R[0]}</span>` : ''}</td></tr>`; };
-    const grp = (g, t) => { const x = rows.filter(r => r.g === g); return x.length ? `<table class="dacc"><tr><th class="g">${t}</th><th>Entfernung</th><th>Bestes Verkehrsmittel</th><th>Bewertung</th></tr>${x.map(tr).join('')}</table>` : ''; };
+    const tr = r => { const R = RATE(r.p); return `<tr><td class="nm">${r.id && ACOL[r.id] ? `<i class="sw" style="background:${ACOL[r.id]}"></i>` : ''}${esc(r.n)}${r.nm ? ` <small>${esc(cut(r.nm, 30))}</small>` : ''}</td><td class="v">${esc(r.dist)}</td><td class="v">${r.bm.t == null ? '–' : `<span class="bm">${r.bm.m}</span> ${r.bm.est ? 'ca. ' : ''}${fmtM(r.bm.t)}`}</td><td class="e">${R ? `<span class="ev ${R[1]}"><i></i>${R[0]}</span>` : ''}</td></tr>`; };
+    const grp = (g, t) => { const x = rows.filter(r => r.g === g); return x.length ? `<table class="dacc${g === 'n' ? ' narrow' : ''}"><tr><th class="g">${g === 'n' ? 'Nahversorgung' : t}</th><th>${g === 'n' ? 'Entf.' : 'Entfernung'}</th><th>${g === 'n' ? 'Weg' : 'Bestes Verkehrsmittel'}</th><th>${g === 'n' ? '' : 'Bewertung'}</th></tr>${x.map(tr).join('')}</table>` : ''; };
     return [grp('n', 'Nahversorgung und Infrastruktur'), grp('a', 'Verkehrsanbindung')].filter(Boolean);
   }
   // Faktorentabelle (Anhang): macht die Punkte nachvollziehbar
@@ -5790,7 +5841,7 @@ return maplibregl$1;
   const shotKey = () => { const I = P.kz && P.kz.infra; return baseKey() + '|' + (I ? I.at : 0) + '|' + esc(P.name || '') + '|' + kzSet().asset; };
   function capShot() {
     const f = $('kzMap'); if (!f || !SHOT.url || SHOT.key !== shotKey()) return;
-    if (!f.querySelector('figcaption')) f.insertAdjacentHTML('beforeend', `<figcaption>Mikrolage · Radius ${radTxt(SHOT.R)} um den Projektpunkt · M 1:${SHOT.sc.toLocaleString('de-DE')}</figcaption>`);
+    if (!f.querySelector('figcaption')) f.insertAdjacentHTML('beforeend', `<figcaption>Projektstandort · M 1:${SHOT.sc.toLocaleString('de-DE')}</figcaption>`);
   }
   let shotRun = null, BASE = { key: '' };
   async function mapShot() {
@@ -5802,15 +5853,40 @@ return maplibregl$1;
     shotRun = (async () => {
       try {
         if (BASE.key !== baseKey()) await renderBase();
-        if (SHOT.key === key) SHOT.url = composeShot();
+        if (SHOT.key === key) SHOT.url = composeShot(BASE, 'ov');
       } catch (e) { if (SHOT.key === key) SHOT.fail = true; console.warn('Dossier-Karte', e.message); }
       const f = $('kzMap');
       if (f && SHOT.key === key) { f.innerHTML = SHOT.url ? `<img src="${SHOT.url}" alt="Mikrolage mit Radius">` : '<div class="ph">Kartenausschnitt gerade nicht verfügbar</div>'; capShot(); }
     })();
     try { await shotRun; } finally { shotRun = null; }
+    mapShot2().catch(e => console.warn('Erreichbarkeitskarte', e.message));
   }
-  async function renderBase() {
-    const bk = baseKey(), { sc, kind } = shotPlan(), k = DPI[kind] / 25.4, w = DOS.w * k, h = DOS.h * k, pr = 230 / DPI[kind];
+  // ===================== Erreichbarkeitskarte (Mikrolage): nächste Einrichtungen als eingefärbte Gebäude =====================
+  const ACOL = { nahv: '#14284B', kita: '#F0642D', schule: '#E39A3B', arzt: '#6F88AE', apo: '#3A8F9C', gastro: '#C9A227', hotel: '#8A6FB0', opv: '#255AA8', uni: '#255AA8', forsch: '#5A6B85' };
+  const DOS2 = { w: 84, h: 98 };
+  function mikMarks() {
+    const I = P.kz && P.kz.infra && P.kz.infra.items || {}, urb = urbanNow(), asset = kzSet().asset;
+    const ids = asset === 'wohnen' ? ['nahv', 'opv', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['uni', 'forsch', 'opv', 'gastro', 'nahv'] : asset === 'buero' ? ['opv', 'gastro', 'nahv', 'hotel', 'kita'] : ['opv', 'gastro', 'nahv'];
+    return ids.map(id => { let it = I[id];
+      if (id === 'opv') { const a = urb ? I.ubahn : null, b = I.bahn; it = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; }
+      return it && it.at && it.d != null && it.d <= 2500 ? { id, n: MIK[id].n, at: it.at, d: it.d, col: ACOL[id] } : null; }).filter(Boolean);
+  }
+  const shot2Plan = () => { const M = mikMarks(), dmax = Math.max(300, ...M.map(m => m.d)); const need = Math.min(2500, dmax) * 1.15 * 1000 / (Math.min(DOS2.w, DOS2.h) / 2);
+    return { M, sc: Math.min(25000, Math.max(5000, SHOT_SC.find(x => x >= need) || 25000)) }; };
+  let SHOT2 = { key: '' };
+  const shot2Key = () => { const I = P.kz && P.kz.infra; return [P.lon, P.lat, I ? I.at : 0, shot2Plan().sc, JSON.stringify(DOS_ST).length, kzSet().asset].join('|'); };
+  async function mapShot2() {
+    if (!P.kz || !P.kz.infra) return;
+    const key = shot2Key(); if (SHOT2.key === key) return;
+    const { M, sc } = shot2Plan(); SHOT2 = { key, sc };
+    try { const B = await renderBase({ sc, wmm: DOS2.w, hmm: DOS2.h, key, bld: true, ret: true }); if (SHOT2.key === key) { SHOT2.url = composeShot(B, 'mik', M.map(m => Object.assign({}, m))); SHOT2.marks = M; } }
+    catch (e) { if (SHOT2.key === key) SHOT2.fail = true; }
+    const f = $('kzMap2'); if (f && SHOT2.key === key) f.innerHTML = SHOT2.url ? `<img src="${SHOT2.url}" alt="Erreichbarkeit"><figcaption>Nächste Einrichtungen · M 1:${SHOT2.sc.toLocaleString('de-DE')}</figcaption>` : '<div class="ph">Karte gerade nicht verfügbar</div>';
+  }
+  // Grundkarte unsichtbar rendern; opt = {sc, wmm, hmm, key, bld}: Maßstab, Größe in mm, Schlüssel, Gebäudeumrisse mitnehmen
+  async function renderBase(opt) {
+    opt = opt || { sc: shotPlan().sc, wmm: DOS.w, hmm: DOS.h, key: baseKey() };
+    const bk = opt.key, sc = opt.sc, kind = 'mk', k = DPI[kind] / 25.4, w = opt.wmm * k, h = opt.hmm * k, pr = 230 / DPI[kind];
     const keepUse = S.use[kind], sid = dosStyleId();
     await loadFonts();
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-20000px;top:0;width:${w}px;height:${h}px;`; document.body.appendChild(div);
@@ -5831,7 +5907,12 @@ return maplibregl$1;
       try { const T = ST(kind); g.setTransform(pr, 0, 0, pr, 0, 0); try { drawWaterShadow(g, map, k, w, h, T); } catch (e) {} if (T.grid.on) { drawGrid(g, map, kind, k, w, h, false); if (T.grid.lbl) drawGrid(g, map, kind, k, w, h, true); } }
       finally { S.use[kind] = keepUse; g.setTransform(1, 0, 0, 1, 0, 0); }
       // Stil ist bereits grau – kein zusätzlicher Filter mehr
-      BASE = { key: bk, canvas: c, w, h, pr, k, zoom, center: [P.lon, P.lat], sc };
+      // Gebäudeumrisse (Länge/Breite) für das Einfärben in der Erreichbarkeitskarte
+      let bld = null;
+      if (opt.bld) { bld = []; try { for (const f of map.querySourceFeatures('omt', { sourceLayer: 'building' })) { const g0 = f.geometry; const polys = g0.type === 'Polygon' ? [g0.coordinates] : g0.type === 'MultiPolygon' ? g0.coordinates : []; for (const pg of polys) if (pg[0] && pg[0].length > 3) bld.push(pg[0]); } } catch (e) {} }
+      const out = { key: bk, canvas: c, w, h, pr, k, zoom, center: [P.lon, P.lat], sc, bld };
+      if (opt.ret) return out;
+      BASE = out;
     } finally { map.remove(); div.remove(); }
   }
   // Web-Mercator ohne Karte: Länge/Breite → Pixel im Dossierbild
@@ -5839,8 +5920,8 @@ return maplibregl$1;
     const ws = 512 * Math.pow(2, B.zoom), X = l => (l + 180) / 360 * ws, Y = b => { const s = Math.sin(b * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * ws; };
     return [B.w / 2 + X(lon) - X(B.center[0]), B.h / 2 + Y(lat) - Y(B.center[1])];
   };
-  function composeShot() {
-    const B = BASE, Wd = B.canvas.width, Hd = B.canvas.height, c = document.createElement('canvas'); c.width = Wd; c.height = Hd;
+  function composeShot(B = BASE, mode = 'ov', marks = []) {
+    const Wd = B.canvas.width, Hd = B.canvas.height, c = document.createElement('canvas'); c.width = Wd; c.height = Hd;
     const g = c.getContext('2d'); g.drawImage(B.canvas, 0, 0); g.setTransform(B.pr, 0, 0, B.pr, 0, 0);
     const mm = v => v * B.k, NAVY = '#14284B', HI = '#F0642D', F = famOf('inter', 500), FB = famOf('inter', 700);
     const mpp = EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * Math.pow(2, B.zoom)), [px, py] = dosProj(B, P.lon, P.lat);
@@ -5854,12 +5935,25 @@ return maplibregl$1;
       g.fillStyle = NAVY; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, px, py - rr); g.textAlign = 'left';
     };
     const R = P.kz.r;
-    if (R >= 400) ring(R / 2, 0.18, [0.3, 0.9], radTxt(R / 2).toUpperCase());
-    ring(R, 0.35, [1.6, 1.0], radTxt(R).toUpperCase());
+    if (mode === 'radius') { if (R >= 400) ring(R / 2, 0.18, [0.3, 0.9], radTxt(R / 2).toUpperCase()); ring(R, 0.35, [1.6, 1.0], radTxt(R).toUpperCase()); }
     // Einrichtungen: Versorgung dunkelblau, Bildung und Betreuung orange, Gesundheit hellblau, Halte als Ring
     const LEG = [['nahv', 'Lebensmittel', NAVY, 'sq'], ['arzt', 'Ärzte und Apotheken', '#7D8FB0', 'sq'], ['apo', null, '#7D8FB0', 'sq'], ['kita', 'Kitas und Schulen', HI, 'sq'], ['schule', null, HI, 'sq'], ['ubahn', 'U-/S-Bahn, Bahn', NAVY, 'ring'], ['bahn', null, NAVY, 'ring'], ['uni', 'Hochschulen und Forschung', '#255AA8', 'ring'], ['forsch', null, '#255AA8', 'ring']];
     const used = [];
-    for (const [id, lab, col, sym] of LEG) {
+    // Erreichbarkeitskarte: Gebäude der nächsten Einrichtung je Kategorie einfärben, keine Punkte
+    if (mode === 'mik') {
+      const inRing = (pt, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+      const area = r => { let s0 = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s0 += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(s0); };
+      const near = (pt, r) => Math.min(...r.map(q => crow(pt, q) * 1000));
+      for (const m of marks) {
+        let best = null;
+        for (const r of B.bld || []) if (inRing(m.at, r) && (!best || area(r) < area(best))) best = r;
+        if (!best) { let bd = 40; for (const r of B.bld || []) { if (Math.abs(r[0][0] - m.at[0]) > 0.002 || Math.abs(r[0][1] - m.at[1]) > 0.002) continue; const d0 = near(m.at, r); if (d0 < bd) { bd = d0; best = r; } } }
+        if (!best) { m.miss = true; continue; }
+        g.fillStyle = m.col; g.strokeStyle = '#fff'; g.lineWidth = mm(0.15); g.beginPath();
+        best.forEach((q, i) => { const [x, y] = dosProj(B, q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); g.stroke();
+      }
+    }
+    for (const [id, lab, col, sym] of (mode === 'radius' ? LEG : [])) {
       const it = I[id]; if (!it || !it.pts || !it.pts.length) continue;
       if (lab) used.push([lab, col, sym]); else if (!used.some(u => u[1] === col && u[2] === sym)) used.push([LEG.find(x => x[2] === col && x[3] === sym && x[1])[1], col, sym]);
       for (const p of it.pts) {
@@ -5870,7 +5964,7 @@ return maplibregl$1;
     }
     // nächster Halt mit Namen
     const st = ['ubahn', 'bahn'].map(id => I[id]).filter(x => x && x.pts && x.pts.length && x.pts[0][2]).sort((a, b) => a.d - b.d)[0];
-    if (st) { const [x, y] = dosProj(B, st.pts[0][0], st.pts[0][1]); g.font = `600 ${mm(2.1)}px ${F}`; g.fillStyle = NAVY; g.textBaseline = 'middle';
+    if (st && mode === 'radius') { const [x, y] = dosProj(B, st.pts[0][0], st.pts[0][1]); g.font = `600 ${mm(2.1)}px ${F}`; g.fillStyle = NAVY; g.textBaseline = 'middle';
       if (x > 0 && x < B.w - mm(20)) { g.strokeStyle = '#fff'; g.lineWidth = mm(0.8); g.lineJoin = 'round'; g.strokeText(st.pts[0][2], x + mm(1.9), y); g.fillText(st.pts[0][2], x + mm(1.9), y); } }
     // Projektpunkt in Kontrastfarbe mit Namen
     g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, mm(2.4), 0, Math.PI * 2); g.fill();
@@ -5878,12 +5972,14 @@ return maplibregl$1;
     const nm = (P.name || 'Projekt').replace(/\n/g, ' ').toUpperCase();
     g.font = `800 ${mm(3)}px ${famOf('inter', 700)}`; g.textBaseline = 'middle'; g.lineJoin = 'round';
     g.strokeStyle = '#fff'; g.lineWidth = mm(1.1); g.strokeText(nm, px + mm(3.4), py); g.fillStyle = NAVY; g.fillText(nm, px + mm(3.4), py);
+    if (mode === 'mik') marks.filter(m => !m.miss).forEach(m => { if (!used.some(u => u[0] === m.n)) used.push([m.n, m.col, 'bld']); });
     // Legende unten links
     if (used.length) {
       g.font = `500 ${mm(2)}px ${F}`; const lw = Math.max(...used.map(u => g.measureText(u[0]).width)) + mm(8), lh = used.length * mm(3.6) + mm(3);
       g.fillStyle = 'rgba(255,255,255,.94)'; g.fillRect(mm(3), B.h - lh - mm(3), lw, lh);
       used.forEach(([lab, col, sym], i) => { const y = B.h - lh - mm(3) + mm(3.3) + i * mm(3.6);
         if (sym === 'ring') { g.fillStyle = '#fff'; g.strokeStyle = col; g.lineWidth = mm(0.45); g.beginPath(); g.arc(mm(6), y, mm(1), 0, Math.PI * 2); g.fill(); g.stroke(); }
+        else if (sym === 'bld') { g.fillStyle = col; g.fillRect(mm(4.9), y - mm(1), mm(2.2), mm(2)); }
         else { g.fillStyle = col; g.beginPath(); g.arc(mm(6), y, mm(0.85), 0, Math.PI * 2); g.fill(); }
         g.fillStyle = '#2A3038'; g.fillText(lab, mm(8.5), y); });
     }
