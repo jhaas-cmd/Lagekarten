@@ -2381,7 +2381,9 @@ return maplibregl$1;
       if (ms) goals.push({ key: 'messe', label: ms[0], at: [ms[2], ms[1]] });
       const city = CITIES.filter(c => c[4] >= 100000).sort((a, b) => crow(here, [a[1], a[2]]) - crow(here, [b[1], b[2]]))[0];
       const town = CITIES.filter(c => c[4] >= 20000).sort((a, b) => crow(here, [a[1], a[2]]) - crow(here, [b[1], b[2]]))[0];
-      if (town && (!city || town[0] !== city[0]) && crow(here, [town[1], town[2]]) < 15 && crow(here, [town[1], town[2]]) > 0.8) goals.push({ key: 'zt', label: 'Zentrum ' + town[0], at: [town[1], town[2]] });
+      // Kleinstadtzentrum nur, wenn der Standort NICHT in der Großstadt selbst liegt und die Kleinstadt näher ist als die Großstadt (ländlicher Raum / Umland)
+      const inCity = city && (String(P.place || '').split(',').some(x => x.trim() === city[0]) || (P.kz && P.kz.city && P.kz.city.name === city[0]) || (P.addr && Object.values(P.addr).includes(city[0])));
+      if (town && !inCity && (!city || town[0] !== city[0]) && (!city || crow(here, [town[1], town[2]]) < crow(here, [city[1], city[2]])) && crow(here, [town[1], town[2]]) < 15 && crow(here, [town[1], town[2]]) > 0.8) goals.push({ key: 'zt', label: 'Zentrum ' + town[0], at: [town[1], town[2]] });
       if (city) goals.push({ key: 'zc', label: 'Zentrum ' + city[0], at: [city[1], city[2]] });
       if (!goals.length) throw new Error('keine Ziele gefunden');
       $('kpiHint').textContent = 'Fahrzeiten werden berechnet …';
@@ -2398,7 +2400,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now() }; $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 2 }; $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit Verkehrslage „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Einstellung bei Fahrzeiten der Landkarte).';
     } catch (e) {
@@ -4950,7 +4952,7 @@ return maplibregl$1;
   const ANAME = { wohnen: 'Wohnen', buero: 'Büro', light: 'Light Industrial', logistik: 'Logistik', fue: 'Forschung & Entwicklung' };
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {}))); };
-  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat);
+  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 2);   // v 2: Kleinstadtzentrum nur außerhalb der Großstadt
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
   const fmtM = m => m == null ? '' : m < 60 ? Math.max(1, Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min';
   // Einschätzung nach Entfernung: 1 gut, 0 ordentlich, −1 weit
