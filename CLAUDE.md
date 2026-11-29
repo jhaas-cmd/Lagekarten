@@ -231,3 +231,8 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Julius hat einen RIWIS-Testzugang (Markt-Baustein: Import von RIWIS-Exporten prüfen, Lizenz für externe Weitergabe beachten).
 - Zensus 2022 im 100-m-Raster hat Wohnungen nach Fläche (`dwelling_space`), nach Raumzahl (`dwelling_rooms`), Haushaltsgrößen-Gruppen (`household_size_group`) – in z22data (github.com/jslth/z22data, Ordner z22_data_100m) vorhanden, noch nicht in unseren Kacheln.
 - Bautätigkeit: nicht „wenig Neubau = gut“ an sich, sondern Angebotslücke (Bedarf aus Bevölkerungs-/Haushaltswachstum minus Fertigstellungen) bewerten.
+## Wohnlagequalität als Kartenebene (29.11.2026, Version 1)
+- Idee nach RIWIS-„Wohnlagequalitäten“: Zensus-Raster-Merkmal `wl` („Wohnlagequalität (Index)“, `ZATTR.wl` mit `comp`/`cls`) im Mapping → Zensus-Raster.
+- `WL_PARTS` (Nettokaltmiete ×3, Wohnfläche je EW ×1,5, Eigentümerquote ×1, Einwohnerentwicklung ×1, Leerstand ×0,5 negativ); je Merkmal Rang unter den Zellen im Ausschnitt (Zellen ab 3 EW), gewichtetes Mittel (mind. Gewicht 2,5), Glättung über 8 Nachbarn (`wlCells`); fünf Klassen nach Quantilen: einfach · mittel · gut · sehr gut · Spitzenlage; Legende „Wohnlage“, Fuß „Zensus 2022 · relativ zum Ausschnitt“.
+- Test München (9 Kacheln, 26.000 Zellen, 160 ms): Ø Bestandsmiete steigt mit der Klasse von 7,4 auf 19 €/m².
+- Version 2 geplant: OSM-Faktoren je Zelle (Nähe Grün/Wasser, Nahversorgung, ÖPNV; Abstand zu Hauptverkehrsstraßen, Bahn, Gewerbe/Industrie als Lärm-/Störungsersatz), Bezug wahlweise Gemeinde statt Ausschnitt.

@@ -5490,8 +5490,39 @@ return maplibregl$1;
     e: { n: 'Eigentümerquote', u: '%', d: 0, f: (t, j) => t.e && t.e[j] >= 0 ? t.e[j] / 10 : null },
     s: { n: 'Wohnfläche je Einwohner', u: 'm²', d: 0, f: (t, j) => t.s && t.s[j] >= 0 && t.s[j] < 3000 ? t.s[j] / 10 : null },
     neu: { n: 'Gebäude ab 2011', u: '%', d: 0, f: (t, j) => zbs(t, j, 6, 8) },
-    alt: { n: 'Gebäude vor 1949', u: '%', d: 0, f: (t, j) => zbs(t, j, 0, 2) }
+    alt: { n: 'Gebäude vor 1949', u: '%', d: 0, f: (t, j) => zbs(t, j, 0, 2) },
+    // Wohnlage: Index aus mehreren Merkmalen, je Merkmal als Rang unter den Zellen im Ausschnitt (siehe wlCells)
+    wl: { n: 'Wohnlagequalität (Index)', u: 'Punkte', d: 0, comp: true, cls: ['einfach', 'mittel', 'gut', 'sehr gut', 'Spitzenlage'] }
   };
+  // Bestandteile der Wohnlage: Gewicht, Richtung; Miete zählt am stärksten (sie bündelt, was Nachfrager einer Lage beimessen)
+  const WL_PARTS = [
+    { id: 'r', n: 'Nettokaltmiete', w: 3, f: (t, j) => t.r && t.r[j] > 0 ? t.r[j] : null },
+    { id: 's', n: 'Wohnfläche je Einwohner', w: 1.5, f: (t, j) => t.s && t.s[j] > 0 && t.s[j] < 3000 ? t.s[j] : null },
+    { id: 'e', n: 'Eigentümerquote', w: 1, f: (t, j) => t.e && t.e[j] >= 0 ? t.e[j] : null },
+    { id: 'dev', n: 'Einwohnerentwicklung', w: 1, f: (t, j) => t.p && t.q && t.q[j] >= 10 && t.p[j] >= 0 ? t.p[j] / t.q[j] : null },
+    { id: 'v', n: 'Leerstand', w: 0.5, neg: true, f: (t, j) => t.v && t.v[j] >= 0 ? t.v[j] : null }
+  ];
+  // Rang je Merkmal (0–1), gewichtetes Mittel, dann über die 8 Nachbarzellen geglättet (Wohnlagen sind Flächen, keine Einzelzellen)
+  function wlCells(raw) {
+    const ranks = WL_PARTS.map((P, k) => {
+      const vals = raw.map(c => c.v[k]).filter(v => v != null).sort((a, b) => a - b), n = vals.length;
+      const rank = v => { let lo = 0, hi = n; while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] < v) lo = m + 1; else hi = m; } return n > 1 ? lo / (n - 1) : 0.5; };
+      return v => v == null || !n ? null : P.neg ? 1 - rank(v) : rank(v);
+    });
+    const sc = new Map();
+    for (const c of raw) {
+      let sw = 0, sv = 0;
+      WL_PARTS.forEach((P, k) => { const r = ranks[k](c.v[k]); if (r != null) { sw += P.w; sv += r * P.w; } });
+      if (sw >= 2.5) sc.set(c.x + ',' + c.y, { x: c.x, y: c.y, s: sv / sw });   // Miete oder mindestens zwei andere Merkmale
+    }
+    const out = [];
+    for (const c of sc.values()) {
+      let n = 0, sum = 0;
+      for (let dx = -100; dx <= 100; dx += 100) for (let dy = -100; dy <= 100; dy += 100) { const o = sc.get((c.x + dx) + ',' + (c.y + dy)); if (o) { const w = dx || dy ? 1 : 2; sum += o.s * w; n += w; } }
+      out.push([c.x, c.y, Math.round(sum / n * 100)]);
+    }
+    return out;
+  }
   const zbs = (t, j, a, b) => { let s = 0, x = 0; for (let i = 1; i <= 8; i++) { const c = t['b' + i]; const v = c && c[j] > 0 ? c[j] : 0; s += v; if (i > a && i <= b) x += v; } return s >= 3 ? x / s * 100 : null; };
   const zg = kind => { S.zg = S.zg || {}; return S.zg[kind] || (S.zg[kind] = { on: false, attr: 'r', look: 'halbton', color: '#255AA8', alpha: 85, leg: true }); };
   const ZGS = {};                      // je Karte: geladene Zellen im Ausschnitt und Stufengrenzen
@@ -5506,16 +5537,18 @@ return maplibregl$1;
       const keys = []; for (let tx = Math.floor(x0 / 1e4); tx <= Math.floor(x1 / 1e4); tx++) for (let ty = Math.floor(y0 / 1e4); ty <= Math.floor(y1 / 1e4); ty++) keys.push([tx, ty]);
       if (keys.length > 80) { $('zgHint').textContent = 'Ausschnitt zu groß für das 100-m-Raster.'; return; }
       const tiles = (await Promise.all(keys.map(([tx, ty]) => zTile(tx + '_' + ty).then(t => [tx, ty, t])))).filter(x => x[2]);
-      const A = ZATTR[Z.attr], cells = [];
+      const A = ZATTR[Z.attr]; let cells = []; const raw = [];
       for (const [tx, ty, t] of tiles) for (let j = 0; j < t.i.length; j++) {
         const i = t.i[j], x = tx * 1e4 + (i % 100) * 100 + 50, y = ty * 1e4 + Math.floor(i / 100) * 100 + 50;
         if (x < x0 - 100 || x > x1 + 100 || y < y0 - 100 || y > y1 + 100) continue;
+        if (A.comp) { if (t.p && t.p[j] >= 3) raw.push({ x, y, v: WL_PARTS.map(P => { const v = P.f(t, j); return v != null && isFinite(v) ? v : null; }) }); continue; }
         const val = A.f(t, j); if (val != null && isFinite(val)) cells.push([x, y, val]);
       }
+      if (A.comp) cells = wlCells(raw);
       // fünf Stufen nach Quantilen der sichtbaren Zellen, auf runde Werte gebracht
       const vs = cells.map(c => A.div ? Math.abs(c[2]) : c[2]).sort((a, b) => a - b), q = f => vs[Math.min(vs.length - 1, Math.floor(f * vs.length))];
       const nice = x => { if (!x) return 0; const m = Math.pow(10, Math.floor(Math.log10(Math.abs(x))) - 1); return Math.round(x / m) * m; };
-      const br = vs.length ? [0.2, 0.4, 0.6, 0.8].map(f => nice(q(f))) : [];
+      const br = vs.length ? [0.2, 0.4, 0.6, 0.8].map(f => A.comp ? q(f) : nice(q(f))) : [];
       ZGS[kind] = { key, cells, br, attr: Z.attr };
       $('zgHint').textContent = cells.length ? cells.length.toLocaleString('de-DE') + ' Rasterzellen mit Wert im Ausschnitt.' : 'Keine Werte im Ausschnitt.';
       paintBase(); repaint();
@@ -5560,10 +5593,10 @@ return maplibregl$1;
   function zgLegend(g, k, W, H, kind) {
     const Z = zg(kind), G = ZGS[kind]; if (!G || !G.br.length || G.attr !== Z.attr) return;
     const A = ZATTR[Z.attr], mm = v => v * k, pt = v => v * 0.3528 * k, f = v => v.toLocaleString('de-DE', { maximumFractionDigits: A.d });
-    const lab = G.br.map((b, i) => i === 0 ? 'bis ' + f(b) : f(G.br[i - 1]) + ' – ' + f(b)).concat(['über ' + f(G.br[3])]).map(t => (A.div ? '± ' : '') + t);
-    const title = A.n + ' (' + A.u + ')', rowH = pt(6) * 1.45;
+    const lab = A.cls ? A.cls.slice() : G.br.map((b, i) => i === 0 ? 'bis ' + f(b) : f(G.br[i - 1]) + ' – ' + f(b)).concat(['über ' + f(G.br[3])]).map(t => (A.div ? '± ' : '') + t);
+    const title = A.cls ? 'Wohnlage' : A.n + ' (' + A.u + ')', rowH = pt(6) * 1.45;
     g.save(); g.font = `400 ${pt(6)}px ${FONT}`; g.textBaseline = 'middle';
-    const w = Math.max(g.measureText(title).width + mm(1), ...lab.map(t => g.measureText(t).width + mm(6))) + mm(3), h = rowH * (lab.length + 1) + pt(5) * 1.5 + mm(2.5);
+    const w = Math.max(g.measureText(title).width + mm(1), g.measureText(A.cls ? 'Zensus 2022 · relativ zum Ausschnitt' : 'Zensus 2022, 100-m-Raster · rot = Rückgang').width * 5 / 6, ...lab.map(t => g.measureText(t).width + mm(6))) + mm(3), h = rowH * (lab.length + 1) + pt(5) * 1.5 + mm(2.5);
     const x = mm(2), y = mm(2);
     if (ST(kind).halo.legend) { g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(x, y, w, h); }
     g.fillStyle = TCOL; g.font = `700 ${pt(6)}px ${FONT}`; g.fillText(title, x + mm(1.2), y + mm(1.2) + rowH / 2);
@@ -5575,7 +5608,7 @@ return maplibregl$1;
       else { g.fillStyle = Z.color; g.beginPath(); g.arc(cx, cy, mm(1.1) * RF[i], 0, 7); g.fill(); }
       g.fillStyle = TCOL; g.fillText(t, x + mm(5), cy);
     });
-    g.fillStyle = '#6E747A'; g.font = `400 ${pt(5)}px ${FONT}`; g.fillText('Zensus 2022, 100-m-Raster' + (A.div ? ' · rot = Rückgang' : ''), x + mm(1.2), y + h - mm(1.2) - pt(5) * 0.5);
+    g.fillStyle = '#6E747A'; g.font = `400 ${pt(5)}px ${FONT}`; g.fillText(A.cls ? 'Zensus 2022 · relativ zum Ausschnitt' : 'Zensus 2022, 100-m-Raster' + (A.div ? ' · rot = Rückgang' : ''), x + mm(1.2), y + h - mm(1.2) - pt(5) * 0.5);
     g.restore();
   }
   function syncZg() {
