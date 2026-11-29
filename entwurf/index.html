@@ -301,7 +301,10 @@ return maplibregl$1;
   .kzrep table.dacc.narrow td, .kzrep table.dacc.narrow th { font-size: 10px; padding-left: 3px; padding-right: 3px; } .kzrep table.dacc.narrow td.nm small { display: block; margin: 1px 0 0 12px; font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kzrep table.dacc.narrow td.nm { width: auto; max-width: 30mm; white-space: normal; } .kzrep table.dacc.narrow .ev { font-size: 9px; padding: 1px 6px 1px 5px; } .kzrep table.dacc.narrow .bm { min-width: 0; display: block; font-size: 8.5px; }
   .kzrep table.dacc i.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
-  .kzrep .dchart.wide { width: 100%; height: auto; margin: 4px 0 6px; }
+  .kzrep .drent { display: grid; grid-template-columns: minmax(0, 1fr) 46mm; gap: 6mm; align-items: start; margin: 4px 0 8px; }
+  .kzrep .rboxes { display: grid; gap: 3mm; } .kzrep .rbox { background: var(--soft); border-radius: 10px; padding: 9px 12px 8px; }
+  .kzrep .rbox .rv { font: 800 19px/1.1 'Archivo', var(--font); color: var(--navy); } .kzrep .rbox .rv small { font: 500 9.5px var(--font); color: var(--mid); margin-left: 3px; }
+  .kzrep .rbox .rl { font: 600 9px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--navy); margin-top: 4px; } .kzrep .rbox .rs { font-size: 8.5px; color: var(--mid); margin-top: 2px; line-height: 1.3; }
   #printArea { display: none; }
   @media print {
     @page { size: A4; margin: 0; }
@@ -5313,39 +5316,53 @@ return maplibregl$1;
     s += svgT(L, H - 3, 'grün = volle Punkte · gelb = abnehmend · rot = keine Punkte', { s: 7.5 });
     return s + '</svg>';
   }
-  // Mietniveau: Bestandsmiete (Zensus, Radius/Stadt/DE mit Spanne), Angebotsmiete (BBSR, Kreis/Land/DE), Mietspiegel (eingetragen) – alles in Dunkelblau mit Transparenzen
+  // Mietentwicklung: Verlauf der Angebotsmiete (Kreis, Land, Deutschland) über bis zu 15 Jahre, Bestandsmiete Zensus 2022 als Punkte
+  // (Radius, Stadt, Deutschland), eingetragene Mietspiegelwerte als Punkte; Fortschreibung bis zum laufenden Jahr gestrichelt.
+  // Daneben Kästchen: prognostizierte Mietsteigerung p. a., Angebotsmiete im laufenden Jahr, Mietspiegel (sofern eingetragen)
   function rentChart() {
     const Z = P.kz; if (!Z || !Z.res) return '';
-    const C = Z.city && Z.city.s ? Z.city.s : null, cN = Z.city && Z.city.name ? Z.city.name : 'Stadt', DE = ZC.de || {}, B = Z.bbsr, LN = landK();
-    const M = (P.mm || {}).wohnen, spg = M && M.art === 'spiegel' && +M.v > 0 ? M : null, aL = landLast('amiete');
-    const G = [
-      { t: 'Bestandsmiete', s: 'Zensus 2022 · alle Mietverträge', bars: [{ n: 'Radius', v: Z.res.r ? Z.res.r / 100 : null, q: Z.res.rq, o: 1 }, { n: cut(cN, 12), v: C && C.r ? C.r / 100 : null, q: C && C.rq, o: 0.55 }, { n: 'Deutschland', v: DE.r ? DE.r / 100 : null, o: 0.22 }] },
-      { t: 'Angebotsmiete', s: 'BBSR · Inserate, Kreis', bars: [{ n: cut(B && B.kreis || 'Kreis', 12), v: B && +B.v > 0 ? +B.v : null, o: 0.55 }, { n: LN, v: aL, o: 0.35 }, { n: 'Deutschland', v: B && +B.de > 0 ? +B.de : (inkSer('amiete') ? inkLast(inkSer('amiete').de) : null), o: 0.22 }] },
-      { t: 'Mietspiegel', s: spg ? (spg.src || 'eingetragen') : 'manuell eintragen: Marktmiete, Art Mietspiegel', bars: spg ? [{ n: cut(cN, 12), v: +spg.v, v2: +spg.v2 > +spg.v ? +spg.v2 : null, o: 0.7 }] : [] }
-    ];
-    const vals = G.flatMap(g => g.bars.flatMap(b => [b.v, b.v2, b.q && b.q[4]])).filter(v => v > 0); if (!vals.length) return '';
-    const W = 680, H = 290, L = 34, T = 74, Bt = 46, max = Math.ceil(Math.max(...vals) * 1.12 / 2) * 2, Y = v => T + (1 - v / max) * (H - T - Bt), gw = (W - L - 10) / 3;
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart wide">`
-      + svgT(0, 13, 'Mietniveau Wohnen (€/m² nettokalt)', { s: 12, c: '#14284B', b: true }) + svgT(W, 13, 'Balken = Mittelwert · Schattierung = Spanne der Rasterzellen (10–90 % bzw. 25–75 %)', { s: 8.5, a: 'end' });
-    for (let v = 0; v <= max; v += max > 20 ? 5 : 2) { const y = Y(v); s += `<line x1="${L}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="#E6EAEF" stroke-width=".7"/>` + svgT(L - 5, y + 3, String(v), { a: 'end', s: 8.5 }); }
-    const ref = G[0].bars[1].v;          // Bezug: Bestandsmiete der Stadt
-    G.forEach((g, gi) => {
-      const x0 = L + gi * gw + 14, bw = Math.min(44, (gw - 40) / 3);
-      s += svgT(x0, 40, g.t, { s: 10.5, c: '#14284B', b: true }) + svgT(x0, 52, cut(g.s, 48), { s: 8 });
-      if (!g.bars.length) { s += `<rect x="${x0}" y="${Y(max * 0.5)}" width="${gw - 40}" height="${Y(0) - Y(max * 0.5)}" fill="#14284B" fill-opacity=".04" stroke="#14284B" stroke-opacity=".25" stroke-dasharray="3 3"/>` + svgT(x0 + (gw - 40) / 2, Y(max * 0.25), 'noch nicht eingetragen', { a: 'middle', s: 9 }); return; }
-      g.bars.forEach((b, i) => { const x = x0 + i * (bw + 12), cx = x + bw / 2;
-        if (b.v == null) { s += svgT(cx, Y(0) - 6, '–', { a: 'middle', s: 10 }) + svgT(cx, H - Bt + 14, b.n, { a: 'middle', s: 8.5, c: '#2A3038' }); return; }
-        if (b.q) { s += `<rect x="${x - 5}" y="${Y(b.q[4])}" width="${bw + 10}" height="${Y(b.q[0]) - Y(b.q[4])}" rx="3" fill="#14284B" fill-opacity=".08"/><rect x="${x - 2}" y="${Y(b.q[3])}" width="${bw + 4}" height="${Y(b.q[1]) - Y(b.q[3])}" rx="2" fill="#14284B" fill-opacity=".14"/>`; }
-        // Balken: Dunkelblau in abgestufter Deckkraft, oben eine kräftige Kante (keine Verläufe – im Druck sonst unsichtbar)
-        s += `<rect x="${x}" y="${Y(b.v2 || b.v)}" width="${bw}" height="${Y(0) - Y(b.v2 || b.v)}" fill="#14284B" fill-opacity="${b.o}"/><rect x="${x}" y="${Y(b.v2 || b.v)}" width="${bw}" height="2.5" fill="#14284B"/>`;
-        if (b.v2) s += `<line x1="${x}" x2="${x + bw}" y1="${Y(b.v)}" y2="${Y(b.v)}" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/>`;
-        if (b.q) s += `<line x1="${x - 5}" x2="${x + bw + 5}" y1="${Y(b.q[2])}" y2="${Y(b.q[2])}" stroke="#14284B" stroke-width="1" stroke-opacity=".5"/>`;
-        s += svgT(cx, Y(b.v2 || b.v) - 5, fmtN(b.v, 2, '') + (b.v2 ? '–' + fmtN(b.v2, 2, '') : ''), { a: 'middle', s: 9.5, c: '#14284B', b: true }) + svgT(cx, H - Bt + 14, b.n, { a: 'middle', s: 8.5, c: '#2A3038' });
-        if (ref && b.v && !(gi === 0 && i === 1)) s += svgT(cx, H - Bt + 26, Math.round(b.v / ref * 100) + ' %', { a: 'middle', s: 8, c: '#5A6B85' });
-      });
-    });
-    if (ref) s += svgT(L, H - 6, '% = im Verhältnis zur Bestandsmiete ' + cN + ' (= 100 %)', { s: 8 });
-    return s + '</svg>';
+    const sa = inkSer('amiete'), C = Z.city && Z.city.s ? Z.city.s : null, cN = Z.city && Z.city.name ? Z.city.name : 'Stadt', DE = ZC.de || {}, LN = landK();
+    const now = new Date().getFullYear(), M = (P.mm || {}).wohnen, spg = M && M.art === 'spiegel' && +M.v > 0 ? M : null;
+    const spgY = spg ? (+(String(spg.d || '').match(/(19|20)\d\d/) || [now])[0]) : null;
+    const ser = o => o && typeof o === 'object' ? Object.keys(o).map(Number).filter(y => y >= now - 15 && o[y] > 0).sort((a, b) => a - b).map(y => [y, +o[y]]) : [];
+    const S1 = sa ? ser(sa.loc) : [], S2 = sa ? ser(sa.land) : [], S3 = sa ? ser(sa.de) : [];
+    // Trend: durchschnittliche jährliche Steigerung der Angebotsmiete (Kreis) über die letzten bis zu 10 Jahre
+    let cagr = null, y0 = null, y1 = null;
+    if (S1.length >= 4) { const last = S1[S1.length - 1], first = S1.find(p => p[0] >= last[0] - 10) || S1[0]; if (last[0] > first[0] && first[1] > 0) { cagr = Math.pow(last[1] / first[1], 1 / (last[0] - first[0])) - 1; y0 = first[0]; y1 = last[0]; } }
+    const proj = cagr != null && y1 < now ? S1[S1.length - 1][1] * Math.pow(1 + cagr, now - y1) : (S1.length ? S1[S1.length - 1][1] : null);
+    const pts = [{ y: 2022, v: Z.res.r ? Z.res.r / 100 : null, n: 'Radius', o: 1, sh: 'd' }, { y: 2022, v: C && C.r ? C.r / 100 : null, n: cut(cN, 12), o: 0.55, sh: 'd' }, { y: 2022, v: DE.r ? DE.r / 100 : null, n: 'DE', o: 0.25, sh: 'd' }];
+    if (spg) { pts.push({ y: spgY, v: +spg.v, n: 'Mietspiegel', o: 1, sh: 's' }); if (+spg.v2 > +spg.v) pts.push({ y: spgY, v: +spg.v2, n: '', o: 1, sh: 's' }); }
+    const all = [...S1, ...S2, ...S3].map(p => p[1]).concat(pts.map(p => p.v), proj ? [proj] : []).filter(v => v > 0); if (!all.length) return '';
+    const xs = [...S1, ...S2, ...S3].map(p => p[0]).concat(pts.filter(p => p.v).map(p => p.y), [now]), xa = Math.min(...xs), xb = Math.max(...xs);
+    const W = 470, H = 250, L = 30, R = 92, T = 30, B = 24, lo = Math.floor(Math.min(...all) * 0.85 / 2) * 2, hi = Math.ceil(Math.max(...all) * 1.08 / 2) * 2;
+    const X = y => L + (y - xa) / Math.max(1, xb - xa) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), pl = S => S.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">` + svgT(0, 12, 'Mietentwicklung Wohnen (€/m² nettokalt)', { s: 11, c: '#14284B', b: true });
+    for (let v = lo; v <= hi; v += (hi - lo) > 16 ? 4 : 2) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E6EAEF" stroke-width=".7"/>` + svgT(L - 4, y + 3, String(v), { a: 'end', s: 8 }); }
+    for (let yy = Math.ceil(xa / 2) * 2; yy <= xb; yy += 2) s += svgT(X(yy), H - 8, String(yy), { a: 'middle', s: 7.5 });
+    if (S1.length > 1) s += `<polygon points="${X(S1[0][0])},${Y(lo)} ${pl(S1)} ${X(S1[S1.length - 1][0])},${Y(lo)}" fill="#14284B" fill-opacity=".07"/>`;
+    const line = (S, o, w, dash) => S.length > 1 ? `<polyline fill="none" stroke="#14284B" stroke-opacity="${o}" stroke-width="${w}"${dash ? ' stroke-dasharray="3 2"' : ''} points="${pl(S)}"/>` : '';
+    s += line(S3, 0.3, 1.2, true) + line(S2, 0.5, 1.4) + line(S1, 1, 2);
+    if (cagr != null && y1 < now) s += `<line x1="${X(y1)}" y1="${Y(S1[S1.length - 1][1])}" x2="${X(now)}" y2="${Y(proj)}" stroke="#14284B" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="${X(now)}" cy="${Y(proj)}" r="3" fill="#fff" stroke="#14284B" stroke-width="1.4"/>`;
+    // Linienenden beschriften
+    const ends = [[S1, 'Angebot ' + cut(sa && sa.where || 'Kreis', 10), 1], [S2, 'Angebot ' + LN, 0.6], [S3, 'Angebot DE', 0.45]].filter(e => e[0].length).map(e => ({ y: Y(e[0][e[0].length - 1][1]), t: e[1] + ' ' + fmtN(e[0][e[0].length - 1][1], 0, ''), o: e[2] }));
+    pts.filter(p => p.v && p.n).forEach(p => { const x = X(p.y), y = Y(p.v);
+      s += p.sh === 'd' ? `<rect x="${x - 3.6}" y="${y - 3.6}" width="7.2" height="7.2" transform="rotate(45 ${x} ${y})" fill="#14284B" fill-opacity="${p.o}" stroke="#fff" stroke-width=".8"/>` : `<rect x="${x - 3.5}" y="${y - 3.5}" width="7" height="7" fill="#fff" stroke="#14284B" stroke-width="1.6"/>`; });
+    pts.filter(p => p.v && !p.n).forEach(p => { const x = X(p.y), y = Y(p.v); s += `<rect x="${x - 3.5}" y="${y - 3.5}" width="7" height="7" fill="#fff" stroke="#14284B" stroke-width="1.6"/>`; });
+    // Bestand 2022: kleine Beschriftung links neben den Punkten
+    pts.filter(p => p.v && p.sh === 'd').sort((a, b) => Y(a.v) - Y(b.v)).reduce((ly, p) => { const y = Math.max(Y(p.v) + 3, ly + 9); s += svgT(X(2022) - 7, y, 'Bestand ' + p.n + ' ' + fmtN(p.v, 1, ''), { a: 'end', s: 7.5, c: '#14284B' }); return y; }, -99);
+    ends.sort((a, b) => a.y - b.y); for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 10) ends[k].y = ends[k - 1].y + 10;
+    ends.forEach(e => { s += `<text x="${W - R + 5}" y="${e.y + 3}" font-size="7.5" fill="#14284B" fill-opacity="${Math.max(0.55, e.o)}">${esc(e.t)}</text>`; });
+    s += svgT(L, T - 8, '— Angebotsmiete (BBSR, ganze Euro)   ◆ Bestandsmiete Zensus 2022' + (spg ? '   □ Mietspiegel' : '') + (cagr != null && y1 < now ? '   - - fortgeschrieben' : ''), { s: 7.5 });
+    s += '</svg>';
+    // Kästchen rechts
+    const box = (v, l, sub) => `<div class="rbox"><div class="rv">${v}</div><div class="rl">${l}</div>${sub ? `<div class="rs">${sub}</div>` : ''}</div>`;
+    const boxes = [
+      cagr != null ? box((cagr >= 0 ? '+' : '') + fmtN(cagr * 100, 1, '') + '<small>% p. a.</small>', 'Mietsteigerung (Prognose)', 'Trend der Angebotsmiete ' + y0 + '–' + y1 + ', ' + esc(sa.where || 'Kreis')) : '',
+      proj ? box(fmtN(proj, 2, '') + '<small>€/m²</small>', 'Angebotsmiete ' + now, cagr != null && y1 < now ? 'fortgeschrieben ab ' + y1 + ' (' + fmtN(S1[S1.length - 1][1], 0, '€/m²') + ')' : 'Stand ' + (y1 || '')) : '',
+      spg ? box(fmtN(+spg.v, 2, '') + (+spg.v2 > +spg.v ? '–' + fmtN(+spg.v2, 2, '') : '') + '<small>€/m²</small>', 'Mietspiegel', esc((spg.src || '') + (spg.d ? ' · ' + spg.d : ''))) : '',
+      Z.res.r ? box(fmtN(Z.res.r / 100, 2, '') + '<small>€/m²</small>', 'Bestandsmiete Radius', C && C.r ? Math.round(Z.res.r / C.r * 100) + ' % von ' + esc(cN) + ' (Zensus 2022)' : 'Zensus 2022') : ''
+    ].filter(Boolean).join('');
+    return `<div class="drent">${s}<div class="rboxes">${boxes}</div></div>`;
   }
   // Altersverteilung als Glockenkurve: Anteile je 10er-Altersgruppe, Radius als Fläche, Deutschland gestrichelt
   function ageChart(ag, de) {
@@ -5563,7 +5580,7 @@ return maplibregl$1;
     const mItems = [];
     const rcH = asset === 'wohnen' ? rentChart() : '';
     const sm = inkSer('amiete');
-    if (sm) mItems.push(lineChart('Angebotsmiete Wohnen (€/m²)', [{ name: 'Kreis', ser: sm.loc, col: DC.loc }, { name: LN, ser: sm.land, col: DC.land }, { name: 'DE', ser: sm.de, col: DC.de, dash: true }], { d: 0 }));
+    if (sm && !rcH) mItems.push(lineChart('Angebotsmiete Wohnen (€/m²)', [{ name: 'Kreis', ser: sm.loc, col: DC.loc }, { name: LN, ser: sm.land, col: DC.land }, { name: 'DE', ser: sm.de, col: DC.de, dash: true }], { d: 0 }));
     const bl = inkRaw('baul'); if (bl) mItems.push(barChart('Baulandpreise (€/m²)', [{ n: 'Kreis', v: bl.v, t: fmtN(bl.v, 0, '€/m²') }, { n: LN, v: bl.land, t: fmtN(bl.land, 0, '€/m²'), col: DC.land }, { n: 'Deutschland', v: bl.de, t: fmtN(bl.de, 0, '€/m²'), col: DC.de }]));
     const G = supplyGap(); if (G && asset === 'wohnen') mItems.push(barChart('Angebotslücke ' + G.y0 + '–' + G.y1 + ' (' + G.lvl + ')', [{ n: 'Zusätzliche Haushalte', v: Math.max(0, G.need), t: G.need > 0 ? G.need.toLocaleString('de-DE') : 'keine (Bevölkerung rückläufig)' }, { n: 'Fertiggestellte Wohnungen', v: G.built, t: G.built.toLocaleString('de-DE'), col: G.built < G.need ? DC.hi : DC.land }], { lw: 128 }));
     const M = (P.mm || {})[asset];
