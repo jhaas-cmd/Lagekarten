@@ -212,3 +212,8 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Höhenlinien sind jetzt eine Kartenebene im Stil (`contourGeo(kind)` → GeoJSON-Quelle `contours`, Ebene `contour`, Hauptlinien über Eigenschaft `i`), nicht mehr auf dem Overlay (`drawContours` ungenutzt).
 - Schummerung (`hill`) und Höhenlinien werden in `styleFor` über `bgAt()` vor der ersten Wasser-/Linienebene eingefügt: über Siedlungs- und Vegetationsflächen, unter Wasser, Straßen, Bahn, Gebäuden, Beschriftungen. Gilt auch im Export.
 - Stil-Vergleich `styleSig` vergleicht die Höhenliniendaten nur über ihren Schlüssel (`_k`); nach dem Laden neuer Höhendaten `setData` statt neuem Stil.
+## Siedlungsflächen mit Muster, Stil-Export je Karte (29.11.2026)
+- Siedlungsflächen: neue Einstellung `settle.fill` (Standard `green` = Fläche; `dots`, `hatch`, `green-dots`, `green-hatch`, `half-s/m/l`), Auswahl „Darstellung“ an der Ebene Siedlungsflächen in allen Karten.
+  Makro/Mikro über `lc('settle', …)` (Quelle `landuse`, Musterebene `settle-pat`); reine Muster in voller Farbe, Fläche aufgehellt wie bisher bei Einzelgebäuden.
+  Landkarte (`drawSettlements`, Canvas): Flächen auf Hilfsblatt, dann mit `patImage` gefüllt (mm-Maß aus `W / fmt('ov').w`).
+- Vorübergehend: Knopf „⇩ Stil dieser Karte exportieren“ (`[data-p=exp]` im Stil-Reiter) → `ATLAS_Stil_<Karte>_<Vorlage>_<Datum>.json` ({app: 'atlas-kartenstil', karte, vorlage, name, fam, massstab, st (vollständig)}). Julius sammelt die Dateien aller Karten; Claude baut sie als Satz fest ein (`FAMS[fam].tuned` bzw. neue Familie), danach Knopf wieder entfernen.

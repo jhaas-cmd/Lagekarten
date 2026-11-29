@@ -989,7 +989,7 @@ return maplibregl$1;
     north: { on: kind !== 'ov' && S.legend !== false, type: 'atlas', pos: 'br', size: 3.4, color: '#0A0A0A' },
     scalebar: { on: S.legend !== false },
     cities: { on: kind === 'ov' ? +S.cityMin > 0 : false, min: kind === 'ov' ? (+S.cityMin || 50000) : 2000, abroad: !!S.abroad },
-    settle: { on: S.settle !== 'off', color: kind === 'ov' ? '#E3E5E8' : '#CFD2D6', mode: S.settle === 'big' ? 'big' : 'shown', alpha: 100 },
+    settle: { on: S.settle !== 'off', color: kind === 'ov' ? '#E3E5E8' : '#CFD2D6', mode: S.settle === 'big' ? 'big' : 'shown', fill: 'green', alpha: 100 },
     bldg: { on: true, color: '#B9BDC2', shadow: kind === 'mk', shAlpha: 25, alpha: 100, line: false, lineCol: '#9AA0A6' },
     trees: { on: false, color: '#A9C59A', shadow: true },
     mw: kind === 'ov' ? { on: S.motorway !== false, color: '#A4A8AD', w: 0.25, lbl: false, mode: 'line', fill: '#FFFFFF', alpha: 100 }
@@ -1297,10 +1297,11 @@ return maplibregl$1;
       paint: { 'fill-color': '#1E2226', 'fill-opacity': aStep, 'fill-antialias': false, 'fill-translate': [mm(shOff * 0.7 * (i + 1) / NSH), mm(shOff * (i + 1) / NSH)], 'fill-translate-anchor': 'viewport' } })) : [];
     return { version: 8, sources: src, layers: [
       { id: 'bg', type: 'background', paint: { 'background-color': 'rgba(255,255,255,0)' } },   // Grundfläche liegt darunter
-      ...(T.settle.on ? [{ id: 'settle', type: 'fill', source: 'omt', 'source-layer': 'landuse',
-        // nur tatsächlich bebaute Nutzungen; Stadtteil-/Quartiersgrenzen (suburb, quarter, neighbourhood) umfassen auch Wald und Felder
-        filter: ['in', ['get', 'class'], ['literal', ['residential', 'commercial', 'industrial', 'retail', 'garages']]],
-        paint: { 'fill-color': bau === 'flaeche' ? T.settle.color : mix(T.settle.color, '#FFFFFF', 0.7), 'fill-opacity': op(T.settle) } }] : []),
+      // nur tatsächlich bebaute Nutzungen; Stadtteil-/Quartiersgrenzen (suburb, quarter, neighbourhood) umfassen auch Wald und Felder
+      // Darstellung wie Vegetation: Fläche, Punktraster, Schraffur, Fläche + Raster, Halbton (settle.fill)
+      ...(T.settle.on ? lc('settle', ['in', ['get', 'class'], ['literal', ['residential', 'commercial', 'industrial', 'retail', 'garages']]],
+        { mode: T.settle.fill || 'green', color: bau === 'flaeche' || !/^green/.test(T.settle.fill || 'green') ? T.settle.color : mix(T.settle.color, '#FFFFFF', 0.7), alpha: T.settle.alpha })
+        .map(x => Object.assign(x, { 'source-layer': 'landuse' })) : []),
       ZONE_LAYER,
       ...land,
       ...(T.water.on ? [
@@ -2767,7 +2768,11 @@ return maplibregl$1;
     if (!circ.length) return;
     let feats = [];
     try { feats = map.querySourceFeatures('omt', { sourceLayer: 'landuse', filter: ['in', ['get', 'class'], ['literal', SETTLE]] }); } catch (e) {}
-    const col = ST('ov').settle.color || settleColor();
+    const col = ST('ov').settle.color || settleColor(), sfill = ST('ov').settle.fill || 'green';
+    // Raster/Schraffur: Flächen zuerst auf ein Hilfsblatt, danach mit dem Muster füllen
+    const g0 = g;
+    if (sfill !== 'green') { const oc = document.createElement('canvas'); oc.width = g0.canvas.width; oc.height = g0.canvas.height;
+      g = oc.getContext('2d'); g.setTransform(g0.getTransform()); }
     g.save();
     // weicher Rand: ausgewählt wird jede Fläche, die den Stadtkreis berührt; abgeschnitten wird erst beim 1,6-fachen Radius,
     // damit keine künstlichen Kreisbögen entstehen
@@ -2794,6 +2799,16 @@ return maplibregl$1;
       g.beginPath(); for (const q of circ) { g.moveTo(q.x + q.r * 0.45, q.y); g.arc(q.x, q.y, q.r * 0.45, 0, Math.PI * 2); } g.fill('nonzero');
     }
     g.restore();
+    if (g !== g0) {
+      const a = g0.getTransform().a || 1, kU = W / (fmt('ov').w * 10), base = sfill.startsWith('green-'), pm = base ? sfill.slice(6) : sfill;
+      const hx = c => /^#[0-9a-f]{6}$/i.test(c) ? c.slice(1) : 'B4B8BD';
+      const id = patImage(pm, hx(base ? mix(col, '#000000', 0.35) : col), kU, a), pc = document.createElement('canvas');
+      pc.width = id.width; pc.height = id.height; pc.getContext('2d').putImageData(id, 0, 0);
+      g0.save(); g0.setTransform(1, 0, 0, 1, 0, 0);
+      if (base) g0.drawImage(g.canvas, 0, 0);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = g.createPattern(pc, 'repeat'); g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
+      g0.drawImage(g.canvas, 0, 0); g0.restore();
+    }
   }
   function drawBase(g, map, kind, W, H, transparent) {
     if (!transparent) { g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, W, H); }
@@ -3647,8 +3662,9 @@ return maplibregl$1;
           <label class="check"><input type="checkbox" data-s="dist.caps"> Versalien</label></div>` : '')
         + bgRow('names.bg', 'names.bgCol', 'names.bgA') + '<p class="hint">Nur die Schrift – welche Städte erscheinen, steht unter „Städte“. Schriftart aus der Ebene „Schrift“; ohne eigene Farbe wird die Schriftfarbe je Kategorie etwas heller.</p>' },
     { grp: 'stadt', id: 'settle', name: () => 'Siedlungsflächen', eye: 'settle.on', col: 'settle.color', alpha: 'settle.alpha', keys: ['settle'],
-      opt: k => k === 'ov' ? '<label class="f">Umfang<select data-s="settle.mode"><option value="shown">Um alle angezeigten Städte</option><option value="big">Nur Großstädte ab 100.000 EW</option></select></label>'
-        : '<p class="hint">Bei Siedlungsflächen-Darstellung in voller Farbe, bei Einzelgebäuden aufgehellt dahinter.</p>' },
+      opt: k => '<label class="f">Darstellung<select data-s="settle.fill"><option value="green">Fläche</option><option value="dots">Punktraster</option><option value="hatch">Schraffur</option><option value="green-dots">Fläche + Punktraster</option><option value="green-hatch">Fläche + Schraffur</option><option value="half-s">Halbtonraster fein</option><option value="half-m">Halbtonraster mittel</option><option value="half-l">Halbtonraster grob</option></select></label>'
+        + (k === 'ov' ? '<label class="f">Umfang<select data-s="settle.mode"><option value="shown">Um alle angezeigten Städte</option><option value="big">Nur Großstädte ab 100.000 EW</option></select></label>'
+        : '<p class="hint">Bei Siedlungsflächen-Darstellung in voller Farbe, bei Einzelgebäuden aufgehellt dahinter.</p>') },
     { grp: 'stadt', id: 'bldg', inact: k => k === 'mi' && builtMode('mi') === 'flaeche' ? 'Bei diesem Maßstab als Siedlungsfläche – Einzelgebäude bis 1:50.000.' : null, name: () => 'Gebäude', eye: 'bldg.on', col: 'bldg.color', alpha: 'bldg.alpha', only: ['mi', 'mk'], keys: ['bldg'],
       opt: () => '<label class="check"><input type="checkbox" data-s="bldg.line"> Feine Kontur</label><label class="check"><input type="checkbox" data-s="bldg.shadow"> Schlagschatten (ab 1:25.000, Länge maßstabsabhängig)</label><label class="f">Schatten-Deckkraft · <span data-out="bldg.shAlpha"></span><input type="range" data-s="bldg.shAlpha" min="5" max="60" step="5"></label>' },
     { grp: 'land', id: 'water', name: () => 'Gewässer', eye: 'water.on', col: 'water.color', alpha: 'water.alpha', keys: ['water'], lbl: () => lblUI('water', 'Gewässer beschriften').replace('</label>', `</label>
@@ -3749,6 +3765,7 @@ return maplibregl$1;
         <label class="f">Vorlage<select data-p="sel" aria-label="Vorlage dieser Karte"></select></label>
         <div class="row"><input type="text" data-p="name" aria-label="Name der Vorlage"><button data-p="new" style="flex:0 0 auto" title="aktuellen Stil als neue Vorlage speichern">Speichern unter …</button><button data-p="del" style="flex:0 0 auto" title="Vorlage löschen">Löschen</button></div>
         <button data-p="all" title="Dieselbe Vorlage bzw. Vorlagenfamilie in Landkarte, Makro- und Mikrolage verwenden">Für alle Karten übernehmen</button>
+        <button data-p="exp" title="Vorübergehend: vollständigen Stil dieser Karte als Datei sichern – für den festen Einbau durch Claude">⇩ Stil dieser Karte exportieren</button>
         <p class="hint pinfo"></p>
       </div>
       <div class="layers">${GRP.map(([gid, gname]) => `<div class="lgrp${LGC.has(gid) ? ' closed' : ''}" data-g="${gid}" role="button" tabindex="0">${gname}</div><div class="lgb${LGC.has(gid) ? ' closed' : ''}" data-g="${gid}">` + LAYERS.filter(L => L.grp === gid && (!L.only || L.only.includes(kind))).map(layerRow).join('') + '</div>').join('')}</div>
@@ -3842,6 +3859,7 @@ return maplibregl$1;
     if (/^(crowns|green|veg)\./.test(path)) { ensureGreen(active); loadTrees(); paintBase(); }
     saveS(); syncAllPresets();
     if (/^(contour|hypso)\./.test(path)) { ensureDem(active); paintBase(); relayout(); }
+    if (/^settle\./.test(path)) paintBase();
     if (/^green\./.test(path)) { ensureGreen(active); paintBase(); }
     if (/^cities\./.test(path)) loadPlaces();
     if (/^trees\./.test(path)) loadTrees();
@@ -3928,6 +3946,14 @@ return maplibregl$1;
       const id = S.use[kind], fam = S.presets[id].fam;
       for (const kk of KINDS) { const f = fam && Object.keys(S.presets).find(i => S.presets[i].fam === fam && S.presets[i].base === kk); S.use[kk] = f || id; }
       saveS(); syncAllPresets(); relayout(); status(fam ? 'Vorlagenfamilie „' + (S.presets[id].famName || S.presets[id].name) + '“ gilt jetzt für alle Karten.' : 'Vorlage gilt jetzt für alle Karten.');
+    };
+    root.querySelector('[data-p=exp]').onclick = () => {      // vorübergehend: Stil je Karte für den festen Einbau sammeln
+      const id = S.use[kind], pr = S.presets[id] || {}, d = new Date().toISOString();
+      const out = { app: 'atlas-kartenstil', at: d, famVer: FAM_VER, karte: kind, kartenname: KNAME[kind], vorlage: id, name: pr.name || '', fam: pr.fam || null,
+        massstab: scaleOf(kind), st: JSON.parse(JSON.stringify(ST(kind))) };
+      const nm = String(pr.name || id).replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 40);
+      saveBlob(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }), `ATLAS_Stil_${KNAME[kind]}_${nm}_${d.slice(0, 10)}.json`);
+      status('Stil der ' + KNAME[kind] + ' exportiert – alle Karten sammeln und Claude geben.');
     };
     root.querySelector('[data-p=del]').onclick = () => {
       const id = S.use[kind];
