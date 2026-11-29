@@ -561,6 +561,7 @@ return maplibregl$1;
         <div class="ci" id="ci_zen"><i></i><div><b>Standortkennzahlen im Radius</b><span>Zensus 2022 · Miete, Bevölkerung, Bestand</span></div><button id="calcZen">Berechnen</button></div>
         <div class="ci" id="ci_city"><i></i><div><b>Vergleich mit der Stadt</b><span>Gemeindegebiet als Maßstab für die Lage</span></div><button id="calcCity">Berechnen</button></div>
         <div class="ci" id="ci_inf"><i></i><div><b>Infrastruktur im Umgriff</b><span>Nahversorgung, Ärzte, Kitas, Schulen, ÖPNV</span></div><button id="calcInf">Berechnen</button></div>
+        <div class="ci" id="ci_pr"><i></i><div><b>Planungsrecht</b><span>Bayern: Denkmalliste · München: B-Plan, FNP, Satzungen</span></div><button id="calcPr">Abfragen</button></div>
         <div class="ci" id="ci_emp"><i></i><div><b>Große Arbeitgeber</b><span>ab 500 Beschäftigte im Umkreis 10 km</span></div><button id="calcEmp">Laden</button></div>
         <div class="ci" id="ci_ra"><i></i><div><b>Gemeinde- und Kreiswerte</b><span>Einkommen, Arbeitsmarkt, Bautätigkeit</span></div><button id="calcRa">Berechnen</button></div>
         <div class="ci" id="ci_trf"><i></i><div><b>Verkehrsstärken · optional</b><span>Zählstellen im Umkreis, derzeit Bayern</span></div><button id="calcTrf">Laden</button></div>
@@ -5381,7 +5382,7 @@ return maplibregl$1;
     denkmal: { wms: 'https://geoservices.bayern.de/od/wms/gdi/v1/denkmal', fmt: 'text/plain', src: 'Bayerische Denkmalliste (BLfD)' },
     muc: { wms: 'https://geoportal.muenchen.de/geoserver/plan/wms', fmt: 'application/json', src: 'Geoportal München' }
   };
-  const prStale = () => { const A = P.prAuto; return P.lon != null && (!A || A.lon !== P.lon || A.lat !== P.lat || A.v !== 2); };
+  const prStale = () => { const A = P.prAuto; return P.lon != null && (!A || A.lon !== P.lon || A.lat !== P.lat || A.v !== 3); };
   async function gfi(S0, layer, lon, lat) {
     const R = 6378137, X = lon * Math.PI / 180 * R, Y = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R, h = 15;
     const q = `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=${layer}&QUERY_LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX=${[X - h, Y - h, X + h, Y + h].join(',')}&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=${encodeURIComponent(S0.fmt)}&FEATURE_COUNT=5`;
@@ -5394,10 +5395,19 @@ return maplibregl$1;
   // kurze Beschreibung aus unbekannten Attributen: bevorzugt Name/Nummer/Bezeichnung/Datum
   const prTxt = p => { const ks = Object.keys(p).filter(k => p[k] != null && p[k] !== '' && typeof p[k] !== 'object' && !/^(objectid|fid|id|gid|shape|geom|the_geom|url|link|info)/i.test(k));
     const pri = ks.filter(k => /nr|nummer|name|bez|titel|plan|gebiet|satzung|datum|kraft|stand/i.test(k)); return [...new Set(pri.concat(ks))].slice(0, 3).map(k => String(p[k]).replace(/<[^>]+>/g, '').slice(0, 80)).join(' · '); };
+  // abfragbare Ebenen eines WMS nach Name/Titel suchen (Ebenenverzeichnis 30 Tage gemerkt) – so finden wir z. B. den Flächennutzungsplan, ohne den Ebenennamen zu kennen
+  async function prLayers(wms, re, not) {
+    const key = 'wmscap:' + wms; let L = (await DBC.get(key)) || null;
+    if (!L || Date.now() - L.t > 30 * 864e5) { const r = await fetchT(wms + '?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0', 30000); if (!r.ok) throw new Error('Ebenenverzeichnis ' + r.status);
+      const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+      const v = [...x.getElementsByTagName('Layer')].filter(l => l.getAttribute('queryable') === '1').map(l => { const kid = n => [...l.children].find(c => c.localName === n); return { n: kid('Name') ? kid('Name').textContent.trim() : '', t: kid('Title') ? kid('Title').textContent.trim() : '' }; }).filter(l => l.n);
+      L = { t: Date.now(), v }; DBC.set(key, L); }
+    return L.v.filter(l => re.test(l.n + ' ' + l.t) && !(not && not.test(l.n + ' ' + l.t)));
+  }
   async function loadPR() {
     const lon = P.lon, lat = P.lat, ags = P.kz && P.kz.ink && P.kz.ink.ags || '', gem = P.kz && P.kz.ink && P.kz.ink.gem || '';
     const BY = ags.startsWith('09') || P.region === 'BY', MUC = ags === '09162' || gem === '09162000';
-    if (!BY) { P.prAuto = { v: 2, lon, lat, at: Date.now(), items: {}, none: true }; return; }
+    if (!BY) { P.prAuto = { v: 3, lon, lat, at: Date.now(), items: {}, none: true }; return; }
     const d = new Date().toLocaleDateString('de-DE'), it = {}, job = [];
     // Denkmäler (ganz Bayern)
     job.push((async () => {
@@ -5421,11 +5431,19 @@ return maplibregl$1;
       if (ok(R.bs)) it.baum = { t: has(R.bs) ? 'im Geltungsbereich der Baumschutzverordnung' : 'außerhalb der Baumschutzverordnung', src: S0.src, d, hit: has(R.bs) };
       if (has(R.ul)) it.bplan && (it.bplan.t += ' · Umlegungsgebiet');
       it.stellpl = { t: 'Stellplatzsatzung der Landeshauptstadt München (gesamtes Stadtgebiet)', src: 'Landeshauptstadt München', d, hit: true };
+      // Flächennutzungsplan (Widmung): Ebenen im gesamten Geoportal suchen, Darstellung am Punkt abfragen
+      try {
+        const MW = { wms: 'https://geoportal.muenchen.de/geoserver/wms', fmt: 'application/json', src: 'Geoportal München · FNP' };
+        const fl = (await prLayers(MW.wms, /fl[äa]chennutzung|(^|[_:])fnp/i, /änderung|aenderung|einzelaend|erklärung|gewsich|bioklim|lsp_|schraff|url/i)).slice(0, 6);
+        const hits = []; for (const l of fl) { const f = await gfi(MW, encodeURIComponent(l.n), lon, lat).catch(() => null); if (f && f.length) hits.push(...f.map(prTxt).filter(Boolean)); }
+        if (fl.length) it.fnp = { t: hits.length ? [...new Set(hits)].slice(0, 2).join('; ') : 'keine Darstellung am Projektpunkt gefunden', src: MW.src + ' (' + fl.map(l => l.n.split(':').pop()).join(', ') + ')', d, hit: hits.length > 0 };
+        else it.fnp = { t: 'im Geoportal nicht abfragbar – FNP-Viewer der Stadt prüfen', src: 'Geoportal München', d, hit: false };
+      } catch (e) { it.fnp = { t: 'Abfrage gerade nicht möglich (' + e.message + ')', src: 'Geoportal München', d, hit: false }; }
     })());
     await Promise.all(job);
     if (P.lon !== lon || P.lat !== lat) return;
-    P.prAuto = { v: 2, lon, lat, at: Date.now(), items: it, muc: MUC };
-    renderKz(); snap();
+    P.prAuto = { v: 3, lon, lat, at: Date.now(), items: it, muc: MUC };
+    renderKz(); snap(); renderCalc();
   }
   loadPR = track('Planungsrecht', loadPR);
   function fazitAuto(sc) {
@@ -6043,6 +6061,8 @@ return maplibregl$1;
     set('city', busy('Stadtvergleich') ? 'run' : cOk ? 'ok' : zOk && Z.city && Z.city.err ? 'old' : '', busy('Stadtvergleich') ? 'Gemeindegrenze wird geladen …' : cOk ? Z.city.name + d(Z.city.at) : zOk && Z.city && Z.city.err ? 'gerade nicht möglich – erneut versuchen' : 'Gemeindegebiet als Maßstab für die Lage');
     const iOk = zOk && Z.infra && Z.infra.r === Z.r;
     set('inf', busy('Infrastruktur') ? 'run' : iOk ? 'ok' : zOk && Z.infraErr ? 'old' : '', busy('Infrastruktur') ? 'wird geladen …' : iOk ? 'Radius ' + radTxt(Z.r) + d(Z.infra.at) : zOk && Z.infraErr ? 'OpenStreetMap gerade nicht erreichbar' : 'Nahversorgung, Ärzte, Kitas, Schulen, ÖPNV');
+    const PA = P.prAuto && P.prAuto.lon === P.lon && P.prAuto.lat === P.lat ? P.prAuto : null, pn = PA && PA.items ? Object.keys(PA.items).length : 0;
+    set('pr', busy('Planungsrecht') ? 'run' : PA && pn ? 'ok' : PA ? 'old' : '', busy('Planungsrecht') ? 'wird abgefragt …' : PA && pn ? pn + ' Angaben' + (PA.muc ? ' · München' : ' · Bayern') + d(PA.at) : PA ? 'für diesen Ort noch keine Dienste angebunden (bisher Bayern und München)' : 'Bayern: Denkmalliste · München: B-Plan, FNP, Satzungen');
     const E = zOk && Z.emp && samePt(Z.emp) ? Z.emp : null;
     set('emp', busy('Arbeitgeber') ? 'run' : E && E.list ? 'ok' : E && E.err ? 'old' : '', busy('Arbeitgeber') ? 'wird geladen …' : E && E.list ? E.list.length + ' Einträge' + d(E.at) : E && E.err ? E.err : 'ab 500 Beschäftigte im Umkreis 10 km');
     const rOk = zOk && Z.ra && Object.keys(Z.ra).length;
@@ -6053,6 +6073,7 @@ return maplibregl$1;
   $('calcZen').onclick = () => runKz();
   $('calcCity').onclick = async () => { if (!P.kz || !samePt(P.kz)) await runKz(); else { P.kz.city = null; renderCalc(); await loadCity(); } };
   $('calcInf').onclick = async () => { if (!P.kz || !samePt(P.kz)) await runKz(); else { P.kz.infraErr = false; await loadInfra().catch(() => { P.kz.infraErr = true; }); renderKz(); renderCalc(); } };
+  $('calcPr').onclick = async () => { if (!P.kz || !samePt(P.kz)) await runKz(); P.prAuto = null; try { await loadPR(); } catch (e) { status('Planungsrecht: ' + e.message); } renderCalc(); };
   $('calcEmp').onclick = async () => { if (!P.kz || !samePt(P.kz)) await runKz(); else { await loadEmployers(); renderCalc(); } };
   $('calcRa').onclick = async () => { if (!P.kz || !samePt(P.kz)) await runKz(); else { await loadRA(); renderKz(); snap(); renderCalc(); } };
   $('calcTrf').onclick = async () => { if (!P.kz || !samePt(P.kz)) await runKz(); await loadTraffic(); renderCalc(); };
