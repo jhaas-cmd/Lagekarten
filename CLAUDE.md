@@ -317,5 +317,5 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Diagnose im Planungsrecht-Test: Block „Geodatenkatalog GDI-DE · Bauleitpläne am Punkt“ (ohne Zwischenspeicher, Protokoll je Dienst). Erreichbarkeit/CORS des Katalogs im Browser noch ungeprüft.
 ## Vorgemerkt: Makrolage-Karte im Dossier (Julius, 30.11.2026 – erst auf Zuruf bauen)
 - Stil: `daten/vorlagen/dossier_makrolage_2026-11-30.json` („2 · Diagrammatisch · Makrolage (eigene)“, Maßstab 1:75.000, Raster 1 km, Schummerung 80 %, Siedlung dunkelgrau, keine Gebäude).
-- Zusätzlich gewünscht: Städte- und Stadtteilnamen sichtbar (im Export steht die Auswahl `cities.on: false` – deshalb fehlen sie; beim Einbau `cities.on: true`, Stadtteile `dist.on`), Radien 1 km und 5 km um den Projektpunkt, grau gestrichelt.
+- Zusätzlich gewünscht: Städte- und Stadtteilnamen sichtbar (im Export steht die Auswahl `cities.on: false` – deshalb fehlen sie; beim Einbau `cities.on: true`, Stadtteile `dist.on`), Radien 1 km und 3 km um den Projektpunkt, grau gestrichelt (Julius korrigiert: 3 km statt 5 km).
 - Offen dazu: Kartenbilder im Dossier in Endgröße rendern (Übersicht 182 × 74 mm, Mikrolage 182 × 84 mm; bisher 170 × 84 gestreckt → Maßstab ~7 % ungenau).
