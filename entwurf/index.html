@@ -296,10 +296,11 @@ return maplibregl$1;
   .kzrep .wlp i { height: 5px; background: #E1E6EE; border-radius: 3px; position: relative; } .kzrep .wlp i b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--navy); border-radius: 3px; } .kzrep .wlp em { font-style: normal; text-align: right; font-weight: 700; color: var(--navy); }
   .kzrep table.dpr td.nm { width: 26%; } .kzrep table.dpr td:nth-child(2) { width: 52%; font-size: 11px; line-height: 1.4; } .kzrep table.dpr td.c { font-size: 9px; line-height: 1.3; white-space: normal; color: var(--mid); }
   .kzrep .dmik > div { min-width: 0; overflow: hidden; } .kzrep .dmik table { table-layout: fixed; width: 100%; } .kzrep .dmik th:nth-child(2) { width: 13mm; } .kzrep .dmik th:nth-child(3) { width: 14mm; } .kzrep .dmik th:nth-child(4) { width: 21mm; }
-  .kzrep .dmik { display: grid; grid-template-columns: minmax(0, 1fr) 84mm; gap: 6mm; align-items: start; } .kzrep .kzmap2 { margin: 0; } .kzrep .kzmap2 { margin: 0 0 4mm; } .kzrep .kzmap2 img, .kzrep .kzmap2 .ph { width: 100%; height: 100mm; display: block; border-radius: 10px; object-fit: cover; }
+  .kzrep .dmik { display: grid; grid-template-columns: minmax(0, 1fr) 84mm; gap: 6mm; align-items: start; } .kzrep .kzmap2 { margin: 0; } .kzrep .kzmap2 { margin: 0 0 4mm; } .kzrep .kzmap2 img, .kzrep .kzmap2 .ph { width: 100%; height: 84mm; display: block; border-radius: 10px; object-fit: cover; }
   .kzrep .kzmap2 .ph { background: #F3F5F9; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--mid); } .kzrep .kzmap2 figcaption { font: 500 8px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-top: 4px; }
   .kzrep table.dacc.narrow td, .kzrep table.dacc.narrow th { font-size: 10px; padding-left: 3px; padding-right: 3px; } .kzrep table.dacc.narrow td.nm small { display: block; margin: 1px 0 0 12px; font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kzrep table.dacc.narrow td.nm { width: auto; max-width: 30mm; white-space: normal; } .kzrep table.dacc.narrow .ev { font-size: 9px; padding: 1px 6px 1px 5px; } .kzrep table.dacc.narrow .bm { min-width: 0; display: block; font-size: 8.5px; }
+  .kzrep .dmikt table.dacc td { padding-top: 3px; padding-bottom: 3px; } .kzrep .dmikt table.dacc { margin-bottom: 2.5mm; } .kzrep .dmikt table.dacc td.nm, .kzrep .dmikt table.dacc td.v { font-size: 10.5px; }
   .kzrep table.dacc i.sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
   .kzrep .drent { display: grid; grid-template-columns: minmax(0, 1fr) 46mm; gap: 6mm; align-items: start; margin: 4px 0 8px; }
   .kzrep .rboxes { display: grid; gap: 3mm; } .kzrep .rbox { background: var(--soft); border-radius: 10px; padding: 9px 12px 8px; }
@@ -311,6 +312,7 @@ return maplibregl$1;
   .kzrep .mbox .ml { font: 700 8.5px var(--font); letter-spacing: .12em; text-transform: uppercase; color: #255AA8; margin-top: 5px; } .kzrep .mbox .ms { font-size: 8px; color: var(--mid); margin-top: 2px; line-height: 1.3; }
   .kzrep .mleg { display: flex; gap: 7mm; font-size: 8px; color: #5A6B85; margin: -1mm 0 3.5mm; } .kzrep .mleg span { display: inline-flex; align-items: center; gap: 5px; }
   .kzrep .mleg i { display: inline-block; width: 14px; height: 8px; border-radius: 1px; } .kzrep .mleg i.o { width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 1.3px solid #8A97AB; }
+  .kzrep .mrent + .mrent { margin-top: 7mm; padding-top: 5mm; border-top: 1px solid #E3E9F2; } .kzrep .mrent .mboxes { padding-top: 9mm; }
   .kzrep .mtiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 0 0 5mm; } .kzrep .mtiles .mbox .mv { font-size: 18px; }
   .kzrep .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 0 0 3mm; } .kzrep .mgrid svg { width: 100%; height: auto; }
   #printArea { display: none; }
@@ -4725,6 +4727,7 @@ return maplibregl$1;
     { id: 'uni', n: 'Hochschulen', q: ['nwr["amenity"="university"]', 'nwr["amenity"="college"]["name"~"Hochschule|Akademie|Fachhochschule"]'], near: 15000, far: 80000, good: 3000, ok: 10000, as: ['fue'], name: true, list: 6, w: 1.5 },
     { id: 'forsch', n: 'Forschungseinrichtungen', q: ['nwr["amenity"="research_institute"]', 'nwr["office"="research"]["name"]'], near: 10000, far: 50000, good: 3000, ok: 10000, as: ['fue'], name: true, list: 6, w: 1 },
     { id: 'ubahn', n: 'U-/Stadtbahn-Halte', q: ['node["railway"~"^(station|halt)$"]["station"~"^(subway|light_rail)$"]'], near: 2000, far: 6000, good: 600, ok: 1000, as: ['wohnen', 'buero', 'fue'], name: true, opv: true },
+    { id: 'erhol', n: 'Naherholung (Park, Wald, Wiese, Feld, Gewässer)', tile: true, as: ['wohnen'] },
     { id: 'bahn', n: 'S-Bahn- und Bahnhalte', q: ['node["railway"~"^(station|halt)$"]["station"!~"^(subway|light_rail|monorail|funicular|miniature)$"]["usage"!="tourism"]["railway:preserved"!="yes"]'], near: 3000, far: 30000, good: 800, ok: 1500, as: ['wohnen', 'buero', 'fue'], name: true, opv: true }
   ];
   const infraFor = asset => INFRA.filter(c => c.as.includes(asset));
@@ -4791,6 +4794,7 @@ return maplibregl$1;
     }
     if (P.kz !== Z) return;
     if (bad) { console.warn('Infrastruktur: ' + bad + ' Treffer außerhalb des Umkreises verworfen – Zwischenspeicher wird geleert'); DBC.set('ovp:' + q, { t: 0, v: [] }); OVQ.delete(q); }
+    if (!out.erhol) out.erhol = { n: 0, d: null, unk: 2500 };
     Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
     renderKz(); snap();
   }
@@ -4799,11 +4803,32 @@ return maplibregl$1;
   const TILE_INF = { nahv: ['supermarket'], kita: ['kindergarten', 'childcare'], schule: ['school'], arzt: ['doctors', 'doctor', 'clinic'], apo: ['pharmacy'],
     gastro: ['restaurant', 'cafe', 'bar', 'pub', 'biergarten', 'fast_food'], hotel: ['hotel', 'apartment'], uni: ['university', 'college'], forsch: ['research_institute'],
     ubahn: ['subway', 'light_rail'], bahn: ['station', 'halt'] };
+  // Naherholung: nächste größere Grün-/Freifläche oder Gewässer aus den Kacheln (Park, Wald, Wiese, Feld, Fluss, See) –
+  // Fläche je Kachelstück ab 1 ha (Fluss ab 0,3 ha), Entfernung zur Flächenkante (0, wenn der Standort darin liegt)
+  const ERH = { park: 'Park', wood: 'Wald', forest: 'Wald', grass: 'Wiese', meadow: 'Wiese', farmland: 'Feld', wetland: 'Feuchtgebiet', river: 'Fluss', lake: 'See', nature_reserve: 'Naturschutzgebiet' };
+  function naherholung(map, RR) {
+    const lon0 = P.lon, lat0 = P.lat, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, xy = c => [(c[0] - lon0) * kx, (c[1] - lat0) * ky];
+    const area = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); };
+    const inside = r => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > 0) !== (yj > 0) && 0 < (xj - xi) * (0 - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const segD = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / l)) : 0, x = a[0] + t * dx, y = a[1] + t * dy; return [Math.hypot(x, y), x, y]; };
+    let best = null;
+    for (const l of ['park', 'landcover', 'water']) for (const f of map.querySourceFeatures('omt', { sourceLayer: l })) {
+      const pr = f.properties, cls = l === 'park' ? 'park' : pr.class, kind = l === 'park' ? (pr.class === 'nature_reserve' ? ERH.nature_reserve : 'Park') : ERH[cls]; if (!kind) continue;
+      if (l === 'water' && !/^(river|lake)$/.test(cls)) continue;
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      for (const pg of polys) { const ring = pg[0].map(xy); if (area(ring) < (cls === 'river' ? 3000 : 10000)) continue;
+        let d, at; if (inside(ring)) { d = 0; at = [0, 0]; } else { d = Infinity; for (let i = 1; i < ring.length; i++) { const q = segD(ring[i - 1], ring[i]); if (q[0] < d) { d = q[0]; at = [q[1], q[2]]; } } }
+        if (!best || d < best.d) best = { d, kind, nm: pr['name:de'] || pr.name || '', at: [+(lon0 + at[0] / kx).toFixed(5), +(lat0 + at[1] / ky).toFixed(5)] }; }
+    }
+    if (!best || best.d > RR) return { n: 0, d: null, far: RR };
+    return { n: 1, d: Math.round(best.d), nm: best.nm ? best.kind + ' · ' + best.nm : best.kind, at: best.at, pts: [] };
+  }
   async function infraFromTiles(Z, R) {
     const RR = Math.max(R, 2500), z = 14, w = Math.min(4096, Math.ceil(2 * RR / (EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * 2 ** z))) + 64);
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-30000px;top:0;width:${w}px;height:${w}px;pointer-events:none;`; document.body.appendChild(div);
     const map = new maplibregl.Map({ container: div, center: [P.lon, P.lat], zoom: z, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
-      style: { version: 8, sources: { omt: { type: 'vector', url: TILES } }, layers: [{ id: 'p', type: 'circle', source: 'omt', 'source-layer': 'poi', paint: { 'circle-radius': 1, 'circle-opacity': 0.01 } }] } });
+      style: { version: 8, sources: { omt: { type: 'vector', url: TILES } }, layers: [{ id: 'p', type: 'circle', source: 'omt', 'source-layer': 'poi', paint: { 'circle-radius': 1, 'circle-opacity': 0.01 } }]
+        .concat(['park', 'landcover', 'water'].map(l => ({ id: 'f_' + l, type: 'fill', source: 'omt', 'source-layer': l, paint: { 'fill-opacity': 0.01 } }))) } });
     try {
       await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('Kacheln laden nicht')), 30000); map.once('load', () => map.once('idle', () => { clearTimeout(t); res(); })); });
       const here = [P.lon, P.lat], seen = new Set(), by = {};
@@ -4824,6 +4849,7 @@ return maplibregl$1;
         out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', at: ds.length ? ds[0].p : null, pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
         if (!ds.length) out[c.id].unk = RR;          // in den Kacheln nichts gefunden – erst Overpass kann „weit weg“ bestätigen
       }
+      try { out.erhol = naherholung(map, RR); } catch (e) { out.erhol = { n: 0, d: null, unk: RR }; }
       return out;
     } finally { map.remove(); div.remove(); }
   }
@@ -5158,7 +5184,7 @@ return maplibregl$1;
   const ptsDist = (d, full, zero) => d == null ? null : d <= full ? 100 : d >= zero ? 0 : 100 * (zero - d) / (zero - full);
   // Mikrolage in Metern Luftlinie: städtisch / ländlich (voll, null)
   const MIK = {
-    nahv: { n: 'Lebensmittelmarkt', u: [400, 1200], l: [800, 3000] }, opv: { n: 'ÖPNV-Halt', u: [400, 1200], l: [800, 3000] },
+    nahv: { n: 'Lebensmittelmarkt', u: [400, 1200], l: [800, 3000] }, erhol: { n: 'Naherholung', u: [300, 1200], l: [400, 2000] }, opv: { n: 'ÖPNV-Halt', u: [400, 1200], l: [800, 3000] },
     kita: { n: 'Kita', u: [500, 1500], l: [1000, 4000] }, schule: { n: 'Schule', u: [600, 1800], l: [1500, 5000] },
     arzt: { n: 'Arztpraxis', u: [500, 1500], l: [1500, 5000] }, apo: { n: 'Apotheke', u: [500, 1500], l: [1500, 5000] },
     gastro: { n: 'Gastronomie', u: [300, 1000], l: [800, 3000] }, hotel: { n: 'Hotel', u: [800, 2500], l: [2000, 8000] },
@@ -5198,7 +5224,7 @@ return maplibregl$1;
   const SCORE = {
     wohnen: [
       { n: 'Nachfrage & Demografie', w: 25, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'wans', mode: 'diff', span: 8, n: 'Wanderungssaldo' }, { t: 'ink', id: 'bev10', mode: 'diff', span: 6, n: 'Bevölkerung 10 J.' }] },
-      { n: 'Mikrolage', w: 25, f: [{ t: 'mik', id: 'nahv', w: 25, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'opv', w: 25, n: 'ÖPNV-Halt' }, { t: 'mik', id: 'kita', w: 15, n: 'Kita' }, { t: 'mik', id: 'schule', w: 15, n: 'Schule' }, { t: 'mik', id: 'arzt', w: 5, n: 'Arztpraxis' }, { t: 'mik', id: 'apo', w: 5, n: 'Apotheke' }] },
+      { n: 'Mikrolage', w: 25, f: [{ t: 'mik', id: 'nahv', w: 25, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'opv', w: 25, n: 'ÖPNV-Halt' }, { t: 'mik', id: 'kita', w: 15, n: 'Kita' }, { t: 'mik', id: 'schule', w: 15, n: 'Schule' }, { t: 'mik', id: 'arzt', w: 5, n: 'Arztpraxis' }, { t: 'mik', id: 'apo', w: 5, n: 'Apotheke' }, { t: 'mik', id: 'erhol', w: 15, n: 'Naherholung' }] },
       { n: 'Markt', w: 25, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', n: 'Mietentwicklung' }, { t: 'ink', id: 'baul', span: 0.5, n: 'Baulandpreise' }, { t: 'gap', n: 'Angebotslücke' }, { t: 'zen', zn: 'Leerstand marktaktiv', dir: -1, span: 1, w: 0.5, n: 'Leerstand' }] },
       { n: 'Erreichbarkeit', w: 12.5, f: [{ t: 'anb', key: 'zt', n: 'Zentrum' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }] },
       { n: 'Kaufkraft', w: 12.5, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'hhek', span: 0.25, n: 'Haushaltseinkommen' }, { t: 'ink', id: 'med', span: 0.25, n: 'Medianeinkommen' }] }
@@ -5850,8 +5876,9 @@ return maplibregl$1;
       const map2 = `<figure class="kzmap2" id="kzMap2">${s2 ? `<img src="${SHOT2.url}" alt="Erreichbarkeit"><figcaption>Nächste Einrichtungen (Gebäude eingefärbt) · Häufungen schattiert · M 1:${SHOT2.sc.toLocaleString('de-DE')}</figcaption>` : `<div class="ph">${SHOT2.key === shot2Key() && SHOT2.fail ? 'Karte gerade nicht verfügbar' : 'Karte wird erstellt …'}</div>`}</figure>`;
       if (!s2 && P.kz && P.kz.infra) setTimeout(() => mapShot2().catch(() => {}), 50);
       const accN = acc.find(h => h.includes(' nahv')) || '', accA = acc.find(h => !h.includes(' nahv')) || '';
-      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + map2 + accN });
-      if (wlh || accA) SEC.mik.push({ h: wlh + accA + ACC_SRC });
+      // eigene Seite: Karte, Wohnlage-Board, darunter Infrastruktur und Verkehrsanbindung (kompakt, eine Seite)
+      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + map2 + wlh, brk: true });
+      if (accN || accA) SEC.mik.push({ h: `<div class="dmikt">${accN}${accA}</div>` + ACC_SRC });
     }
     // 4 Grundstück und Planungsrecht
     const PRA = (P.prAuto && P.prAuto.lon === P.lon && P.prAuto.lat === P.lat && P.prAuto.items) || {}, PR = Object.assign({}, PRA, Object.fromEntries(Object.entries(P.pr || {}).filter(([k, v]) => v && v.t))), B = P.brw;
@@ -5935,7 +5962,7 @@ return maplibregl$1;
   }
   function accRows(asset) {
     const urb = urbanNow(), out = [];
-    const ids = asset === 'wohnen' ? ['nahv', 'opv', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['uni', 'forsch', 'opv', 'gastro', 'nahv'] : asset === 'buero' ? ['opv', 'gastro', 'nahv', 'hotel', 'kita'] : ['opv', 'gastro', 'nahv'];
+    const ids = asset === 'wohnen' ? ['nahv', 'opv', 'erhol', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['uni', 'forsch', 'opv', 'gastro', 'nahv'] : asset === 'buero' ? ['opv', 'gastro', 'nahv', 'hotel', 'kita'] : ['opv', 'gastro', 'nahv'];
     const I = P.kz && P.kz.infra && P.kz.infra.items || {};
     const opNm = () => { const a = urb ? I.ubahn : null, b = I.bahn; const x = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; return x && x.nm || ''; };
     for (const id of ids) {
@@ -6164,8 +6191,8 @@ return maplibregl$1;
     mapShot2().catch(e => console.warn('Erreichbarkeitskarte', e.message));
   }
   // ===================== Erreichbarkeitskarte (Mikrolage): nächste Einrichtungen als eingefärbte Gebäude =====================
-  const ACOL = { nahv: '#14284B', kita: '#F0642D', schule: '#E39A3B', arzt: '#6F88AE', apo: '#3A8F9C', gastro: '#C9A227', hotel: '#8A6FB0', opv: '#255AA8', uni: '#255AA8', forsch: '#5A6B85' };
-  const DOS2 = { w: 170, h: 100 };
+  const ACOL = { erhol: '#4E9A5B', nahv: '#14284B', kita: '#F0642D', schule: '#E39A3B', arzt: '#6F88AE', apo: '#3A8F9C', gastro: '#C9A227', hotel: '#8A6FB0', opv: '#255AA8', uni: '#255AA8', forsch: '#5A6B85' };
+  const DOS2 = { w: 170, h: 84 };
   function mikMarks() {
     const I = P.kz && P.kz.infra && P.kz.infra.items || {}, urb = urbanNow(), asset = kzSet().asset;
     const ids = asset === 'wohnen' ? ['nahv', 'opv', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['uni', 'forsch', 'opv', 'gastro', 'nahv'] : asset === 'buero' ? ['opv', 'gastro', 'nahv', 'hotel', 'kita'] : ['opv', 'gastro', 'nahv'];
