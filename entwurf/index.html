@@ -3661,6 +3661,16 @@ return maplibregl$1;
   $('dataFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     let d; try { d = JSON.parse(await f.text()); } catch (err) { status('Datei konnte nicht gelesen werden.'); return; }
+    // einzelner Kartenstil (Datei aus „Stil dieser Karte exportieren“): als eigene Vorlage anlegen und auf die Karte legen
+    if (d && d.app === 'atlas-kartenstil' && d.st && KINDS.includes(d.karte)) {
+      const kind = d.karte, id = 'p' + Date.now() + kind, nm = String(d.name || 'Importierter Stil').replace(/ \(importiert\)$/, '') + ' (importiert)';
+      S.presets[id] = { name: nm, base: kind, st: dm(stDef(kind), JSON.parse(JSON.stringify(d.st))) };
+      S.use[kind] = id;
+      if (+d.massstab > 0) { if (kind === 'mk') S.mkScale = +d.massstab; else if (kind === 'mi') S.scale = +d.massstab; else S.ovScale = String(d.massstab); }
+      saveS(); syncAllPresets(); syncAllUI(); setTab(kind); relayout();
+      status('Kartenstil „' + nm + '“ für die ' + KNAME[kind] + ' geladen' + (+d.massstab > 0 ? ', M 1:' + (+d.massstab).toLocaleString('de-DE') : '') + '.');
+      return;
+    }
     if (!d || d.app !== 'gieag-lagekarten' || !Array.isArray(d.projects)) { status('Keine ATLAS-Sicherung.'); return; }
     // Projekte zusammenführen: gleiche ID wird durch die Sicherung ersetzt, neue kommen dazu
     const list = store.get('projects', []).filter(p => p.id !== 'beispiel' || !d.projects.some(q => q.id === 'beispiel'));
