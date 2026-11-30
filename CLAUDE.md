@@ -325,3 +325,9 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Maßstabskreise 250 m und 500 m um den Projektpunkt (Julius schrieb „Makrolage“ – vermutlich Mikrolage gemeint, da die Makrolage schon 1 km/3 km hat; vor dem Einbau klären).
 - Titelkarte (Übersicht Seite 1): Stil `daten/vorlagen/dossier_titelkarte_2026-11-30.json` (Mikrolage-Stil, Siedlung blau #255AA8, Gebäude mittelgrau ohne Schatten, Wald grün-gepunktet, Wasser mit Innenschatten), Maßstab fest 1:30.000, Radien 500 m und 1 km dunkelblau gepunktet.
 - Danach folgen weitere Anpassungswünsche fürs Dossier – sammeln, nicht bauen.
+- Dossier-Aufbau (Julius, 30.11. 17:57, noch nicht gebaut):
+  1. Titelseite wie gehabt; Anschrift mit Zeilenumbruch zwischen Hausnummer und „PLZ Stadt“; Lagetext (Fazit vom Ende) unter das Scoreboard auf Seite 1.
+  2. Makrolage: Karte wie vorgemerkt (1:75.000, Städte/Stadtteile, Radien 1/3 km) + bisherige Diagramme + Tabelle Verkehrsanbindung (aus der Mikrolage hierher).
+  3. Mikrolage: Karte wie vorgemerkt (1:15.000), sonst wie gehabt (ohne Verkehrsanbindung).
+  4. Markt: Bauland, Mietentwicklung, Ringdiagramme je 1/3 der Nutzhöhe (inkl. Abstände/Trennlinien); Abstand Bauland↔Miete kleiner, Trennstrich bleibt; Kacheln rechts so hoch wie das Diagramm; Werte, die nicht in die Kachel passen (z. B. Mietspiegel-Spanne), kleiner setzen.
+  5. Marktkennzahlen: Inhalte/Aufteilung bleiben, Balken etwas größer (großer Spitzenwert bleibt); Planungsrecht („Baurechtsabfrage“) höchstens 1/4 der Nutzhöhe, freien Platz für größere Diagramme nutzen.
