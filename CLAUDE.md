@@ -322,3 +322,4 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Mikrolage-Karte im Dossier: Stil `daten/vorlagen/dossier_mikrolage_2026-11-30.json` („2 · Diagrammatisch · Mikrolage (eigene)“, Wunschmaßstab 1:15.000, Gebäude dunkelgrau mit Schatten, Straßen „beides“ weiß mit grauer Kontur, Straßennamen, Wald als Punkte, Grün aus Luftbild als Halbton, kein Raster).
 - ATLAS gesamt: Färbungen von Gebieten (Häufungsflächen in der Erreichbarkeitskarte, sinngemäß auch andere eingefärbte Flächen) dürfen Straßen überdecken, aber die Straßenkontur (Outline) soll darüber liegen.
 - Alles Vorgemerkte erst auf Julius' gemeinsamen Befehl umsetzen.
+- Maßstabskreise 250 m und 500 m um den Projektpunkt (Julius schrieb „Makrolage“ – vermutlich Mikrolage gemeint, da die Makrolage schon 1 km/3 km hat; vor dem Einbau klären).
