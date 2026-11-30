@@ -311,6 +311,7 @@ return maplibregl$1;
   .kzrep .mbox .ml { font: 700 8.5px var(--font); letter-spacing: .12em; text-transform: uppercase; color: #255AA8; margin-top: 5px; } .kzrep .mbox .ms { font-size: 8px; color: var(--mid); margin-top: 2px; line-height: 1.3; }
   .kzrep .mleg { display: flex; gap: 7mm; font-size: 8px; color: #5A6B85; margin: -1mm 0 3.5mm; } .kzrep .mleg span { display: inline-flex; align-items: center; gap: 5px; }
   .kzrep .mleg i { display: inline-block; width: 14px; height: 8px; border-radius: 1px; } .kzrep .mleg i.o { width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 1.3px solid #8A97AB; }
+  .kzrep .mtiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 0 0 5mm; } .kzrep .mtiles .mbox .mv { font-size: 18px; }
   .kzrep .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 0 0 3mm; } .kzrep .mgrid svg { width: 100%; height: auto; }
   #printArea { display: none; }
   @media print {
@@ -5419,7 +5420,6 @@ return maplibregl$1;
       ls.forEach(l => { // Linie: vom Text waagerecht bis zum Knick, dann schräg in die Mitte des Ringsegments (mittlerer Radius), Endpunkt als Punkt
         const rm = (R + r) / 2, ex = cx + Math.cos(l.m) * rm, ey = cy + Math.sin(l.m) * rm, kx = cx + side * (R + 18), tx = cx + side * (R + 34);
         s += `<polyline points="${(tx - side * 2).toFixed(1)},${(l.y - 4).toFixed(1)} ${kx.toFixed(1)},${(l.y - 4).toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="#5A6B85" stroke-width=".8" stroke-linejoin="round"/>`
-          + `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="1.9" fill="#fff" stroke="#5A6B85" stroke-width=".8"/>`
           + svgB(tx, l.y, fmtN(l.f * 100, 0, '%'), { s: 13, c: BLIGHT.includes(l.col) ? '#1888BF' : l.col, w: 800, a: side > 0 ? 'start' : 'end' })
           + svgB(tx, l.y + 10, l.n + (ct ? ' · ' + cN + ' ' + fmtN((cmp[l.k] || 0) / ct * 100, 0, '%') : ''), { s: 7.8, a: side > 0 ? 'start' : 'end' }); });
     }
@@ -5546,16 +5546,90 @@ return maplibregl$1;
     return `<div class="mrent">${s}<div class="mboxes">${boxes}</div></div>`;
   }
   // eine Legende für die ganze Markt-Seite
-  function mLegend(rgN) {
+  function mLegend(rgN, locN) {
     const it = (sym, t) => `<span>${sym}${esc(t)}</span>`;
-    return `<div class="mleg">` + it(`<i style="background:${MC.rad}"></i>`, 'Radius um den Standort') + it(`<i style="background:${MC.regF};box-shadow:inset 0 0 0 1.5px ${MC.reg}"></i>`, rgN)
+    return `<div class="mleg">` + it(`<i style="background:${MC.rad}"></i>`, locN || 'Radius um den Standort') + it(`<i style="background:${MC.regF};box-shadow:inset 0 0 0 1.5px ${MC.reg}"></i>`, rgN)
       + it(`<i class="o"></i>`, 'Deutschland (Punkt bzw. gestrichelt)') + `</div>`;
+  }
+  // Zeitreihe im Stil der Markt-Seite: Standort dunkel mit Fläche und Schatten, Region hellblau, Deutschland grau gestrichelt;
+  // o.idx = Index (erstes gemeinsames Jahr = 100), o.proj = {y: [[Jahr, Faktor ggü. Basisjahr pj]], pj} gestrichelte Prognose
+  function tsChart(title, sub, loc, reg, de, o = {}) {
+    const now = new Date().getFullYear(), from = o.from || now - 14;
+    const ser = x => x && typeof x === 'object' ? Object.keys(x).map(Number).filter(y => y >= from && x[y] != null && isFinite(+x[y])).sort((a, b) => a - b).map(y => [y, +x[y]]) : [];
+    let S = [ser(loc), ser(reg), ser(de)]; if (S[0].length < 2) return '';
+    let base = null;
+    if (o.idx) { base = S[0].map(p => p[0]).find(y => S.every(q => !q.length || q.some(p => p[0] === y))) || S[0][0][0];
+      S = S.map(q => { const b = (q.find(p => p[0] === base) || [])[1]; return b ? q.filter(p => p[0] >= base).map(p => [p[0], p[1] / b * 100]) : []; }); }
+    const PJ = (o.proj || []).map((pr, k) => { if (!pr || !S[k].length) return null; const at = S[k].find(p => p[0] === pr.pj) || S[k][S[k].length - 1]; return [at].concat(pr.y.map(([y, f]) => [y, at[1] * f])); });
+    const all = S.flat().concat(PJ.filter(Boolean).flat()).map(p => p[1]), xs = S.flat().concat(PJ.filter(Boolean).flat()).map(p => p[0]);
+    const xa = Math.min(...xs), xb = Math.max(...xs), W = 330, H = o.h || 170, L = 30, R = 84, T = 34, B = 20;
+    let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.15 || 1; lo -= pad; hi += pad;
+    const st = (() => { const r = (hi - lo) / 4, m = Math.pow(10, Math.floor(Math.log10(r))); return [1, 2, 5, 10].map(k => k * m).find(k => k >= r) || r; })();
+    lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    const [fid, defs0] = fxDef(), lid = 'fx' + (++FXN), defs = defs0 + `<defs><filter id="${lid}" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="#0B3C6B" flood-opacity=".22"/></filter></defs>`;
+    const X = y => L + (y - xa) / Math.max(1, xb - xa) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), pl = q => q.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+    const fmtV = v => v.toLocaleString('de-DE', { maximumFractionDigits: o.d != null ? o.d : 0 });
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead(title, sub);
+    for (let v = lo; v <= hi + 1e-9; v += st) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${o.idx && Math.abs(v - 100) < 1e-9 ? '#AFC6E6' : '#EEF2F8'}" stroke-width="${o.idx && Math.abs(v - 100) < 1e-9 ? .9 : .5}"/>` + svgB(L - 4, y + 3, fmtV(v), { s: 7.3, a: 'end', c: '#8AA3CC' }); }
+    for (let yy = Math.ceil(xa / 2) * 2; yy <= xb; yy += 2) s += vGrid(X(yy), T - 4, Y(lo)) + ((yy - Math.ceil(xa / 2) * 2) % (xb - xa > 16 ? 4 : 2) === 0 ? svgB(X(yy), H - 6, String(yy), { s: 7.3, a: 'middle', c: '#8AA3CC', w: 600 }) : '');
+    if (PJ.some(Boolean)) { const px = X(PJ.find(Boolean)[0][0]); s += `<rect x="${px.toFixed(1)}" y="${T - 4}" width="${(W - R - px).toFixed(1)}" height="${(Y(lo) - T + 4).toFixed(1)}" fill="#EEF4FB"/>` + svgB(W - R - 4, T + 4, 'Prognose (Kreis)', { s: 7, c: '#8AA3CC', w: 600, a: 'end' }); }
+    if (S[0].length > 1) s += `<polygon points="${X(S[0][0][0])},${Y(lo)} ${pl(S[0])} ${X(S[0][S[0].length - 1][0])},${Y(lo)}" fill="#1272A6" fill-opacity=".10"/>`;
+    const C = [[MC.rad, 2.6, false, true], [MC.reg, 2.1, false, true], [MC.de, 1.3, true, false]];
+    [2, 1, 0].forEach(k => { const q = S[k], c = C[k]; if (q.length > 1) s += `<polyline fill="none" stroke="${c[0]}" stroke-width="${c[1]}" stroke-linejoin="round" stroke-linecap="round"${c[2] ? ' stroke-dasharray="3 2.5"' : ''}${c[3] ? ` filter="url(#${lid})"` : ''} points="${pl(q)}"/>`;
+      const pj = PJ[k]; if (pj) s += `<polyline fill="none" stroke="${c[0]}" stroke-width="${Math.max(1.2, c[1] - .6)}" stroke-dasharray="1.5 2.5" stroke-linecap="round" points="${pl(pj)}"/>` + pj.slice(1).map(p => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.2" fill="#fff" stroke="${c[0]}" stroke-width="1.2"/>`).join(''); });
+    const ends = [[0, o.locN || 'Standort', '#0B3C6B', 700], [1, 'Region', '#3D8FCB', 600], [2, 'Deutschland', '#8A97AB', 400]].map(([k, n, c, w]) => { const q = PJ[k] || S[k]; if (!q || !q.length) return null; const lp = q[q.length - 1]; return { y: Y(lp[1]), t: cut(n, 13) + ' ' + fmtV(lp[1]), c, w }; }).filter(Boolean).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 10) ends[k].y = ends[k - 1].y + 10;
+    ends.forEach(e => { s += svgB(W - R + 6, e.y + 3, e.t, { s: 7.5, c: e.c, w: e.w }); });
+    return s + '</svg>';
+  }
+  // Werte (keine Anteile) als waagerechte Balken: Standort dunkel, Region hell dahinter, Deutschland Punkt
+  function valBars(title, sub, rows, o = {}) {
+    rows = rows.filter(r => r && r.v != null); if (!rows.length) return '';
+    const [fid, defs0] = fxDef(), sid = 'fx' + (++FXN), defs = defs0 + `<defs><filter id="${sid}" x="-5%" y="-30%" width="115%" height="190%"><feDropShadow dx="2.2" dy="2.4" stdDeviation="1.6" flood-color="#062A4B" flood-opacity=".32"/></filter></defs>`;
+    const W = 330, rowH = 17, T = 36, H = T + rows.length * rowH + 6, Lw = o.lw || 118, bw = W - Lw - 40, max = Math.max(...rows.flatMap(r => [r.v, r.reg || 0, r.de || 0])) * 1.1 || 1;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead(title, sub);
+    rows.forEach((r, i) => { const y = T + i * rowH, w = Math.max(1.5, bw * r.v / max);
+      s += svgB(Lw - 6, y + 11, r.n, { s: 8, c: '#2A3038', a: 'end' });
+      if (r.reg != null) s += `<rect x="${Lw}" y="${y}" width="${Math.max(1, bw * r.reg / max).toFixed(1)}" height="${rowH}" fill="${MC.regF}"/>`;
+      s += `<rect x="${Lw}" y="${y + 3}" width="${w.toFixed(1)}" height="${rowH - 6}" fill="${IMGB[5 + (i % 3)]}" filter="url(#${sid})"/>`;
+      if (r.de != null) s += `<circle cx="${(Lw + bw * r.de / max).toFixed(1)}" cy="${y + rowH / 2}" r="2.5" fill="#fff" stroke="#5A6B85" stroke-width="1.1"/>`;
+      s += svgB(Lw + Math.max(w, r.reg != null ? bw * r.reg / max : 0, r.de != null ? bw * r.de / max + 3 : 0) + 5, y + 11.5, fmtN(r.v, r.d != null ? r.d : 1, r.u || ''), { s: 7.8, c: '#0B3C6B', w: 700 }); });
+    return s + '</svg>';
+  }
+  // Makrolage: Kacheln + Zeitreihen + Wirtschaftsstruktur (Standort = Gemeinde, sonst Kreis · Region · Deutschland)
+  function makroBlocks() {
+    const Z = P.kz; if (!Z || !INK || INK.missing) return [];
+    const RG = regionOf(), rs = id => RG ? RG.ser(id) : null, last = o => o && typeof o === 'object' ? (() => { const y = Object.keys(o).map(Number).sort((a, b) => a - b).pop(); return y != null ? [y, +o[y]] : null; })() : null;
+    const sb = inkSer('bev'), sk = inkSer('kauf'), ss = inkSer('sva'); if (!sb && !sk && !ss) return [];
+    const locN = sb ? sb.where || sb.lvl : 'Standort';
+    const pv = id => { const r = inkRaw(id), g = last(rs(id)); return r ? { v: r.v, reg: g ? g[1] : null, de: r.de } : null; };
+    const p30 = pv('prog30'), p45 = pv('prog45');
+    const prj = k => { const f = x => x != null ? 1 + x / 100 : null, a = p30 ? [p30.v, p30.reg, p30.de][k] : null, b = p45 ? [p45.v, p45.reg, p45.de][k] : null;
+      const y = [a != null ? [2030, f(a)] : null, b != null ? [2045, f(b)] : null].filter(Boolean); return y.length ? { pj: 2022, y } : null; };
+    const cB = sb ? tsChart('Bevölkerung · Entwicklung und Prognose', 'Index (erstes Jahr = 100) · ' + sb.lvl + ', Region, Deutschland · INKAR; Prognose BBSR 2022–2045 (Kreis)', sb.loc, rs('bev'), sb.de, { idx: true, d: 0, locN, proj: [prj(0), prj(1), prj(2)] }) : '';
+    const cS = ss ? tsChart('Beschäftigte am Arbeitsort', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte · INKAR', ss.loc, rs('sva'), ss.de, { idx: true, d: 0, locN }) : '';
+    const cK = sk ? tsChart('Kaufkraft', '€ je Einwohner und Jahr · ' + sk.lvl + ', Region, Deutschland · INKAR', sk.loc, rs('kauf'), sk.de, { d: 0, locN }) : '';
+    const W = [['akad', 'Akademiker'], ['it', 'IT / Naturwiss.'], ['udl', 'Unternehmensdienste'], ['wissind', 'Wissensint. Industrie']].map(([id, n]) => { const x = pv(id); return x ? { n, v: x.v, reg: x.reg, de: x.de, u: '%' } : null; });
+    const cW = valBars('Wirtschaftsstruktur', 'Anteil an den Beschäftigten am Arbeitsort · INKAR', W);
+    // Kacheln
+    const box = (v, u, l, sub) => `<div class="mbox"><div class="mv">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
+    const ch = (o, y0) => { const q = o && typeof o === 'object' ? Object.keys(o).map(Number).sort((a, b) => a - b) : []; const a = q.find(y => y >= y0), b = q[q.length - 1]; return a != null && b > a && o[a] ? [o[b] / o[a] - 1, a] : null; };
+    const now = new Date().getFullYear(), lb = sb ? last(sb.loc) : null, cb = sb ? ch(sb.loc, now - 13) : null, ls = ss ? last(ss.loc) : null, cs = ss ? ch(ss.loc, now - 13) : null, lk = sk ? last(sk.loc) : null, kd = sk ? last(sk.de) : null, pe = inkRaw('pend');
+    const sg = (x, d = 1) => { const r = Math.round(x * 10 ** d) / 10 ** d || 0; return (r > 0 ? '+' : r < 0 ? '' : '±') + fmtN(r, d, ''); };
+    const tiles = (lb ? box(fmtN(lb[1], 0, ''), 'EW', 'Einwohner ' + lb[0], esc(locN) + (cb ? ' · ' + sg(cb[0] * 100) + ' % seit ' + cb[1] : '')) : '<div class="mbox none"></div>')
+      + (p45 || p30 ? box(sg((p45 || p30).v), '%', 'Prognose bis ' + (p45 ? 2045 : 2030), 'Kreis · Region ' + ((p45 || p30).reg != null ? sg((p45 || p30).reg) + ' %' : '–') + ' · DE ' + ((p45 || p30).de != null ? sg((p45 || p30).de) + ' %' : '–')) : '<div class="mbox none"></div>')
+      + (lk ? box(fmtN(lk[1], 0, ''), '€/EW', 'Kaufkraft ' + lk[0], kd && kd[1] ? 'Index Deutschland = 100: ' + fmtN(lk[1] / kd[1] * 100, 0, '') : '') : '<div class="mbox none"></div>')
+      + (ls ? box(fmtN(ls[1], 0, ''), '', 'Beschäftigte ' + ls[0], (cs ? sg(cs[0] * 100) + ' % seit ' + cs[1] : '') + (pe ? ' · Pendlersaldo ' + sg(pe.v, 0) : '')) : '<div class="mbox none"></div>');
+    const out = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true }];
+    if (cB || cS) out.push({ h: `<div class="mgrid">${cB}${cS}</div>` });
+    if (cK || cW) out.push({ h: `<div class="mgrid">${cK}${cW}</div><div class="tsrc">Quelle: INKAR (BBSR); Gemeindewerte, wo vorhanden, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR-Raumordnungsprognose 2045 (Kreisebene, auf die Standortlinie übertragen)</div>` });
+    return out;
   }
   // komplette Markt-Seite (Wohnen)
   function marketBlocks() {
     const Z = P.kz, RS = Z && Z.res; if (!RS) return [];
     const RG = regionOf(), RZ = RG && RG.z, DZ = ZC.de || {}, out = [];
-    const rc = rentChart2();
+    const rc = rentChart2(), bc0 = baulChart();
     const pW = RS.wr ? donut('Wohnungen nach Zahl der Räume', ['1–2 Räume', '3 Räume', '4 Räume', '5 Räume', '6 und mehr'].map((n, k) => ({ n, v: RS.wr[k] })), DZ.w, { cmp: RZ && RZ.wr, sub: 'Anteil im Radius · Räume inkl. Küche · Zensus 2022', mid: RS.f ? [fmtN(RS.f / 10, 0, 'm²'), 'Ø WOHNUNG'] : null }) : '';
     const hgv = RS.n > 0 && RS.p > 0 ? RS.p / RS.n : null;
     const pH = RS.hg ? donut('Haushalte nach Größe', ['1 Person', '2 Personen', '3 Personen', '4 Personen', '5 und mehr'].map((n, k) => ({ n, v: RS.hg[k] })), DZ.g, { cmp: RZ && RZ.hg, sub: 'Anteil im Radius nach Personen · Zensus 2022', mid: hgv ? [fmtN(hgv, 2, ''), 'PERS. JE HH'] : null }) : '';
@@ -5564,11 +5638,10 @@ return maplibregl$1;
     const aG = RS.ag ? ageChart2(RS.ag, RZ && RZ.ag, DZ.y) : '';
     const pE = RS.he ? donut('Heizenergie der Wohngebäude', ['Gas', 'Heizöl', 'Fernwärme', 'Wärmepumpe', 'Holz', 'Strom', 'Kohle/keine'].map((n, k) => ({ n, v: RS.he[k] })), DZ.k, { cmp: RZ && RZ.he, h: 200, R: 48, sub: 'Wohngebäude im Radius nach Energieträger · Zensus 2022' }) : '';
     const rgT = RG ? 'Region ' + RG.name : 'Region (Zuordnung fehlt)';
-    out.push({ h: secH('', 'Markt', 'Radius · ' + rgT + ' · Deutschland') + mLegend(RG ? 'Region ' + RG.name : 'Region') + (rc || '<p class="dnote ng">Mietdaten fehlen noch – Kennzahlen neu berechnen.</p>') });
+    out.push({ h: secH('', 'Markt', 'Radius · ' + rgT + ' · Deutschland') + mLegend(RG ? 'Region ' + RG.name : 'Region') + (bc0 || '') + (rc || '<p class="dnote ng">Mietdaten fehlen noch – Kennzahlen neu berechnen.</p>') });
     if (pW || pH) out.push({ h: `<div class="mgrid">${pW}${pH}</div>` });
     if (gT || gB) out.push({ h: `<div class="mgrid">${gT}${gB}</div>` });
     if (aG || pE) out.push({ h: `<div class="mgrid">${aG}${pE}</div><div class="tsrc">Region = Raumordnungsregion des BBSR (Angebotsmiete als einwohnergewichtetes Mittel der Kreise) · Zensus 2022 im 100-m-Raster, geheimgehaltene Zellen nicht enthalten</div>` });
-    const bc = baulChart(); if (bc) out.push({ h: bc });
     return out;
   }
   // Altersverteilung als Glockenkurve: Anteile je 10er-Altersgruppe, Radius als Fläche, Deutschland gestrichelt
@@ -5762,7 +5835,9 @@ return maplibregl$1;
         { n: '2022–2030 Kreis', v: Math.abs(p.v), t: fmtN(p.v, 1, '%', true), col: p.v >= 0 ? DC.loc : DC.hi }, { n: '2022–2030 ' + LN, v: p.land != null ? Math.abs(p.land) : null, t: fmtN(p.land, 1, '%', true), col: DC.land },
         p2 ? { n: '2022–2045 Kreis', v: Math.abs(p2.v), t: fmtN(p2.v, 1, '%', true), col: p2.v >= 0 ? DC.loc : DC.hi } : null, p2 ? { n: '2022–2045 ' + LN, v: p2.land != null ? Math.abs(p2.land) : null, t: fmtN(p2.land, 1, '%', true), col: DC.land } : null].filter(Boolean)); })()
     ].filter(Boolean);
-    if (mk.length) {
+    const MKB = makroBlocks();
+    if (MKB.length) SEC.mak.push(...MKB);
+    else if (mk.length) {
       SEC.mak.push({ h: secH('02', 'Makrolage', 'Entwicklung seit 2013 · Index, ' + (sb ? sb.lvl : 'Gemeinde') + ' im Vergleich mit ' + LNL + ' (' + LN + ') und Deutschland (DE)') + `<div class="dgrid">${mk.slice(0, 2).join('')}</div>`, brk: true });
       if (mk.length > 2) SEC.mak.push({ h: `<div class="dgrid">${mk.slice(2).join('')}</div><div class="tsrc">Quelle: INKAR (BBSR); Gemeindewerte, wo vorhanden, sonst Kreis</div>` });
     }
@@ -5829,7 +5904,7 @@ return maplibregl$1;
     for (const blocks of [SEC.mkt.concat(SEC.prod), SEC.pr, SEC.mik, SEC.mak, SEC.fz]) {
       if (!blocks.length) continue; no++;
       if (!/class="dsec"/.test(blocks[0].h)) blocks[0].h = secH('', blocks === SEC.prod ? 'Markt' : 'Markt', 'Produkt und Nachfrage') + blocks[0].h;
-      blocks.forEach((b, i) => { b.brk = first && i === 0; b.h = b.h.replace(/<div class="dsec"><span>\d*<\/span>/, '<div class="dsec"><span>' + String(no).padStart(2, '0') + '</span>'); out.push(b); });
+      blocks.forEach((b, i) => { b.brk = (first || !!b.brk) && i === 0; b.h = b.h.replace(/<div class="dsec"><span>\d*<\/span>/, '<div class="dsec"><span>' + String(no).padStart(2, '0') + '</span>'); out.push(b); });
       first = false;
     }
     return out;
