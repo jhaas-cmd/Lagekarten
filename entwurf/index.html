@@ -4574,6 +4574,16 @@ return maplibregl$1;
       msg.className = 'ok'; msg.innerHTML = L.map(esc).join('<br>');
       PR_REPORT += '\n== München · Flächennutzungsplan suchen\n' + L.join('\n') + '\n';
     }
+    // Geodatenkatalog GDI-DE: Plandienste am Projektpunkt (ohne Zwischenspeicher)
+    if (P.lon != null) {
+      const r = document.createElement('div'); r.className = 'srow'; r.style.gridTemplateColumns = '1fr';
+      r.innerHTML = '<div><b>Geodatenkatalog GDI-DE · Bauleitpläne am Punkt</b><small class="wait">wird gesucht …</small></div>'; box.appendChild(r);
+      const msg = r.querySelector('small'), L = [];
+      try { await DBC.set('cat:' + P.lon.toFixed(4) + ',' + P.lat.toFixed(4), { t: 0, v: [] }); await catQuery(P.lon, P.lat, x => { L.push(x); msg.innerHTML = L.map(esc).join('<br>'); }); msg.className = 'ok'; }
+      catch (e) { L.push('Fehler: ' + (e.message === 'Failed to fetch' ? 'Katalog nicht erreichbar oder im Browser gesperrt' : e.message)); msg.className = 'no'; }
+      msg.innerHTML = L.map(esc).join('<br>');
+      PR_REPORT += '\n== Geodatenkatalog GDI-DE (' + CSW + ')\n' + L.join('\n') + '\n';
+    }
     $('prTestGo').disabled = false; $('prTestCopy').hidden = false;
   };
   // Diagnose Mikrolage: dieselbe Abfrage wie die Kennzahlen, ohne Zwischenspeicher, je Server einzeln; Bericht in die Zwischenablage
@@ -5808,35 +5818,112 @@ return maplibregl$1;
     denkmal: { wms: 'https://geoservices.bayern.de/od/wms/gdi/v1/denkmal', fmt: 'text/plain', src: 'Bayerische Denkmalliste (BLfD)' },
     muc: { wms: 'https://geoportal.muenchen.de/geoserver/plan/wms', fmt: 'application/json', src: 'Geoportal München' }
   };
-  const prStale = () => { const A = P.prAuto; return P.lon != null && (!A || A.lon !== P.lon || A.lat !== P.lat || A.v !== 4); };
+  const prStale = () => { const A = P.prAuto; return P.lon != null && (!A || A.lon !== P.lon || A.lat !== P.lat || A.v !== 5); };   // v 5: Geodatenkatalog GDI-DE
   async function gfi(S0, layer, lon, lat) {
     const R = 6378137, X = lon * Math.PI / 180 * R, Y = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R, h = 15;
     const q = `SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=${layer}&QUERY_LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX=${[X - h, Y - h, X + h, Y + h].join(',')}&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=${encodeURIComponent(S0.fmt)}&FEATURE_COUNT=5`;
-    const r = await fetchT(S0.wms + '?' + q, 15000); if (!r.ok) throw new Error(S0.src + ' ' + r.status);
+    const r = await fetchT(S0.wms + (S0.wms.includes('?') ? '&' : '?') + q, 15000); if (!r.ok) throw new Error(S0.src + ' ' + r.status);
     const txt = await r.text();
     if (/json/.test(S0.fmt)) { const j = JSON.parse(txt); return (j.features || []).map(f => f.properties || {}); }
+    if (/xml|gml/.test(S0.fmt) || /^\s*</.test(txt) && !/html/.test(S0.fmt)) {     // GML/XML: je Objekt die einfachen Unterelemente
+      const x = new DOMParser().parseFromString(txt, 'text/xml'), feats = [...x.getElementsByTagName('*')].filter(e => /featureMember|member$/i.test(e.localName)).map(e => e.firstElementChild).filter(Boolean);
+      return feats.map(f => { const o = { _typ: f.localName }; f.querySelectorAll('*').forEach(c => { if (!c.children.length && c.textContent.trim() && !/pos|coordinates|posList/i.test(c.localName)) o[c.localName] = c.textContent.trim(); }); return o; });
+    }
+    if (/html/.test(S0.fmt)) {                 // HTML-Tabelle: Kopfzeile + Werte, sonst Zeilen „Schlüssel | Wert“
+      const d = new DOMParser().parseFromString(txt, 'text/html'), out = [];
+      d.querySelectorAll('table').forEach(t => { const rows = [...t.rows].map(r => [...r.cells].map(c => c.textContent.trim()));
+        if (rows.length > 1 && rows[0].length > 2) rows.slice(1).forEach(r => { const o = {}; rows[0].forEach((h, i) => { if (r[i]) o[h] = r[i]; }); out.push(o); });
+        else { const o = {}; rows.forEach(r => { if (r.length >= 2 && r[1]) o[r[0]] = r[1]; }); if (Object.keys(o).length) out.push(o); } });
+      return out;
+    }
     // Textausgabe des Bayern-Dienstes: „Feature 123: schluessel = 'wert' …“
     return txt.split(/Feature \d+:/).slice(1).map(b => { const o = {}; b.replace(/(\w+) = '([^']*)'/g, (m, k, v) => { o[k] = v; return m; }); return o; });
   }
   // kurze Beschreibung aus unbekannten Attributen: bevorzugt Name/Nummer/Bezeichnung/Datum
-  const prTxt = p => { const ks = Object.keys(p).filter(k => p[k] != null && p[k] !== '' && typeof p[k] !== 'object' && !/^(objectid|fid|id|gid|shape|geom|the_geom|url|link|info)/i.test(k));
+  const prTxt = p => { const ks = Object.keys(p).filter(k => p[k] != null && p[k] !== '' && typeof p[k] !== 'object' && !/^(objectid|fid|id|gid|shape|geom|the_geom|url|link|info|_)/i.test(k));
     const pri = ks.filter(k => /nr|nummer|name|bez|titel|plan|gebiet|satzung|datum|kraft|stand/i.test(k)); return [...new Set(pri.concat(ks))].slice(0, 3).map(k => String(p[k]).replace(/<[^>]+>/g, '').slice(0, 80)).join(' · '); };
   // abfragbare Ebenen eines WMS nach Name/Titel suchen (Ebenenverzeichnis 30 Tage gemerkt) – so finden wir z. B. den Flächennutzungsplan, ohne den Ebenennamen zu kennen
   async function prLayers(wms, re, not) {
     const key = 'wmscap:' + wms; let L = (await DBC.get(key)) || null;
-    if (!L || Date.now() - L.t > 30 * 864e5) { const r = await fetchT(wms + '?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0', 30000); if (!r.ok) throw new Error('Ebenenverzeichnis ' + r.status);
+    if (!L || Date.now() - L.t > 30 * 864e5) { const r = await fetchT(wms + (wms.includes('?') ? '&' : '?') + 'SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0', 30000); if (!r.ok) throw new Error('Ebenenverzeichnis ' + r.status);
       const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
       const v = [...x.getElementsByTagName('Layer')].filter(l => l.getAttribute('queryable') === '1').map(l => { const kid = n => [...l.children].find(c => c.localName === n); return { n: kid('Name') ? kid('Name').textContent.trim() : '', t: kid('Title') ? kid('Title').textContent.trim() : '' }; }).filter(l => l.n);
       L = { t: Date.now(), v }; DBC.set(key, L); }
     return L.v.filter(l => re.test(l.n + ' ' + l.t) && !(not && not.test(l.n + ' ' + l.t)));
   }
+  // ===================== Geodatenkatalog GDI-DE: Bauleitplan-Dienste am Projektpunkt finden =====================
+  // Katalog (CSW) nach Diensten durchsuchen, deren Ausdehnung den Punkt trifft (Bebauungs-/Flächennutzungspläne, XPlanung/INSPIRE),
+  // dann je Dienst die Ebenen lesen und am Punkt abfragen. Ergebnisse 30 Tage gemerkt.
+  const CSW = 'https://gdk.gdi-de.org/gdi-de/srv/ger/csw';
+  const CAT_KW = ['%Bebauungsplan%', '%Bebauungspläne%', '%Bauleitpl%', '%Flächennutzungsplan%', '%BPL %'];
+  const cswBody = (lon, lat, d = 0.0004) => {
+    const like = CAT_KW.map(k => `<ogc:PropertyIsLike wildCard="%" singleChar="_" escapeChar="\\"><ogc:PropertyName>AnyText</ogc:PropertyName><ogc:Literal>${k}</ogc:Literal></ogc:PropertyIsLike>`).join('');
+    const box = (a, b) => `<ogc:BBOX><ogc:PropertyName>ows:BoundingBox</ogc:PropertyName><gml:Envelope><gml:lowerCorner>${a - d} ${b - d}</gml:lowerCorner><gml:upperCorner>${a + d} ${b + d}</gml:upperCorner></gml:Envelope></ogc:BBOX>`;
+    return `<?xml version="1.0" encoding="UTF-8"?><csw:GetRecords xmlns:csw="http://www.opengis.net/cat/csw/2.0.2" xmlns:ogc="http://www.opengis.net/ogc" xmlns:gml="http://www.opengis.net/gml" xmlns:ows="http://www.opengis.net/ows" xmlns:gmd="http://www.isotc211.org/2005/gmd" service="CSW" version="2.0.2" resultType="results" startPosition="1" maxRecords="60" outputSchema="http://www.isotc211.org/2005/gmd">`
+      + `<csw:Query typeNames="gmd:MD_Metadata"><csw:ElementSetName>full</csw:ElementSetName><csw:Constraint version="1.1.0"><ogc:Filter><ogc:And><ogc:Or>${like}</ogc:Or>`
+      + `<ogc:PropertyIsEqualTo><ogc:PropertyName>Type</ogc:PropertyName><ogc:Literal>service</ogc:Literal></ogc:PropertyIsEqualTo><ogc:Or>${box(lon, lat)}${box(lat, lon)}</ogc:Or></ogc:And></ogc:Filter></csw:Constraint></csw:Query></csw:GetRecords>`;
+  };
+  // Dienstadresse säubern: Standardparameter entfernen, eigene (z. B. map=…) behalten
+  const cleanWms = u => { try { const U = new URL(u.trim()); [...U.searchParams.keys()].forEach(k => { if (/^(service|request|version|layers?|format|srs|crs|bbox|width|height|styles|language)$/i.test(k)) U.searchParams.delete(k); }); return U.toString().replace(/\?$/, ''); } catch (e) { return null; } };
+  function cswParse(txt) {
+    const x = new DOMParser().parseFromString(txt, 'text/xml'), err = x.getElementsByTagNameNS('*', 'ExceptionText')[0]; if (err) throw new Error('Katalog: ' + err.textContent.slice(0, 160));
+    const out = [], seen = new Set();
+    for (const m of x.getElementsByTagNameNS('*', 'MD_Metadata')) {
+      const t = (m.getElementsByTagNameNS('*', 'title')[0] || {}).textContent || '', ty = [...m.getElementsByTagNameNS('*', 'serviceType')].map(e => e.textContent).join(' ');
+      const urls = [...m.getElementsByTagNameNS('*', 'URL')].map(e => e.textContent.trim()).filter(u => /^https?:/.test(u));
+      const isWfs = /wfs/i.test(ty + ' ' + t) && !/wms|view/i.test(ty);
+      for (const u of urls) { if (!/wms/i.test(u) && !(/view/i.test(ty) && /getcapabilities/i.test(u))) continue; if (/wfs|wcs|wmts/i.test(u.replace(/wms/ig, ''))) continue;
+        const w = cleanWms(u); if (!w || seen.has(w) || isWfs) continue; seen.add(w); out.push({ t: t.trim().replace(/\s+/g, ' ').replace(/^(WMS|Darstellungsdienst)[\s:-]+(INSPIRE[\s-]+)?(BPL[\s-]+)?/i, '').slice(0, 140), wms: w, fnp: /fl[äa]chennutzung/i.test(t) }); }
+    }
+    return out;
+  }
+  async function catFind(lon, lat) {
+    const key = 'cat:' + lon.toFixed(4) + ',' + lat.toFixed(4), c = await DBC.get(key); if (c && Date.now() - c.t < 30 * 864e5) return c.v;
+    const r = await fetchT(CSW, 30000, { method: 'POST', body: cswBody(lon, lat), headers: { 'Content-Type': 'application/xml' } });
+    if (!r.ok) throw new Error('Katalog antwortet mit ' + r.status);
+    const v = cswParse(await r.text()); DBC.set(key, { t: Date.now(), v }); return v;
+  }
+  // Ebenen eines gefundenen Dienstes (abfragbar) + bevorzugtes Antwortformat, 30 Tage gemerkt
+  async function catCaps(wms) {
+    const key = 'wmscap2:' + wms, c = await DBC.get(key); if (c && Date.now() - c.t < 30 * 864e5) return c.v;
+    const r = await fetchT(wms + (wms.includes('?') ? '&' : '?') + 'SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0', 20000); if (!r.ok) throw new Error('Dienst ' + r.status);
+    const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    const layers = [...x.getElementsByTagName('Layer')].filter(l => l.getAttribute('queryable') === '1').map(l => { const kid = n => [...l.children].find(c => c.localName === n); return { n: kid('Name') ? kid('Name').textContent.trim() : '', t: kid('Title') ? kid('Title').textContent.trim() : '' }; }).filter(l => l.n);
+    const fmts = [...x.getElementsByTagName('GetFeatureInfo')].flatMap(g => [...g.getElementsByTagName('Format')].map(f => f.textContent.trim()));
+    const fmt = ['application/json', 'application/geo+json', 'application/vnd.ogc.gml', 'application/vnd.ogc.gml/3.1.1', 'text/xml', 'text/html', 'text/plain'].find(f => fmts.includes(f)) || fmts[0] || 'text/xml';
+    const v = { layers, fmt }; DBC.set(key, { t: Date.now(), v }); return v;
+  }
+  // Ebenen nach Aussagekraft ordnen: Baugebiet/Nutzung/Zoning zuerst, Planumring/SpatialPlan danach
+  const catRank = l => { const s = l.n + ' ' + l.t; return /baugebiet|nutzung|zoning|fl[äa]che|BP_Bau|FP_Bau|art der baul/i.test(s) ? 0 : /spatialplan|plan$|geltungsbereich|umring|BP_Plan|FP_Plan|bereich/i.test(s) ? 1 : 2; };
+  async function catQuery(lon, lat, log) {
+    const svc = await catFind(lon, lat); if (log) log('Katalog: ' + svc.length + ' Dienste im Umfeld' + (svc.length ? ' – ' + svc.slice(0, 12).map(s => s.t).join(' | ') : ''));
+    const res = [];
+    for (const s of svc.slice(0, 10)) {
+      try {
+        const C = await catCaps(s.wms), L = C.layers.slice().sort((a, b) => catRank(a) - catRank(b)).slice(0, 4), hits = [];
+        for (const l of L) { const f = await gfi({ wms: s.wms, fmt: C.fmt, src: s.t }, encodeURIComponent(l.n), lon, lat).catch(e => { if (log) log('  ' + l.n + ': ' + e.message); return null; }); if (f && f.length) hits.push(...f.map(prTxt).filter(Boolean)); }
+        if (log) log('- ' + s.t + ' · ' + s.wms + ' · ' + C.layers.length + ' abfragbare Ebenen, Format ' + C.fmt + ' · Treffer: ' + (hits.length ? [...new Set(hits)].slice(0, 3).join(' | ') : 'keine'));
+        res.push({ s, hits: [...new Set(hits)], ok: true });
+      } catch (e) { if (log) log('- ' + s.t + ' · ' + s.wms + ' · Fehler: ' + e.message); res.push({ s, hits: [], ok: false }); }
+    }
+    return { svc, res };
+  }
   async function loadPR() {
     const lon = P.lon, lat = P.lat, ags = P.kz && P.kz.ink && P.kz.ink.ags || '', gem = P.kz && P.kz.ink && P.kz.ink.gem || '';
     const BY = ags.startsWith('09') || P.region === 'BY', MUC = ags === '09162' || gem === '09162000';
-    if (!BY) { P.prAuto = { v: 4, lon, lat, at: Date.now(), items: {}, none: true }; return; }
     const d = new Date().toLocaleDateString('de-DE'), it = {}, job = [];
+    // Bauleitpläne über den Geodatenkatalog GDI-DE (überall außer München, dort Geoportal der Stadt)
+    if (!MUC) job.push((async () => {
+      let Q; try { Q = await catQuery(lon, lat); } catch (e) { it.bplan = { t: 'Geodatenkatalog gerade nicht erreichbar (' + e.message + ')', src: 'Geodatenkatalog GDI-DE', d, hit: false }; return; }
+      const src = 'Geodatenkatalog GDI-DE · ', B = Q.res.filter(r => !r.s.fnp && r.hits.length), F = Q.res.filter(r => r.s.fnp && r.hits.length);
+      if (B.length) it.bplan = { t: 'Bebauungsplan: ' + B.map(r => r.s.t + (r.hits[0] ? ' (' + r.hits[0] + ')' : '')).slice(0, 2).join('; '), src: src + 'Dienst der Gemeinde', d, hit: true, url: B[0].s.wms };
+      else if (Q.svc.length) { const any = Q.res.some(r => r.ok);
+        it.bplan = { t: any ? 'am Projektpunkt kein Bebauungsplan in den ' + Q.res.filter(r => r.ok).length + ' gefundenen Plandiensten – ggf. § 34 BauGB, bei der Gemeinde prüfen'
+          : 'Pläne im Umfeld (Ausdehnung trifft den Punkt): ' + Q.svc.filter(s => !s.fnp).slice(0, 3).map(s => s.t).join('; '), src: src + (any ? 'abgefragt' : 'nicht abfragbar, nur Katalog'), d, hit: false }; }
+      if (F.length) it.fnp = { t: 'Flächennutzungsplan: ' + F[0].hits.slice(0, 2).join('; '), src: src + F[0].s.t, d, hit: true };
+    })());
     // Denkmäler (ganz Bayern)
-    job.push((async () => {
+    if (BY) job.push((async () => {
       const S0 = PR_SRC.denkmal, [ed, en, bd] = await Promise.all(['einzeldenkmalO', 'bauensembleO', 'bodendenkmalO'].map(l => gfi(S0, l, lon, lat).catch(() => null)));
       if (!ed && !en && !bd) return;
       const t = [];
@@ -5870,7 +5957,7 @@ return maplibregl$1;
     })());
     await Promise.all(job);
     if (P.lon !== lon || P.lat !== lat) return;
-    P.prAuto = { v: 4, lon, lat, at: Date.now(), items: it, muc: MUC };
+    P.prAuto = { v: 5, lon, lat, at: Date.now(), items: it, muc: MUC, none: !Object.keys(it).length };
     renderKz(); snap(); renderCalc();
   }
   loadPR = track('Planungsrecht', loadPR);
