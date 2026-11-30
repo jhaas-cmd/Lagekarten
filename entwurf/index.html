@@ -6151,6 +6151,9 @@ return maplibregl$1;
   }
   const busyOn = l => (BUSY.get(l) || {}).n > 0;
   function renderKz() {
+    // INKAR-Daten (Kreise, Gemeinden) nach dem Neuladen der Seite nachholen – sonst fehlen Makrolage-Kacheln und -Diagramme
+    if (P.kz && P.kz.ink && P.kz.ink.ags && !renderKz.inkP && (!INK || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))))
+      renderKz.inkP = inkData().then(d => d.missing ? null : P.kz.ink.gem ? inkGem(P.kz.ink.gem.slice(0, 2)) : null).then(() => { renderKz.inkP = null; renderKz(); }).catch(() => { renderKz.inkP = null; });
     if (!ZC.reg && !ZC.regP && P.kz) ZC.regP = zjson('regionen.json').then(x => { ZC.reg = x; renderKz(); }).catch(() => {});   // Regionswerte (Raumordnungsregion) nachladen
     const box = $('kzRep'); if (!box) return;
     const Z = P.kz, K = kzSet();
