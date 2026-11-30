@@ -5416,8 +5416,10 @@ return maplibregl$1;
       let lastY = 36;
       ls.forEach(l => { l.y = Math.max(cy + Math.sin(l.m) * (R + 20), lastY + 25); lastY = l.y; });
       const over = lastY - (H - 6); if (over > 0) ls.forEach(l => l.y -= over);
-      ls.forEach(l => { const ex = cx + Math.cos(l.m) * (R + 10), ey = cy + Math.sin(l.m) * (R + 10), kx = cx + side * (R + 26), tx = cx + side * (R + 34);
-        s += `<polyline points="${ex.toFixed(1)},${ey.toFixed(1)} ${kx},${(l.y - 4).toFixed(1)} ${tx - side * 2},${(l.y - 4).toFixed(1)}" fill="none" stroke="#8A97AB" stroke-width=".8"/>`
+      ls.forEach(l => { // Linie: vom Text waagerecht bis zum Knick, dann schräg in die Mitte des Ringsegments (mittlerer Radius), Endpunkt als Punkt
+        const rm = (R + r) / 2, ex = cx + Math.cos(l.m) * rm, ey = cy + Math.sin(l.m) * rm, kx = cx + side * (R + 18), tx = cx + side * (R + 34);
+        s += `<polyline points="${(tx - side * 2).toFixed(1)},${(l.y - 4).toFixed(1)} ${kx.toFixed(1)},${(l.y - 4).toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="#5A6B85" stroke-width=".8" stroke-linejoin="round"/>`
+          + `<circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="1.9" fill="#fff" stroke="#5A6B85" stroke-width=".8"/>`
           + svgB(tx, l.y, fmtN(l.f * 100, 0, '%'), { s: 13, c: BLIGHT.includes(l.col) ? '#1888BF' : l.col, w: 800, a: side > 0 ? 'start' : 'end' })
           + svgB(tx, l.y + 10, l.n + (ct ? ' · ' + cN + ' ' + fmtN((cmp[l.k] || 0) / ct * 100, 0, '%') : ''), { s: 7.8, a: side > 0 ? 'start' : 'end' }); });
     }
