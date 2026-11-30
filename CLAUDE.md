@@ -351,3 +351,9 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Vorlagen `FAM_VER = 17`: Julius' Beta-Presets (`daten/vorlagen/beta/*.json`) als vollständige `tuned` – Abstrakt (Landkarte, Makro, Mikro), Diagrammatisch (Landkarte, Makro, Mikro), Kartografisch (Landkarte, Makro; Mikro bleibt). Maßstäbe der Exporte (Landkarte 1:2 Mio., Makro 1:50.000, Mikro 1:15.000) nicht übernommen – Maßstab weiter nach Lage (`autoScale`).
 - Makrolage-Seite: Verkehrsanbindung noch kompakter (8,5 px, ohne Zeilenabstand).
 - Beta mit eigenem, leerem Speicherbereich: Präfix `LSP` ('gieag-lk-' in Live/Entwurf, 'atlas-beta-' in der Beta) – keine Projekte, Vorlagen-Anpassungen oder Einstellungen aus Live/Entwurf. Beta bauen: `python3 tools/beta_bauen.py [Kopie.html]` (Kennung + Präfix). Beispielprojekt ohne Namen (`sample.name = ''`) → beim ersten Laden startet der Projekteinstieg.
+## Feinschliff Beta (1.12.2026, nachts)
+- Dossier-Karten ohne Fahrzeit-/Routingflächen: `renderDos` leert auch die Quelle `zones`.
+- Kernwerte Seite 1 bei Wohnen fest (`KZKEY.wohnen` = `__amiete`, `__baul`, `__dichte`, `__entw`, Bausteine `KSP` in renderKz): Angebotsmiete laufendes Jahr (fortgeschrieben wie Markt-Seite, Vergleich Region), Baulandpreise letztes Jahr (Vergleich Region), Einwohnerdichte im Radius, Bevölkerung Radius 2011–22 (Vergleich Stadt); keine Ersatzwerte (`KEYFILL`) bei Wohnen.
+- Dossier-Makrolage: Siedlungsfläche eine Graustufe heller (`DST_MAKRO.settle.color = '#7E8388'`).
+- Starteinstellung (`STD_COMBO`, `useCombo`, `freshS`): Landkarte und Makrolage diagrammatisch, Mikrolage kartografisch – beim ersten Start und im Assistenten (Option „Standard“, `START_DEF.fam` = 'std' für alle Nutzungen). Mapping zum Start aus (`S.mapIn` Standard false, Assistent setzt aus).
+- Kartografisch: Siedlungsflächen eine Braunstufe dunkler (Landkarte #A8865E, Makro #D4B994, Mikro #F4EAD9), `FAM_VER = 18`.
