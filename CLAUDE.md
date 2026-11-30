@@ -319,3 +319,6 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Stil: `daten/vorlagen/dossier_makrolage_2026-11-30.json` („2 · Diagrammatisch · Makrolage (eigene)“, Maßstab 1:75.000, Raster 1 km, Schummerung 80 %, Siedlung dunkelgrau, keine Gebäude).
 - Zusätzlich gewünscht: Städte- und Stadtteilnamen sichtbar (im Export steht die Auswahl `cities.on: false` – deshalb fehlen sie; beim Einbau `cities.on: true`, Stadtteile `dist.on`), Radien 1 km und 3 km um den Projektpunkt, grau gestrichelt (Julius korrigiert: 3 km statt 5 km).
 - Offen dazu: Kartenbilder im Dossier in Endgröße rendern (Übersicht 182 × 74 mm, Mikrolage 182 × 84 mm; bisher 170 × 84 gestreckt → Maßstab ~7 % ungenau).
+- Mikrolage-Karte im Dossier: Stil `daten/vorlagen/dossier_mikrolage_2026-11-30.json` („2 · Diagrammatisch · Mikrolage (eigene)“, Wunschmaßstab 1:15.000, Gebäude dunkelgrau mit Schatten, Straßen „beides“ weiß mit grauer Kontur, Straßennamen, Wald als Punkte, Grün aus Luftbild als Halbton, kein Raster).
+- ATLAS gesamt: Färbungen von Gebieten (Häufungsflächen in der Erreichbarkeitskarte, sinngemäß auch andere eingefärbte Flächen) dürfen Straßen überdecken, aber die Straßenkontur (Outline) soll darüber liegen.
+- Alles Vorgemerkte erst auf Julius' gemeinsamen Befehl umsetzen.
