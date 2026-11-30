@@ -1035,11 +1035,13 @@ return maplibregl$1;
     };
   }
   // ---------- Zustand ----------
+  // Speicherplatz im Browser: Live/Entwurf teilen sich „gieag-lk-“; die Beta hat einen eigenen, leeren Bereich (beim Bau ersetzt)
+  const LSP = 'gieag-lk-';
   const store = {
-    get(k, d) { try { const v = localStorage.getItem('gieag-lk-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem('gieag-lk-' + k, JSON.stringify(v)); } catch (e) {} }
+    get(k, d) { try { const v = localStorage.getItem(LSP + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(LSP + k, JSON.stringify(v)); } catch (e) {} }
   };
-  const sample = { id: 'beispiel', name: 'Untere Planie', lon: 9.0034, lat: 48.7137, site: [], bld: [], ov: { center: [10.4, 48.85], zE: 7.3 }, miCenter: [9.0034, 48.7137], mkCenter: [9.0034, 48.7137] };
+  const sample = { id: 'beispiel', name: '', lon: 9.0034, lat: 48.7137, site: [], bld: [], ov: { center: [10.4, 48.85], zE: 7.3 }, miCenter: [9.0034, 48.7137], mkCenter: [9.0034, 48.7137] };
   let projects = store.get('projects', [sample]);
   if (!projects.length) projects = [sample];
   let P = JSON.parse(JSON.stringify(projects.find(p => p.id === store.get('current', 'beispiel')) || projects[0]));
