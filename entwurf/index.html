@@ -259,7 +259,7 @@ return maplibregl$1;
   .kzrep .dblk .dmap-mak img, .kzrep .dblk .dmap-mak .ph, .kzrep .dblk .dmap-mik img, .kzrep .dblk .dmap-mik .ph { height: 84mm; border-radius: 10px; } .kzrep .dblk .dmap-mak img, .kzrep .dblk .dmap-mak .ph { height: 72mm; } .kzrep .dblk .mtiles { margin-bottom: 3mm; }
   .kzrep .dblk .dmap-mak, .kzrep .dblk .dmap-mik { margin: 0 0 4mm; } .kzrep .dblk .dmap .ph { background: #F3F5F9; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--mid); border: 0; }
   .kzrep .dblk .dmap figcaption { font: 500 8px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-top: 4px; }
-  .kzrep .dmak table.dacc td { padding-top: 2px; padding-bottom: 2px; }
+  .kzrep .dmak table.dacc td { padding-top: 1px; padding-bottom: 1px; line-height: 1.25; } .kzrep .dmikt.dmak table.dacc td.nm, .kzrep .dmikt.dmak table.dacc td.v { font-size: 9.5px; } .kzrep .dmak table.dacc th { font-size: 8px; padding-top: 1px; padding-bottom: 2px; } .kzrep .dmak table.dacc .bm { font-size: 9px; } .kzrep .dmak table.dacc .ev { font-size: 8.5px; padding: 0 6px 0 5px; } .kzrep .dmak table.dacc { margin-bottom: 1mm; }
   .kzrep .dfz1 { margin-top: 4mm; } .kzrep .dfz1 .kick small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mid); margin-left: 6px; } .kzrep .dfz1 .dfazit { font-size: 10.5px; line-height: 1.5; padding: 6px 10px; margin-top: 4px; }
   /* Seite Markt: drei gleich hohe Drittel */
   .kzrep .dblk.mp4 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr 1fr; }
@@ -1441,6 +1441,8 @@ return maplibregl$1;
         { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: notTunnel, paint: { 'fill-color': water, 'fill-opacity': op(T.water) } },
         { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway', filter: ['all', notTunnel, ['in', ['get', 'class'], ['literal', ['river', 'canal', 'stream']]]],
           paint: { 'line-color': water, 'line-width': ['match', ['get', 'class'], 'river', mm(0.6), 'canal', mm(0.4), mm(0.18)], 'line-opacity': op(T.water) }, layout: rnd }] : []),
+      // Häufungen und Areale (Mapping) unter den Straßen: Straßen mit Kontur laufen über die getönten Flächen (Julius, 30.11.)
+      ...(mapOn ? [{ id: 'mapgeo-area', type: 'fill', source: 'mapgeo', filter: ['==', ['get', 'k'], 'a'], paint: { 'fill-color': ['get', 't'] } }] : []),
       ...roads,
       ...airportLayers(mm, kind),                 // Flughäfen automatisch, Bahnbreiten maßstäblich
       ...rail(T.rail.w),
@@ -1448,7 +1450,6 @@ return maplibregl$1;
       { id: 'lu-q', type: 'fill', source: 'omt', 'source-layer': 'landuse', paint: { 'fill-opacity': 0 } },
       { id: 'aero-q', type: 'fill', source: 'omt', 'source-layer': 'aeroway', paint: { 'fill-opacity': 0 } },
       ...tname,
-      ...(mapOn ? [{ id: 'mapgeo-area', type: 'fill', source: 'mapgeo', filter: ['==', ['get', 'k'], 'a'], paint: { 'fill-color': ['get', 't'] } }] : []),
       ...shadows,
       ...(bau === 'gebaeude' && T.bldg.on ? [{ id: 'building', type: 'fill', source: 'omt', 'source-layer': 'building', paint: { 'fill-color': T.bldg.color, 'fill-opacity': op(T.bldg) } }] : []),
       ...(bau === 'gebaeude' && T.bldg.on && T.bldg.line ? [{ id: 'building-line', type: 'line', source: 'omt', 'source-layer': 'building', paint: { 'line-color': T.bldg.lineCol || '#9AA0A6', 'line-width': mm(0.08) } }] : []),
@@ -6332,7 +6333,7 @@ return maplibregl$1;
   const DOSM = {
     ov:  { kind: 'mk', st: DST_TITEL, sc: 30000, w: 182, h: 74, rings: [500, 1000], rc: '#14284B', dot: true, cap: 'Projektstandort' },
     mak: { kind: 'mi', st: DST_MAKRO, sc: 75000, w: 182, h: 72, rings: [1000, 3000], rc: '#6E747A', places: true, cap: 'Makrolage · Städte und Stadtteile' },
-    mik: { kind: 'mk', st: DST_MIKRO, sc: 15000, w: 182, h: 84, rings: [250, 500], rc: '#6E747A', bld: true, roads: true, cap: 'Nächste Einrichtungen (Gebäude eingefärbt) · Häufungen schattiert' }
+    mik: { kind: 'mk', st: DST_MIKRO, sc: 15000, w: 182, h: 84, rings: [250, 500], rc: '#6E747A', bld: true, map: true, cap: 'Funktionen im Umfeld · nächstgelegene Einrichtung weiß umrandet' }
   };
   const DOSFIG = { ov: 'kzMap', mak: 'kzMap3', mik: 'kzMap2' };
   // eigene, nicht gespeicherte Vorlage je Dossier-Karte (erscheint in keiner Liste)
@@ -6345,7 +6346,7 @@ return maplibregl$1;
   }
   const SHOT_SC = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000];
   const DSH = { ov: { key: '' }, mak: { key: '' }, mik: { key: '' } }, DBASE = {};
-  const dosBaseKey = id => [P.lon, P.lat, id, DOSM[id].sc, JSON.stringify(DOSM[id].st).length, P.region || ''].join('|');
+  const dosBaseKey = id => [P.lon, P.lat, id, DOSM[id].sc, JSON.stringify(DOSM[id].st).length, P.region || '', 2].concat(id === 'mik' ? [kzSet().asset, (P.kz && P.kz.infra || {}).at || 0, MAPCATS.map(c => S.map[c.id].color).join(), S.cluster.r] : []).join('|');
   const dosKey = id => { const I = P.kz && P.kz.infra; return dosBaseKey(id) + '|' + esc(P.name || '') + (id === 'mik' ? '|' + (I ? I.at : 0) + '|' + kzSet().asset : ''); };
   function dosFigHtml(id) {
     const D = DOSM[id], X = DSH[id], ok = X.key === dosKey(id);
@@ -6379,6 +6380,35 @@ return maplibregl$1;
     return ids.map(id => { let it = I[id];
       if (id === 'opv') { const a = urb ? I.ubahn : null, b = I.bahn; it = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; }
       return it && it.at && it.d != null && it.d <= 2500 ? { id, n: MIK[id].n, at: it.at, d: it.d, col: ACOL[id] } : null; }).filter(Boolean);
+  }
+  // Mapping der Dossier-Mikrolage wie in der Arbeitskarte (Funktionen): Gebäude je Funktion eingefärbt, Häufungen getönt.
+  // Quellen: Einrichtungen aus den Kartenkacheln + die für die Kennzahlen ermittelten Standorte; Farben aus den Mapping-Einstellungen.
+  // ÖPNV nicht als Mapping (sonst alle Bushaltestellen), sondern nur die nächste Haltestelle aus den Kennzahlen (composeShot).
+  const DOS_CATS = { wohnen: ['nahv', 'bild', 'gesund', 'gastro'], buero: ['nahv', 'gastro', 'gesund'], fue: ['nahv', 'gastro', 'bild'] };
+  const INF2CAT = { nahv: 'nahv', kita: 'bild', schule: 'bild', arzt: 'gesund', apo: 'gesund', gastro: 'gastro', uni: 'bild' };
+  function dosMapping(map) {
+    const ids = DOS_CATS[kzSet().asset] || ['nahv', 'gastro'], cats = ids.map(id => MAPCATS.find(c => c.id === id)).filter(Boolean);
+    const col = id => (S.map[id] && S.map[id].color) || MAPCATS.find(c => c.id === id).color;
+    const q = sl => { try { return map.querySourceFeatures('omt', { sourceLayer: sl }); } catch (e) { return []; } };
+    const P0 = {}; ids.forEach(id => P0[id] = []);
+    for (const f of q('poi')) { if (f.geometry.type !== 'Point') continue; const v = [f.properties.class, f.properties.subclass];
+      const c = cats.find(c => v.some(x => VALS[c.id].includes(x))); if (c && !AREAL.includes(f.properties.subclass)) P0[c.id].push(f.geometry.coordinates); }
+    const I = P.kz && P.kz.infra && P.kz.infra.items || {};
+    for (const [iid, cid] of Object.entries(INF2CAT)) if (P0[cid] && I[iid]) for (const p of I[iid].pts || []) P0[cid].push([p[0], p[1]]);
+    const bld = []; for (const f of q('building')) { const g0 = f.geometry; for (const pg of g0.type === 'Polygon' ? [g0.coordinates] : g0.type === 'MultiPolygon' ? g0.coordinates : []) if (pg[0] && pg[0].length > 3) bld.push(pg[0]); }
+    const feats = [], seen = new Set(), NC = {};
+    for (const c of cats) {
+      const pts = [], keys = new Set();
+      for (const p of P0[c.id]) { const kk = ptKey(p); if (keys.has(kk)) continue; keys.add(kk); pts.push(p);
+        let best = null, bh = Infinity;
+        for (const r of bld) { if (Math.abs(r[0][0] - p[0]) > 0.003 || Math.abs(r[0][1] - p[1]) > 0.003) continue; if (inPoly(p, r)) { const ha = polyHa(r); if (ha < bh) { bh = ha; best = r; } } }
+        if (!best) { let bd = 20; for (const r of bld) { if (Math.abs(r[0][0] - p[0]) > 0.002 || Math.abs(r[0][1] - p[1]) > 0.002) continue; for (const q2 of r) { const d0 = crow(p, q2) * 1000; if (d0 < bd) { bd = d0; best = r; } } } }
+        if (best) { const bk = ptKey(best[0]) + best.length; if (!seen.has(bk)) { seen.add(bk); feats.push({ type: 'Feature', properties: { k: 'b', c: col(c.id) }, geometry: { type: 'Polygon', coordinates: [best] } }); } }
+      }
+      if (pts.length >= 3) for (const g of clusterShapes(pts, CLUSTER_R[S.cluster.r] || 80)) feats.push({ type: 'Feature', properties: { k: 'a', t: tintOf(col(c.id)) }, geometry: g });
+      NC[c.id] = pts.length;
+    }
+    return { type: 'FeatureCollection', features: feats, cats: cats.filter(c => NC[c.id]).map(c => [c.name, col(c.id)]) };
   }
   // Orte aus den Kartenkacheln (Makrolage): Städte, Kleinstädte, Dörfer; Einwohner aus der Städteliste, sonst nach Art geschätzt
   function dosPlaces(map) {
@@ -6421,7 +6451,9 @@ return maplibregl$1;
     const D = DOSM[id], kind = D.kind, sid = dosSid(id), k = DPI[kind] / 25.4, w = D.w * k, h = D.h * k, pr = 230 / DPI[kind];
     await loadFonts();
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-20000px;top:0;width:${w}px;height:${h}px;`; document.body.appendChild(div);
-    const st = dosWith(D, sid, () => styleFor(kind, k));
+    const keepMap = S.mapIn[kind]; S.mapIn[kind] = !!D.map;
+    let st; try { st = dosWith(D, sid, () => styleFor(kind, k)); } finally { S.mapIn[kind] = keepMap; }
+    if (st.sources.mapgeo) st.sources.mapgeo = { type: 'geojson', data: { type: 'FeatureCollection', features: [] } };   // nie das Mapping der Arbeitskarte
     const zoom = zoomForScale(kind, D.sc, P.lat);
     const map = new maplibregl.Map({ container: div, style: st, center: [P.lon, P.lat], zoom, pixelRatio: pr, interactive: false, preserveDrawingBuffer: true, attributionControl: false, fadeDuration: 0 });
     hookPatterns(map, k, pr);
@@ -6429,6 +6461,8 @@ return maplibregl$1;
       // fehlen einzelne Kacheln (z. B. Höhendaten), wird nach 30 s gezeichnet, was da ist
       await new Promise((res, rej) => { let ok = false; const t = setTimeout(() => ok || map.isStyleLoaded() ? res() : rej(new Error('Karte lädt nicht')), 30000);
         map.once('load', () => { ok = true; map.once('idle', () => { clearTimeout(t); res(); }); }); });
+      let cats = [];
+      if (D.map) try { const fc = dosMapping(map); cats = fc.cats; map.getSource('mapgeo').setData(fc); await mapIdle(map, 10000); } catch (e) { console.warn('Dossier-Mapping', e.message); }
       const Wd = Math.round(w * pr), Hd = Math.round(h * pr), mk = () => { const c = document.createElement('canvas'); c.width = Wd; c.height = Hd; return c; };
       const c = mk(), g = c.getContext('2d'), Tst = S.presets[sid].st;
       // Grün aus dem Luftbild (nur Bayern) für genau diesen Ausschnitt; sonst ohne
@@ -6455,7 +6489,7 @@ return maplibregl$1;
         for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const lo = Math.min(d[i], d[i + 1], d[i + 2]); d[i + 3] = Math.round(d[i + 3] * Math.max(0, Math.min(1, (248 - lo) / 30))); }
         rg.putImageData(im, 0, 0);
       } catch (e) { roads = null; }
-      return { canvas: c, lbl, roads, w, h, pr, k, zoom, center: [P.lon, P.lat], sc: D.sc, bld };
+      return { canvas: c, lbl, roads, w, h, pr, k, zoom, center: [P.lon, P.lat], sc: D.sc, bld, cats };
     } finally { map.remove(); div.remove(); }
   }
   // Web-Mercator ohne Karte: Länge/Breite → Pixel im Dossierbild
@@ -6469,31 +6503,26 @@ return maplibregl$1;
     const mm = v => v * B.k, NAVY = '#14284B', HI = '#F0642D', F = famOf('inter', 500), FB = famOf('inter', 700);
     const mpp = EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * Math.pow(2, B.zoom)), [px, py] = dosProj(B, P.lon, P.lat);
     const used = [];
-    // Erreichbarkeitskarte: Häufungen schattiert, Straßenkonturen darüber, Gebäude der nächsten Einrichtung je Kategorie eingefärbt
+    // Mikrolage: Mapping ist schon in der Grundkarte (Funktionen, Häufungen unter den Straßen);
+    // hier je Kategorie das Gebäude der nächstgelegenen Einrichtung weiß umrandet, ÖPNV nur die nächste Haltestelle
+    let opv = null;
     if (id === 'mik') {
       const inRing = (pt, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
       const area = r => { let s0 = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s0 += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(s0); };
       const near = (pt, r) => Math.min(...r.map(q => crow(pt, q) * 1000));
-      const I2 = P.kz && P.kz.infra && P.kz.infra.items || {};
-      const sh = document.createElement('canvas'); sh.width = Wd; sh.height = Hd; const sg = sh.getContext('2d'); sg.setTransform(B.pr, 0, 0, B.pr, 0, 0);
+      const MC2 = { nahv: 'nahv', kita: 'bild', schule: 'bild', arzt: 'gesund', apo: 'gesund', gastro: 'gastro', uni: 'bild', forsch: 'bild', hotel: 'gastro', erhol: 'gruen' };
       for (const m of marks) {
-        const src = m.id === 'opv' ? [].concat((I2.ubahn || {}).pts || [], (I2.bahn || {}).pts || []) : ((I2[m.id] || {}).pts || []);
-        const inMap = src.map(q => dosProj(B, q[0], q[1])).filter(([x, y]) => x > -20 && y > -20 && x < B.w + 20 && y < B.h + 20);
-        if (inMap.length < 3) continue;
-        sg.fillStyle = m.col; sg.globalAlpha = 0.16;
-        for (const [x, y] of inMap) { sg.beginPath(); sg.arc(x, y, 90 / mpp, 0, Math.PI * 2); sg.fill(); }
-      }
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${Math.round(mm(2.2) * B.pr)}px)`; g.globalAlpha = 0.85; g.drawImage(sh, 0, 0); g.restore();
-      if (B.roads) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(B.roads, 0, 0); g.restore(); }
-      for (const m of marks) {
+        if (m.id === 'opv') { opv = m; continue; }
         let best = null;
         for (const r of B.bld || []) if (inRing(m.at, r) && (!best || area(r) < area(best))) best = r;
         if (!best) { let bd = 40; for (const r of B.bld || []) { if (Math.abs(r[0][0] - m.at[0]) > 0.002 || Math.abs(r[0][1] - m.at[1]) > 0.002) continue; const d0 = near(m.at, r); if (d0 < bd) { bd = d0; best = r; } } }
-        if (!best) { m.miss = true; continue; }
-        g.fillStyle = m.col; g.strokeStyle = '#fff'; g.lineWidth = mm(0.15); g.beginPath();
-        best.forEach((q, i) => { const [x, y] = dosProj(B, q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill(); g.stroke();
+        if (!best) continue;
+        const cid = MC2[m.id], fc = cid && S.map[cid] ? S.map[cid].color : m.col;
+        g.beginPath(); best.forEach((q, i) => { const [x, y] = dosProj(B, q[0], q[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+        g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = mm(0.9); g.stroke(); g.fillStyle = fc; g.fill();
       }
-      marks.filter(m => !m.miss).forEach(m => { if (!used.some(u => u[0] === m.n)) used.push([m.n, m.col]); });
+      (B.cats || []).forEach(c => used.push(c));
+      if (used.length) used.push(['nächstgelegene: weiß umrandet', null]);
     }
     if (B.lbl) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(B.lbl, 0, 0); g.restore(); }
     // Maßstabskreise: Titel dunkelblau gepunktet, Makro-/Mikrolage grau gestrichelt; Beschriftung oben rechts am Kreis
@@ -6509,6 +6538,13 @@ return maplibregl$1;
       g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(x - tw / 2 - mm(0.9), y - mm(1.6), tw + mm(1.8), mm(3.2));
       g.fillStyle = D.rc; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, x, y); g.textAlign = 'left';
     }
+    if (opv) {
+      const [x, y] = dosProj(B, opv.at[0], opv.at[1]), oc = (S.map.oepnv && S.map.oepnv.color) || '#4BA3D9', a = mm(1.3);
+      g.fillStyle = '#fff'; g.fillRect(x - a - mm(0.4), y - a - mm(0.4), 2 * a + mm(0.8), 2 * a + mm(0.8)); g.fillStyle = oc; g.fillRect(x - a, y - a, 2 * a, 2 * a);
+      const I3 = P.kz && P.kz.infra && P.kz.infra.items || {}, it = [I3.ubahn, I3.bahn].find(t => t && t.at && t.at[0] === opv.at[0]) || {}, nm = String(it.nm || '').replace(/^.*·\s*/, '');
+      if (nm) { g.font = `600 ${mm(2)}px ${F}`; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = mm(0.9); g.strokeText(nm, x + a + mm(1.2), y); g.fillStyle = '#2A3038'; g.fillText(nm, x + a + mm(1.2), y); }
+      used.push(['ÖPNV · nächste Haltestelle', oc, 'sq']);
+    }
     // Projektpunkt in Kontrastfarbe mit Namen
     g.fillStyle = '#fff'; g.beginPath(); g.arc(px, py, mm(2.4), 0, Math.PI * 2); g.fill();
     g.fillStyle = HI; g.beginPath(); g.arc(px, py, mm(1.8), 0, Math.PI * 2); g.fill();
@@ -6520,7 +6556,7 @@ return maplibregl$1;
       g.font = `500 ${mm(2)}px ${F}`; const lw = Math.max(...used.map(u => g.measureText(u[0]).width)) + mm(8), lh = used.length * mm(3.6) + mm(3);
       g.fillStyle = 'rgba(255,255,255,.94)'; g.fillRect(mm(3), B.h - lh - mm(3), lw, lh);
       used.forEach(([lab, col], i) => { const y = B.h - lh - mm(3) + mm(3.3) + i * mm(3.6);
-        g.fillStyle = col; g.fillRect(mm(4.9), y - mm(1), mm(2.2), mm(2));
+        if (col) { g.fillStyle = col; g.fillRect(mm(4.9), y - mm(1), mm(2.2), mm(2)); } else { g.fillStyle = '#5A5F64'; g.fillRect(mm(4.9), y - mm(1), mm(2.2), mm(2)); g.strokeStyle = '#fff'; g.lineWidth = mm(0.5); g.strokeRect(mm(4.9), y - mm(1), mm(2.2), mm(2)); }
         g.fillStyle = '#2A3038'; g.fillText(lab, mm(8.5), y); });
     }
     // Maßstabsleiste und Nordpfeil unten rechts
