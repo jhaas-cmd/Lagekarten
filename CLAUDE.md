@@ -323,3 +323,5 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - ATLAS gesamt: Färbungen von Gebieten (Häufungsflächen in der Erreichbarkeitskarte, sinngemäß auch andere eingefärbte Flächen) dürfen Straßen überdecken, aber die Straßenkontur (Outline) soll darüber liegen.
 - Alles Vorgemerkte erst auf Julius' gemeinsamen Befehl umsetzen.
 - Maßstabskreise 250 m und 500 m um den Projektpunkt (Julius schrieb „Makrolage“ – vermutlich Mikrolage gemeint, da die Makrolage schon 1 km/3 km hat; vor dem Einbau klären).
+- Titelkarte (Übersicht Seite 1): Stil `daten/vorlagen/dossier_titelkarte_2026-11-30.json` (Mikrolage-Stil, Siedlung blau #255AA8, Gebäude mittelgrau ohne Schatten, Wald grün-gepunktet, Wasser mit Innenschatten), Maßstab fest 1:30.000, Radien 500 m und 1 km dunkelblau gepunktet.
+- Danach folgen weitere Anpassungswünsche fürs Dossier – sammeln, nicht bauen.
