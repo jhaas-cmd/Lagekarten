@@ -5413,19 +5413,28 @@ return maplibregl$1;
     return s + '</svg>';
   }
   // Anteile als Kapseln: Radius kräftig mit Schatten, Region als helle breite Kapsel dahinter, Deutschland als Punkt
+  // Säulen nach Julius' Vorlage (30.11.): je Klasse Radius (dunkelblau) und Region (hellblau) dicht nebeneinander,
+  // seitlicher Schlagschatten nach rechts, Deutschland als Punkt; größter Radiuswert hervorgehoben
   function capsBars(title, labels, vals, reg, de, o = {}) {
     const t = vals.reduce((a, b) => a + b, 0); if (!(t > 0)) return '';
     const sh = arr => { const s0 = arr ? arr.reduce((a, b) => a + b, 0) : 0; return s0 ? arr.map(v => v / s0 * 100) : null; };
-    const A = sh(vals), Rg = sh(reg), D = sh(de), [fid, defs] = fxDef();
-    const W = 330, rowH = 16, T = 42, H = T + labels.length * rowH + 10, Lw = o.lw || 104, max = Math.max(...A, ...(Rg || [0]), ...(D || [0])) * 1.1 || 1, bw = W - Lw - 34;
+    const A = sh(vals), Rg = sh(reg), D = sh(de), [fid, defs0] = fxDef(), lb = o.short || labels;
+    const sid = 'fx' + (++FXN), defs = defs0 + `<defs><filter id="${sid}" x="-20%" y="-10%" width="160%" height="120%"><feDropShadow dx="3.2" dy="0" stdDeviation="1.8" flood-color="#0B1A33" flood-opacity=".34"/></filter></defs>`;
+    const W = 330, H = 196, L = 8, R = 6, T = 58, B = 26, n = labels.length, slot = (W - L - R) / n, gap = 7, bw = (slot - gap) / (Rg ? 2 : 1);
+    const max = Math.max(...A, ...(Rg || [0]), ...(D || [0])) * 1.12 || 1, Y = v => T + (1 - v / max) * (H - T - B), Y0 = Y(0), top = A.indexOf(Math.max(...A));
     let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead(title, o.sub);
-    s += `<circle cx="${Lw}" cy="33" r="3.2" fill="#14284B"/>` + svgB(Lw + 6, 36, 'Radius', { s: 7.5 }) + (Rg ? `<rect x="${Lw + 42}" y="29.5" width="14" height="7" rx="3.5" fill="#86A6D6" fill-opacity=".45"/>` + svgB(Lw + 60, 36, 'Region', { s: 7.5 }) : '') + (D ? `<circle cx="${Lw + 102}" cy="33" r="2.2" fill="#fff" stroke="#5A6B85" stroke-width="1"/>` + svgB(Lw + 107, 36, 'Deutschland', { s: 7.5 }) : '');
-    labels.forEach((l, i) => { const y = T + i * rowH, w = bw * A[i] / max;
-      s += svgB(Lw - 6, y + 9, l, { s: 8.3, c: '#2A3038', a: 'end' });
-      if (Rg) s += `<rect x="${Lw}" y="${y + 1}" width="${Math.max(3, bw * Rg[i] / max).toFixed(1)}" height="${rowH - 4}" rx="${(rowH - 4) / 2}" fill="#86A6D6" fill-opacity=".38"/>`;
-      s += `<rect x="${Lw}" y="${y + 3.5}" width="${Math.max(3, w).toFixed(1)}" height="${rowH - 9}" rx="${(rowH - 9) / 2}" fill="#14284B" fill-opacity=".92" filter="url(#${fid})"/>`;
-      if (D) { const x = Lw + bw * D[i] / max; s += `<circle cx="${x.toFixed(1)}" cy="${y + 7}" r="2.2" fill="#fff" stroke="#5A6B85" stroke-width="1"/>`; }
-      s += svgB(Lw + Math.max(w, Rg ? bw * Rg[i] / max : 0) + 5, y + 10, fmtN(A[i], 0, '%'), { s: 8.3, c: '#14284B', w: 700 }); });
+    s += `<rect x="${L}" y="29.5" width="9" height="7" fill="#14284B"/>` + svgB(L + 13, 36, 'Radius', { s: 7.5 }) + (Rg ? `<rect x="${L + 48}" y="29.5" width="9" height="7" fill="#A9C1E4"/>` + svgB(L + 61, 36, 'Region', { s: 7.5 }) : '') + (D ? `<circle cx="${L + 102}" cy="33" r="2.6" fill="#fff" stroke="#5A6B85" stroke-width="1.1"/>` + svgB(L + 108, 36, 'Deutschland', { s: 7.5 }) : '');
+    s += `<line x1="${L}" x2="${W - R}" y1="${Y0}" y2="${Y0}" stroke="#C9D6EC" stroke-width=".8"/>`;
+    for (let i = 0; i < n; i++) {
+      const x = L + i * slot + gap / 2, ya = Y(A[i]);
+      if (Rg) { const yr = Y(Rg[i]); s += `<rect x="${(x + bw).toFixed(1)}" y="${yr.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(.6, Y0 - yr).toFixed(1)}" fill="#A9C1E4" filter="url(#${sid})"/>`; }
+      s += `<rect x="${x.toFixed(1)}" y="${ya.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(.6, Y0 - ya).toFixed(1)}" fill="#14284B" filter="url(#${sid})"/>`;
+      if (D) s += `<circle cx="${(x + (slot - gap) / 2).toFixed(1)}" cy="${Y(D[i]).toFixed(1)}" r="2.6" fill="#fff" stroke="#5A6B85" stroke-width="1.1"/>`;
+      const big = i === top, lx = x + bw / 2, ly = Math.min(ya, Rg ? Y(Rg[i]) : ya, D ? Y(D[i]) - 3 : ya) - 4;
+      s += big ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" fill="#14284B"><tspan font-size="12">${Math.round(A[i])}</tspan><tspan font-size="7.5">%</tspan></text>`
+        : svgB(lx, ly, fmtN(A[i], 0, '%'), { s: 7.5, c: '#14284B', w: 700, a: 'middle' });
+      String(lb[i]).split('|').forEach((t2, j) => { s += svgB(x + (slot - gap) / 2, Y0 + 10 + j * 8.5, t2, { s: 7, c: '#2A3038', a: 'middle' }); });
+    }
     return s + '</svg>';
   }
   // Altersverteilung: Radius als Fläche mit Schatten, Region als Linie, Deutschland gestrichelt
@@ -5494,8 +5503,8 @@ return maplibregl$1;
     const pW = RS.wr ? donut('Wohnungen nach Zahl der Räume', ['1–2 Räume', '3 Räume', '4 Räume', '5 Räume', '6 und mehr'].map((n, k) => ({ n, v: RS.wr[k] })), DZ.w, { sub: 'Anteil der Wohnungen im Radius · Räume inkl. Küche · Zensus 2022', mid: RS.f ? [fmtN(RS.f / 10, 0, 'm²'), 'Ø WOHNUNG'] : null }) : '';
     const hgv = RS.n > 0 && RS.p > 0 ? RS.p / RS.n : null;
     const pH = RS.hg ? donut('Haushalte nach Größe', ['1 Person', '2 Personen', '3 Personen', '4 Personen', '5 und mehr'].map((n, k) => ({ n, v: RS.hg[k] })), DZ.g, { sub: 'Anteil der Haushalte im Radius nach Personenzahl · Zensus 2022', mid: hgv ? [fmtN(hgv, 2, ''), 'PERSONEN JE HH'] : null }) : '';
-    const gT = RS.gt ? capsBars('Wohngebäude nach Typ', ['EFH freistehend', 'Doppelhaushälfte', 'Reihenhaus', 'Zweifamilienhaus', 'MFH 3–6 Whg.', 'MFH 7–12 Whg.', 'MFH ab 13 Whg.', 'andere'], RS.gt, RZ && RZ.gt, DZ.t, { sub: 'Anteil der Wohngebäude · Radius, Region, Deutschland · Zensus 2022' }) : '';
-    const gB = RS.b && RS.b.some(v => v > 0) ? capsBars('Wohngebäude nach Baujahr', ['vor 1919', '1919–1948', '1949–1978', '1979–1990', '1991–2000', '2001–2010', '2011–2019', 'ab 2020'], RS.b, RZ && RZ.b, DZ.b, { sub: 'Anteil der Wohngebäude · Radius, Region, Deutschland · Zensus 2022' }) : '';
+    const gT = RS.gt ? capsBars('Wohngebäude nach Typ', ['EFH freistehend', 'Doppelhaushälfte', 'Reihenhaus', 'Zweifamilienhaus', 'MFH 3–6 Whg.', 'MFH 7–12 Whg.', 'MFH ab 13 Whg.', 'andere'], RS.gt, RZ && RZ.gt, DZ.t, { short: ['EFH|frei', 'DHH', 'Reihen-|haus', 'ZFH', 'MFH|3–6', 'MFH|7–12', 'MFH|13+', 'andere'], sub: 'Anteil der Wohngebäude · Radius, Region, Deutschland · Zensus 2022' }) : '';
+    const gB = RS.b && RS.b.some(v => v > 0) ? capsBars('Wohngebäude nach Baujahr', ['vor 1919', '1919–1948', '1949–1978', '1979–1990', '1991–2000', '2001–2010', '2011–2019', 'ab 2020'], RS.b, RZ && RZ.b, DZ.b, { short: ['vor|1919', '1919–|1948', '1949–|1978', '1979–|1990', '1991–|2000', '2001–|2010', '2011–|2019', 'ab|2020'], sub: 'Anteil der Wohngebäude · Radius, Region, Deutschland · Zensus 2022' }) : '';
     const aG = RS.ag ? ageChart2(RS.ag, RZ && RZ.ag, DZ.y) : '';
     const pE = RS.he ? donut('Heizenergie der Wohngebäude', ['Gas', 'Heizöl', 'Fernwärme', 'Wärmepumpe/Solar', 'Holz/Biomasse', 'Strom', 'Kohle/keine'].map((n, k) => ({ n, v: RS.he[k] })), DZ.k, { h: 196, R: 52, sub: 'Wohngebäude im Radius nach Energieträger der Heizung · Zensus 2022' }) : '';
     const rgT = RG ? 'Region ' + RG.name : 'Region (Zuordnung fehlt)';
