@@ -259,7 +259,13 @@ return maplibregl$1;
   .kzrep .dblk .dmap-mak img, .kzrep .dblk .dmap-mak .ph, .kzrep .dblk .dmap-mik img, .kzrep .dblk .dmap-mik .ph { height: 84mm; border-radius: 10px; } .kzrep .dblk .dmap-mak img, .kzrep .dblk .dmap-mak .ph { height: 72mm; } .kzrep .dblk .mtiles { margin-bottom: 3mm; }
   .kzrep .dblk .dmap-mak, .kzrep .dblk .dmap-mik { margin: 0 0 4mm; } .kzrep .dblk .dmap .ph { background: #F3F5F9; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--mid); border: 0; }
   .kzrep .dblk .dmap figcaption { font: 500 8px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--mid); margin-top: 4px; }
-  .kzrep .dmak table.dacc td { padding-top: 1px; padding-bottom: 1px; line-height: 1.25; } .kzrep .dmikt.dmak table.dacc td.nm, .kzrep .dmikt.dmak table.dacc td.v { font-size: 9.5px; } .kzrep .dmak table.dacc th { font-size: 8px; padding-top: 1px; padding-bottom: 2px; } .kzrep .dmak table.dacc .bm { font-size: 9px; } .kzrep .dmak table.dacc .ev { font-size: 8.5px; padding: 0 6px 0 5px; } .kzrep .dmak table.dacc { margin-bottom: 1mm; }
+  .kzrep .dmak table.dacc td { padding-top: 1px; padding-bottom: 1px; line-height: 1.25; } .kzrep .dmikt.dmak table.dacc td.nm, .kzrep .dmikt.dmak table.dacc td.v { font-size: 8.5px; } .kzrep .dmikt.dmak table.dacc td.nm small { font-size: 7.5px; } .kzrep .dmak table.dacc td { padding-top: 0; padding-bottom: 0; line-height: 1.2; } .kzrep .dmak + .tsrc { font-size: 7.5px; margin-bottom: 0; } .kzrep .dmak table.dacc th { font-size: 8px; padding-top: 1px; padding-bottom: 2px; } .kzrep .dmak table.dacc .bm { font-size: 9px; } .kzrep .dmak table.dacc .ev { font-size: 8.5px; padding: 0 6px 0 5px; } .kzrep .dmak table.dacc { margin-bottom: 1mm; }
+  /* Lagedossier (5 Seiten) und Anhang als getrennte Reiter */
+  body:not(.kzv-anh) #kzRep .dv-anh, body.kzv-anh #kzRep .dv-dos { display: none; }
+  /* Beta: aufwendige Funktionen nur im Entwicklermodus; andere Assetklassen als Wohnen „in Arbeit“ */
+  body:not(.dev) .devonly { display: none !important; }
+  body:not(.dev) #kzAsset button:not([data-a="wohnen"]), body:not(.dev) #wzAsset button:not([data-v="wohnen"]) { opacity: .42; pointer-events: none; }
+  body:not(.dev) #wzAsset button:not([data-v="wohnen"]) b::after, body:not(.dev) #kzAsset button:not([data-a="wohnen"])::after { content: ' · in Arbeit'; font-weight: 400; font-size: .85em; }
   .kzrep .dfz1 { margin-top: 4mm; } .kzrep .dfz1 .kick small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mid); margin-left: 6px; } .kzrep .dfz1 .dfazit { font-size: 10.5px; line-height: 1.5; padding: 6px 10px; margin-top: 4px; }
   /* Seite Markt: drei gleich hohe Drittel */
   .kzrep .dblk.mp4 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr 1fr; }
@@ -609,10 +615,10 @@ return maplibregl$1;
       <button id="calcAll" class="primary">Alles berechnen</button>
       <textarea id="kpiOut" rows="5" readonly placeholder="Entfernungen und Fahrzeiten – als Text für Steckbrief und Folie"></textarea>
       <button id="kpiCopy">Text kopieren</button>
-      <p class="hint" id="kpiHint">Alles läuft im Hintergrund – oben rechts steht, was gerade rechnet. Ergebnisse werden mit dem Projekt gespeichert; die Auswertung steht im Reiter 05 Kennzahlen.</p>
+      <p class="hint" id="kpiHint">Alles läuft im Hintergrund – oben rechts steht, was gerade rechnet. Ergebnisse werden mit dem Projekt gespeichert; die Auswertung steht im Reiter Lagedossier.</p>
     </section>
 
-    <section id="sec_srcTest">
+    <section id="sec_srcTest" class="devonly">
       <h2>Hilfe &amp; Diagnose · Datenquellen prüfen</h2>
       <button id="srcTestGo">Datenquellen am Projektort prüfen</button>
       <div id="srcTestOut" class="srctest"></div>
@@ -640,16 +646,7 @@ return maplibregl$1;
       <p class="hint">Titel lassen sich in der Vorschau auch direkt mit der Maus verschieben.</p>
     </section>
 
-    <div class="group" data-tab="ov"><span>02</span>Landkarte</div>
-    <div class="mapui" id="ui_ov"></div>
-
-    <div class="group" data-tab="mi"><span>03</span>Makrolage</div>
-    <div class="mapui" id="ui_mi"></div>
-
-    <div class="group" data-tab="mk"><span>04</span>Mikrolage</div>
-    <div class="mapui" id="ui_mk"></div>
-
-    <div class="group" data-tab="kz"><span>05</span>Kennzahlen</div>
+    <div class="group" data-tab="kz kza"><span>02</span>Lagedossier</div>
     <div class="mapui" id="ui_kz">
       <section id="sec_kz" data-open>
         <h2>Standortkennzahlen</h2>
@@ -680,6 +677,15 @@ return maplibregl$1;
       </section>
     </div>
 
+    <div class="group" data-tab="ov"><span>03</span>Landkarte</div>
+    <div class="mapui" id="ui_ov"></div>
+
+    <div class="group" data-tab="mi"><span>04</span>Makrolage</div>
+    <div class="mapui" id="ui_mi"></div>
+
+    <div class="group" data-tab="mk"><span>05</span>Mikrolage</div>
+    <div class="mapui" id="ui_mk"></div>
+
     <div class="expbar">
       <button id="expOpen" class="primary">Exportieren …</button>
     </div>
@@ -689,7 +695,7 @@ return maplibregl$1;
     <div id="diag" class="diag" hidden></div>
     <nav class="bar">
       <div class="tabs" role="tablist">
-        <button role="tab" data-tab="ov">Landkarte</button><button role="tab" data-tab="mi">Makrolage</button><button role="tab" data-tab="mk">Mikrolage</button><button role="tab" data-tab="kz">Kennzahlen</button>
+        <button role="tab" data-tab="kz">Lagedossier</button><button role="tab" data-tab="ov">Landkarte</button><button role="tab" data-tab="mi">Makrolage</button><button role="tab" data-tab="mk">Mikrolage</button><button role="tab" data-tab="kza">Anhang</button>
       </div>
       <div class="quick">
         <select id="barPreset" aria-label="Ausgabegröße der aktiven Karte"></select>
@@ -756,7 +762,7 @@ return maplibregl$1;
         <p>Einige Werte gibt es nicht frei zum automatischen Abruf. Wenn du magst, suchen wir sie jetzt gemeinsam – alles ist freiwillig, das Dossier funktioniert auch ohne.</p>
         <div class="wz-tiles" id="wzMode">
           <button data-v="guide"><b>Geführt ergänzen</b><span>Bodenrichtwert, Mietspiegel bzw. Marktmiete, Planungsrecht – je ein kurzer Schritt mit Link zur richtigen Quelle</span></button>
-          <button data-v="skip"><b>Überspringen</b><span>direkt zur Auswahl; die Felder findest du später unter 05 Kennzahlen</span></button>
+          <button data-v="skip"><b>Überspringen</b><span>direkt zur Auswahl; die Felder findest du später unter Lagedossier</span></button>
         </div>
       </div>
       <div class="wz-step" data-step="6" hidden>
@@ -824,7 +830,7 @@ return maplibregl$1;
       <p class="hint" id="mapSkip"></p>
       <p class="hint" id="mapHint">Standorte aus OpenStreetMap für den sichtbaren Ausschnitt. In Großstädten sehr vollständig, auf dem Land teils lückenhaft.</p>
     </section>
-    <section id="sec_zg">
+    <section id="sec_zg" class="devonly">
       <h2>Zensus-Raster</h2>
       <label class="check"><input type="checkbox" id="zgOn"> In dieser Karte zeigen</label>
       <label class="f">Merkmal<select id="zgAttr"></select></label>
@@ -837,7 +843,7 @@ return maplibregl$1;
       <p class="hint" id="zgHint"></p>
       <p class="hint">Werte aus dem Zensus 2022 in 100-m-Zellen, in fünf Stufen nach den im Ausschnitt vorkommenden Werten (je Stufe etwa gleich viele Zellen). Liegt unter Straßen und Gebäuden. Zellen ohne Wert (Datenschutz, unbewohnt) bleiben frei.</p>
     </section>
-    <section id="sec_hl">
+    <section id="sec_hl" class="devonly">
       <h2>Hervorheben</h2>
       <button id="hlPick">+ In der Karte anklicken</button>
       <div class="row">
@@ -3917,7 +3923,7 @@ return maplibregl$1;
         <label class="f">Vorlage<select data-p="sel" aria-label="Vorlage dieser Karte"></select></label>
         <div class="row"><input type="text" data-p="name" aria-label="Name der Vorlage"><button data-p="new" style="flex:0 0 auto" title="aktuellen Stil als neue Vorlage speichern">Speichern unter …</button><button data-p="del" style="flex:0 0 auto" title="Vorlage löschen">Löschen</button></div>
         <button data-p="all" title="Dieselbe Vorlage bzw. Vorlagenfamilie in Landkarte, Makro- und Mikrolage verwenden">Für alle Karten übernehmen</button>
-        <button data-p="exp" title="Vorübergehend: vollständigen Stil dieser Karte als Datei sichern – für den festen Einbau durch Claude">⇩ Stil dieser Karte exportieren</button>
+        <button data-p="exp" class="devonly" title="Vorübergehend: vollständigen Stil dieser Karte als Datei sichern – für den festen Einbau durch Claude">⇩ Stil dieser Karte exportieren</button>
         <p class="hint pinfo"></p>
       </div>
       <div class="layers">${GRP.map(([gid, gname]) => `<div class="lgrp${LGC.has(gid) ? ' closed' : ''}" data-g="${gid}" role="button" tabindex="0">${gname}</div><div class="lgb${LGC.has(gid) ? ' closed' : ''}" data-g="${gid}">` + LAYERS.filter(L => L.grp === gid && (!L.only || L.only.includes(kind))).map(layerRow).join('') + '</div>').join('')}</div>
@@ -4203,7 +4209,7 @@ return maplibregl$1;
   ensureZg = track('Zensus-Raster', ensureZg); zAgg = track('Zensus-Auswertung', zAgg); loadRA = track('Regionalatlas', loadRA); loadTraffic = track('Verkehrsstärken', loadTraffic); loadCity = track('Stadtvergleich', loadCity); loadInfra = track('Infrastruktur', loadInfra); loadEmployers = track('Arbeitgeber', loadEmployers); mapShot = track('Dossier-Karte', mapShot);
   loadPlaces = track('Orte', loadPlaces); loadMapping = track('Nutzungen', loadMapping); exportPng = track('Export', exportPng); loadCities = track('Städte', loadCities);
   // ---------- GIEAG-Vorlagen je Zielgruppe (geschützt, je Karte eine Fassung, als Familie für alle Karten wählbar) ----------
-  const FAM_VER = 16;
+  const FAM_VER = 17;
   const FAMS = {
     // Drei GIEAG-Vorlagen als Reihe vom Abstrakten zum Bildhaften; Julius' Feintuning kommt später als tuned:{ov,mi,mk} hinzu
     abstrakt: { name: '1 · Abstrakt', desc: 'Schema wie ein Netzplan: weißes Blatt, nur Hauptachsen in einer Farbe, keine Vegetation, kaum Schrift – Lagebeziehungen, Radien und Fahrzeiten (Investor, Büro, Logistik)', veg: 'eigen',
@@ -4317,6 +4323,11 @@ return maplibregl$1;
   // Nur noch drei Vorlagen (+ ATLAS-Graustufen für die Dossier-Karte); alle älteren Vorlagen entfallen
   { const pastellSt = FAMS.pastell.st; FAMS.karto.st = k => pastellSt(k);
     for (const f of Object.keys(FAMS)) if (!['abstrakt', 'diagramm', 'karto', 'atlas'].includes(f)) delete FAMS[f]; }
+  // Julius' Presets für die Beta (30.11.2026, daten/vorlagen/beta/*.json) – vollständige Stile, ersetzen das bisherige Feintuning;
+  // Mikrolage Kartografisch bleibt wie bisher
+  FAMS.abstrakt.tuned = { ov: {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#14284B","hi":"#F0642D","ptitle":{"on":true,"lines":"zwei","maxw":45},"ppoint":{"on":true},"ts":{"big":6,"mid":4,"small":4},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"#3C4044","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":false,"minor":false,"mwRef":{"on":true,"size":5,"col":""},"bRef":{"on":false,"size":5,"col":""},"bgA":"halb"},"dist":{"on":false,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":false,"cities":false,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":60000,"fade":20},"north":{"on":true,"type":"atlas","pos":"br","size":3.4,"color":"#14284B"},"scalebar":{"on":true},"cities":{"on":true,"min":100000,"abroad":true},"settle":{"on":true,"color":"#5A5F64","mode":"shown","fill":"green","alpha":100},"bldg":{"on":false,"color":"#E2E6EB","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#14284B","w":0.25,"lbl":false,"mode":"line","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#3C4044","lblBg":true,"lblBgCol":"#FFFFFF","on":false,"color":"#7E8388","w":0.1,"mode":"line","fill":"#FFFFFF","alpha":100},"minor":{"on":false,"color":"#D3D8DF","w":0.3,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":false,"color":"#8A94A6","w":0.2,"classic":false,"st":false,"alpha":100},"border":{"on":true,"color":"#7E8388","w":0.15,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#3A3F44","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#C9CDD1","inner":0,"lake":false,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"dots","color":"#B4B8BD","alpha":100},"field":{"on":false,"mode":"green","color":"#E4EEDB","alpha":100},"veg":{"on":false,"preset":"eigen"},"park":{"on":false,"mode":"green","color":"#D5E6C6","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":false,"alpha":35,"tone":"grau"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}}, mi: {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#14284B","hi":"#F0642D","ptitle":{"on":true,"lines":"zwei","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"#1E1E1E","w":"","caps":false},"small":{"on":false,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":true,"minor":false,"mwRef":{"on":true,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":false,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":1500,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#14284B"},"scalebar":{"on":false},"cities":{"on":true,"min":2000,"abroad":true},"settle":{"on":true,"color":"#A3A9AE","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#E2E6EB","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#14284B","w":0.7,"lbl":false,"mode":"line","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#3C4044","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#14284B","w":0.25,"mode":"line","fill":"#FFFFFF","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":false,"color":"#D3D8DF","w":0.3,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#1E1E1E","w":0.15,"classic":false,"st":false,"alpha":100},"border":{"on":true,"color":"#C3C9D1","w":0.25,"dash":"solid","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#3A3F44","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","inner":40,"lake":false,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"field":{"on":false,"mode":"green","color":"#E4EEDB","alpha":100},"veg":{"on":false,"preset":"eigen"},"park":{"on":false,"mode":"green","color":"#D5E6C6","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":35,"tone":"grau"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}}, mk: {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"eine","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":false,"minor":true,"mwRef":{"on":false,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":true,"color":"#6E747A","size":6,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":300,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":false,"min":2000,"abroad":true},"settle":{"on":true,"color":"#C4C7CB","mode":"shown","fill":"green","alpha":100},"bldg":{"on":false,"color":"#3C4044","shadow":true,"shAlpha":20,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#8E9399","w":0.85,"lbl":false,"mode":"fill","fill":"#FFFFFF","alpha":100},"road":{"lbl":true,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5.5,"lblColor":"#4A4F55","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#7E8388","w":0.1,"mode":"both","fill":"#E3E5E8","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":true,"color":"#D5D8DC","w":0.05,"mode":"both","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.35,"classic":true,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","inner":40,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"half-s","color":"#8E9399","alpha":100},"field":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100,"link":false},"veg":{"on":true,"preset":"eigen"},"park":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":85,"tone":"grau"},"contour":{"on":false,"step":"2","color":"#A3A9AE","w":0.05,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":60,"gray":100,"light":50},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}} };
+  FAMS.diagramm.tuned = { ov: {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"eine","maxw":45},"ppoint":{"on":true},"ts":{"big":5.5,"mid":4,"small":5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":false,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":false,"minor":false,"mwRef":{"on":true,"size":5,"col":""},"bRef":{"on":false,"size":5,"col":""},"bgA":"halb"},"dist":{"on":false,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":false,"cities":false,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":60000,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":true,"min":100000,"abroad":true},"settle":{"on":true,"color":"#D9DBDE","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#1E1E1E","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#6E747A","w":0.35,"lbl":false,"mode":"line","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#3C4044","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#C4C7CB","w":0.1,"mode":"line","fill":"#FFFFFF","alpha":100},"minor":{"on":false,"color":"#D5D7DA","w":0.15,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.2,"classic":false,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#B9C3CD","inner":15,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"half-s","color":"#E3E5E8","alpha":100},"field":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100,"link":false},"veg":{"on":true,"preset":"eigen"},"park":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":35,"tone":"grau"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}}, mi: {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"zwei","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":true,"minor":false,"mwRef":{"on":true,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":true,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":1500,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":true,"min":500,"abroad":true},"settle":{"on":true,"color":"#5A5F64","mode":"shown","fill":"green","alpha":100},"bldg":{"on":false,"color":"#1E1E1E","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#8E9399","w":0.85,"lbl":false,"mode":"both","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#4A4F55","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","w":0.5,"mode":"both","fill":"#FFFFFF","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":true,"color":"#FFFFFF","w":0.1,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.25,"classic":true,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#D5D8DC","inner":55,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"half-s","color":"#8E9399","alpha":100},"field":{"on":true,"mode":"half-s","color":"#E3E5E8","alpha":100,"link":false},"veg":{"on":true,"preset":"eigen"},"park":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":80,"tone":"grau"},"contour":{"on":true,"step":"10","color":"#D5D8DC","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":true,"type":"km","size":"1000","color":"#A3A9AE","w":0.1,"dash":"dashed","lbl":false,"alpha":100}}, mk: {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"eine","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":false,"minor":true,"mwRef":{"on":false,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":true,"color":"#6E747A","size":6,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":300,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":false,"min":2000,"abroad":true},"settle":{"on":true,"color":"#E3E4E6","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#3C4044","shadow":true,"shAlpha":20,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#8E9399","w":0.85,"lbl":false,"mode":"fill","fill":"#FFFFFF","alpha":100},"road":{"lbl":true,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5.5,"lblColor":"#4A4F55","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#7E8388","w":0.1,"mode":"both","fill":"#E3E5E8","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":true,"color":"#D5D8DC","w":0.05,"mode":"both","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.35,"classic":true,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","inner":40,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"half-s","color":"#8E9399","alpha":100},"field":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100,"link":false},"veg":{"on":true,"preset":"eigen"},"park":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":85,"tone":"grau"},"contour":{"on":true,"step":"2","color":"#A3A9AE","w":0.05,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":60,"gray":100,"light":50},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}} };
+  FAMS.karto.tuned = { ov: {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"eine","maxw":45},"ppoint":{"on":true},"ts":{"big":5.5,"mid":4,"small":5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":false,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":false,"minor":false,"mwRef":{"on":true,"size":5,"col":""},"bRef":{"on":false,"size":5,"col":""},"bgA":"halb"},"dist":{"on":false,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":false,"cities":false,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":60000,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":true,"min":100000,"abroad":true},"settle":{"on":true,"color":"#C2A27A","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#1E1E1E","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#6E747A","w":0.35,"lbl":false,"mode":"line","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#3C4044","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","w":0.15,"mode":"line","fill":"#FFFFFF","alpha":100},"minor":{"on":false,"color":"#D5D7DA","w":0.15,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.2,"classic":false,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#B9C3CD","inner":50,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"green","color":"#EFF3E4","alpha":100},"field":{"on":true,"mode":"green","color":"#F4EAD9","alpha":100,"link":false},"veg":{"on":true,"preset":"eigen"},"park":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":55,"tone":"braun"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}}, mi: {"font":"source","weight":400,"italic":false,"caps":false,"txt":true,"tcol":"#2F3A33","hi":"#F0642D","ptitle":{"on":true,"lines":"eine","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"600","caps":false},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":false,"minor":false,"mwRef":{"on":false,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":true,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":1500,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#2F3A33"},"scalebar":{"on":false},"cities":{"on":true,"min":2000,"abroad":true},"settle":{"on":true,"color":"#E2CCAA","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#FFFFFF","shadow":true,"shAlpha":30,"alpha":100,"line":false,"lineCol":"#D6D6D0"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#C2A27A","w":0.6,"lbl":false,"mode":"line","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#3C4044","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","w":0.35,"mode":"line","fill":"#FFFFFF","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":true,"color":"#E2E1DB","w":0.35,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#5A5F64","w":0.15,"classic":false,"st":true,"alpha":100},"border":{"on":true,"color":"#B8B7B0","w":0.25,"dash":"solid","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#4D615C","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#6F8F88","inner":40,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"green","color":"#9CC17F","alpha":100},"field":{"on":true,"mode":"green","color":"#DFE7CB","alpha":100,"link":false},"veg":{"on":true,"preset":"eigen"},"park":{"on":true,"mode":"green","color":"#C8DFAA","alpha":100},"crowns":{"on":false,"src":"auto","color":"#6F9550","alpha":90,"shadow":true,"size":100,"dens":35,"vari":30,"grp":60,"forest":100},"hill":{"on":true,"alpha":85,"tone":"braun"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":true,"color":"#DDEBC8","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}} };
   ensureFamilies();
   // Einmaliges Aufräumen (Julius, 27.11.2026): nur die drei Vorlagen und deren Anpassungen bleiben.
   // Sicherung vorher unter 'presetsBackup1'; Karten mit einem entfallenden Stil werden zuerst als Anpassung von „Kartografisch“ gesichert.
@@ -4350,7 +4361,7 @@ return maplibregl$1;
     if (act) {
       const any = Object.keys(FAMS).some(isTuned), t = cur && isTuned(cur) && !(FAMS[cur] || {}).hide, orig = t && curP.fixed;
       act.innerHTML = (t ? (orig ? `<button data-fa="mine">Zu meiner Anpassung</button>` : `<button data-fa="orig">Original ansehen</button>`) + `<button data-fa="drop">Anpassung verwerfen</button>` : '')
-        + (any ? `<button data-fa="exp" title="Alle angepassten Vorlagen als Datei – zum festen Einbau in ATLAS">Angepasste Vorlagen exportieren</button>` : '')
+        + (any ? `<button data-fa="exp" class="devonly" title="Alle angepassten Vorlagen als Datei – zum festen Einbau in ATLAS">Angepasste Vorlagen exportieren</button>` : '')
         + `<select id="famSaveAs" title="Übernimmt den Stil, den die drei Karten gerade zeigen, als deine Anpassung der gewählten Vorlage"><option value="">Aktuellen Kartenstil speichern als …</option>`
         + Object.entries(FAMS).filter(([, F]) => !F.hide).map(([f, F]) => `<option value="${f}">${escH(F.name)}${isTuned(f) ? ' (Anpassung ersetzen)' : ''}</option>`).join('') + `</select>`;
       act.hidden = false;
@@ -4659,7 +4670,7 @@ return maplibregl$1;
 
   // ---------- 05 Kennzahlen: Zensus 2022 im 100-m-Raster, ausgewertet im Radius um den Projektpunkt ----------
   const ZBASE = /^https?:/.test(location.protocol) && /github\.io$/.test(location.hostname)
-    ? new URL(location.pathname.includes('/entwurf/') ? '../daten/zensus/' : 'daten/zensus/', location.href).href
+    ? new URL(/\/(entwurf|beta)\//.test(location.pathname) ? '../daten/zensus/' : 'daten/zensus/', location.href).href
     : 'https://jhaas-cmd.github.io/Lagekarten/daten/zensus/';
   const ZC = { idx: null, de: null, tiles: {} };
   // Lambert-Projektion ETRS89-LAEA (EPSG:3035) – das Bezugssystem der Zensus-Gitter
@@ -6318,11 +6329,15 @@ return maplibregl$1;
     const fzOwn = P.fazit && P.fazit.trim(), fzTxt = fzOwn || fazitAuto(SCx) || '';
     const fzH = fzTxt ? `<div class="dfz1"><div class="kick">Lage in Kürze <small>${fzOwn ? 'redaktionell bearbeitet' : 'automatisch vorformuliert – anklicken und überschreiben'}</small></div><div class="dfazit" contenteditable="true" data-act="fazit" spellcheck="true">${esc(fzTxt)}</div></div>` : '';
     const blocks = [{ h: page1 + (scoreHtml(SCx) || lageHtml) + fzH, cls: 'p1' }, ...dossierSections(SCx, rows)];   // Übersicht bleibt geschlossen auf Seite 1
-    if (anh.length) { blocks.push({ h: secH('08', 'Anhang · Bewertung je Faktor', 'Punkte 0–100, 50 = Vergleichswert') + anh[0].h, brk: true }); anh.slice(1).forEach(b => blocks.push(b)); }
-    tbl.forEach((h, i) => blocks.push({ h: (i === 0 ? secH('09', 'Anhang · Kennzahlen im Detail', 'Radius ' + radTxt(Z.r) + ' · Gemeinde bzw. Kreis · Deutschland') : '') + h, brk: i === 0 && !anh.length }));
+    if (anh.length) { blocks.push({ h: secH('08', 'Anhang · Bewertung je Faktor', 'Punkte 0–100, 50 = Vergleichswert') + anh[0].h, brk: true, anh: true }); anh.slice(1).forEach(b => blocks.push(Object.assign(b, { anh: true }))); }
+    tbl.forEach((h, i) => blocks.push({ h: (i === 0 ? secH('09', 'Anhang · Kennzahlen im Detail', 'Radius ' + radTxt(Z.r) + ' · Gemeinde bzw. Kreis · Deutschland') : '') + h, brk: i === 0 && !anh.length, anh: true }));
     { let n = 1; blocks.forEach(b => { if (b.h && b.h.includes('<div class="dsec"><span>')) { n++; b.h = b.h.replace(/<div class="dsec"><span>\d*<\/span>/, '<div class="dsec"><span>' + String(n).padStart(2, '0') + '</span>'); } }); }   // Abschnitte fortlaufend nummerieren
     box.classList.add('paged');
-    paginate(box, blocks, 'ATLAS · ' + pname + ' · ' + ANAME[K.asset] + ' · ' + new Date(Z.at || Date.now()).toLocaleDateString('de-DE'));
+    const foot = 'ATLAS · ' + pname + ' · ' + ANAME[K.asset] + ' · ' + new Date(Z.at || Date.now()).toLocaleDateString('de-DE');
+    box.innerHTML = '<div class="dview dv-dos"></div><div class="dview dv-anh"></div>';
+    paginate(box.querySelector('.dv-dos'), blocks.filter(b => b && !b.anh), foot);
+    const ba = blocks.filter(b => b && b.anh); if (ba.length) ba[0].brk = true;
+    if (ba.length) paginate(box.querySelector('.dv-anh'), ba, foot + ' · Anhang'); else box.querySelector('.dv-anh').innerHTML = '<p class="hint">Der Anhang erscheint, sobald die Kennzahlen berechnet sind.</p>';
   }
   // ===================== Dossier-Karten: Titelkarte (ov) · Makrolage (mak) · Mikrolage (mik) =====================
   // Stile von Julius festgelegt (30.11.2026, daten/vorlagen/dossier_*.json); feste Maßstäbe, Bilder in Endgröße (Satzbreite 182 mm)
@@ -6573,7 +6588,8 @@ return maplibregl$1;
   $('kzPrint').onclick = () => {
     if (!P.kz) { status('Bitte zuerst die Kennzahlen berechnen.'); return; }
     let pa = $('printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
-    pa.innerHTML = '<div class="kzrep">' + $('kzRep').innerHTML.replace(/(id="|url\(#)(fx\d+)/g, '$1p$2') + '</div>';
+    const vw = $('kzRep').querySelector(kzView === 'anh' ? '.dv-anh' : '.dv-dos');
+    pa.innerHTML = '<div class="kzrep">' + (vw || $('kzRep')).innerHTML.replace(/(id="|url\(#)(fx\d+)/g, '$1p$2') + '</div>';
     const done = () => { pa.innerHTML = ''; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     const imgs = [...pa.querySelectorAll('img')];
@@ -6779,7 +6795,7 @@ return maplibregl$1;
     if (!P.kz || kzStale()) jobs.push(runKz());
     else { if (!P.kz.city || P.kz.city.err) jobs.push(loadCity()); if (infraStale()) jobs.push(loadInfra().catch(() => {})); if (!P.kz.emp || P.kz.emp.err || !samePt(P.kz.emp)) jobs.push(loadEmployers()); if (!P.kz.ra || P.kz.raErr) jobs.push(loadRA().then(() => { renderKz(); snap(); })); }
     await Promise.all(jobs.map(j => j.catch(() => {}))); renderCalc();
-    status('Lagekennzahlen berechnet – Auswertung im Reiter 05 Kennzahlen.');
+    status('Lagekennzahlen berechnet – Auswertung im Reiter Lagedossier.');
   };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   $('kzCopy').onclick = () => {
@@ -7450,13 +7466,18 @@ return maplibregl$1;
   });
   const HINT = { ov: 'Ziehen verschiebt den Ausschnitt · Klick setzt den Projektpunkt', mi: 'Ziehen verschiebt den Ausschnitt', mk: 'Ziehen verschiebt den Ausschnitt' };
   // Reiter „Kennzahlen“: eigene Bühne, die zuletzt aktive Karte bleibt im Hintergrund aktiv
-  let kzOn = false;
-  function showKz() {
+  // Reiter „Lagedossier“ (die fünf Seiten) und „Anhang“ (Bewertung je Faktor, Detailtabellen) zeigen dasselbe Dossier in zwei Teilen
+  let kzOn = false, kzView = 'dos';
+  function showKz(view = 'dos') {
     endModes(); foldProject();
-    kzOn = true; document.body.classList.add('kzmode'); store.set('tab', 'kz');
-    document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === 'kz')));
+    const again = kzOn; kzView = view;
+    kzOn = true; document.body.classList.add('kzmode'); document.body.classList.toggle('kzv-anh', view === 'anh'); store.set('tab', view === 'anh' ? 'kza' : 'kz');
+    const tb = view === 'anh' ? 'kza' : 'kz';
+    document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tb)));
+    if (again) { $('stage').scrollTop = 0; return; }
     document.querySelectorAll('.stage .panel').forEach(p => { p.hidden = p.dataset.kind !== 'kz'; });
     for (const g of groups) if (g.tabs.length) { const on = g.tabs.includes('kz'); g.gh.hidden = !on; if (on) g.set(!!groupState['map']); else g.body.hidden = true; g.gh.classList.toggle('act', on); }
+    if (!document.body.classList.contains('dev') && kzSet().asset !== 'wohnen') { kzSet().asset = 'wohnen'; P.asset = 'wohnen'; saveS(); }
     syncKzUI(); renderKz();
     if (kzStale()) runKz();
     else if (P.kz && infraStale() && !busyOn('Infrastruktur')) loadInfra().catch(() => {});
@@ -7490,7 +7511,7 @@ return maplibregl$1;
     relayout(true);
     if (kind !== 'ov') { geoDirty = true; setTimeout(() => views[kind].map.once('idle', () => loadMapping()), 50); }
   }
-  document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === 'kz') { if (!kzOn) showKz(); } else if (b.dataset.tab !== active || kzOn) setTab(b.dataset.tab); });
+  document.querySelectorAll('.tabs [data-tab]').forEach(b => b.onclick = () => { const t = b.dataset.tab; if (t === 'kz' || t === 'kza') { const v = t === 'kza' ? 'anh' : 'dos'; if (!kzOn || kzView !== v) showKz(v); } else if (t !== active || kzOn) setTab(t); });
 
   // ---------- Ansichts-Zoom zur Bearbeitung: Mausrad, − / 100 % / +, Leertaste + Ziehen ----------
   const ZSTEPS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
@@ -7615,7 +7636,7 @@ return maplibregl$1;
     use: {
       expo: { ov: '20.93x19.05', mi: '33.87x19.05', mk: '15.19x11.10', tab: 'mi', txt: 'Folienformate: Landkarte A1 Bildhälfte, Makrolage B1 Vollbild, Mikrolage A2 50/50' },
       steckbrief: { ov: '15.19x11.10', mi: '15.19x11.10', mk: '15.19x11.10', tab: 'mi', txt: 'alle drei Karten im Format A2 50/50' },
-      dossier: { ov: '15.19x11.10', mi: '15.19x11.10', mk: '15.19x11.10', tab: 'kz', txt: 'Standortdossier im Reiter Kennzahlen, Karten im Format A2 50/50' }
+      dossier: { ov: '15.19x11.10', mi: '15.19x11.10', mk: '15.19x11.10', tab: 'kz', txt: 'Lagedossier, Karten im Format A2 50/50' }
     }
   };
   const WZ = { step: 1, placed: false, asset: null, use: null };
@@ -7764,8 +7785,8 @@ return maplibregl$1;
     status(`Projekt angelegt: ${ANAME[WZ.asset]}, ${p.U.txt}. Alles wird automatisch gespeichert.`);
     WZ.step = 5; wzShow();          // weiter mit der freiwilligen, geführten Ergänzung (Bodenrichtwert, Miete, Planungsrecht)
   }
-  const wasKz = store.get('tab') === 'kz';
-  setTab(active); if (wasKz) showKz();
+  const wasKz = /^kza?$/.test(store.get('tab') || '');
+  setTab(active); if (wasKz) showKz(store.get('tab') === 'kza' ? 'anh' : 'dos');
   backupInfo(); syncProjLine(); if (!P.name && !P.started) showStart(true);
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => relayout(), 200); });
   loadCities().then(src => { if (src === 'osm') status('Städteliste aktualisiert: ' + CITIES.length + ' Städte aus OpenStreetMap.'); repaint(); })
@@ -7785,7 +7806,7 @@ return maplibregl$1;
         h.appendChild(ib);
       }
       const set = c => { sec.classList.toggle('closed', c); h.setAttribute('aria-expanded', String(!c)); };
-      set(closed[id] !== false && !(closed[id] == null && sec.dataset.open != null));
+      set(true);                                    // beim Start alles eingeklappt (Beta: übersichtlich, Details erst beim Aufklappen)
       const tog = () => {
         const c = !sec.classList.contains('closed');
         if (!c) {                                   // öffnen: die anderen Abschnitte desselben Bereichs schließen
@@ -7807,9 +7828,10 @@ return maplibregl$1;
     const qp = new URLSearchParams(location.search);
     if (qp.has('dev')) store.set('devMode', qp.get('dev') !== '0');
     const devOn = () => !!store.get('devMode', false);
+    document.body.classList.toggle('dev', devOn());
     const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     async function devCheck() {
-      $('devB').hidden = !devOn(); const old = document.getElementById('devNote'); if (old) old.remove();
+      $('devB').hidden = !devOn(); document.body.classList.toggle('dev', devOn()); const old = document.getElementById('devNote'); if (old) old.remove();
       if (!devOn()) return;
       const now = new Date(), Y = now.getFullYear(), notes = [], ack = store.get('devAck', {});
       let meta = null; try { const r = await fetch(ZBASE.replace(/zensus\/$/, 'inkar/') + 'meta.json', { cache: 'no-store' }); if (r.ok) meta = await r.json(); } catch (e) {}
