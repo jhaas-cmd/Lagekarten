@@ -497,6 +497,8 @@ return maplibregl$1;
   .wiz .wz-sum { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 130px 1fr; border-top: 1.5px solid #14284B; }
   .wiz .wz-sum > * { padding: 8px 4px; border-bottom: 1px solid #E3E7EC; font-size: 12px; } .wiz .wz-sum dt { font: 600 9px/1.8 var(--font); letter-spacing: .16em; text-transform: uppercase; color: #5A6B85; }
   .wiz .wz-sum dd { margin: 0; color: #1A1F26; } .wiz .wz-sum dd small { color: #5A6B85; }
+  .wiz .wz-busy { font-size: 11px; color: #255AA8; background: #EEF3FA; border-radius: 8px; padding: 7px 10px; margin: 0 0 10px; } .wiz .wz-busy:empty { display: none; }
+  .wiz .wz-step > button { margin: 4px 0 10px; }
   .wiz .wz-foot { display: flex; gap: 10px; padding: 14px 22px 18px; } .wiz .wz-foot .spacer { flex: 1; }
   .famgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .famgrid button { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 7px 8px 8px; border-radius: 9px; text-align: left; white-space: normal; height: auto; background: #F6F7F9; border: 1.5px solid transparent; box-shadow: none; }
@@ -696,7 +698,7 @@ return maplibregl$1;
     <div class="statusbar" id="status" aria-live="polite"></div>
     <div class="modebar" id="modeBar" hidden><span id="modeTxt"></span><button id="modeEnd">Beenden (Esc)</button></div>
     <div class="startcard wiz" id="startCard" hidden role="dialog" aria-label="Projekteinstieg">
-      <div class="wz-head"><span class="kick">Projekteinstieg</span><div class="wz-dots" id="wzDots"><i></i><i></i><i></i><i></i></div><button class="wz-x" id="gsLater" title="Später – ohne Assistent weiter">×</button></div>
+      <div class="wz-head"><span class="kick">Projekteinstieg</span><div class="wz-dots" id="wzDots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="wz-x" id="gsLater" title="Später – ohne Assistent weiter">×</button></div>
       <div class="wz-step" data-step="1">
         <h3>Wo liegt <em>das Projekt?</em></h3>
         <p>Adresse, Ort oder Koordinaten – ein Google-Maps-Link funktioniert auch.</p>
@@ -729,6 +731,41 @@ return maplibregl$1;
         <h3>Alles <em>bereit</em></h3>
         <dl class="wz-sum" id="wzSum"></dl>
         <label class="cb"><input type="checkbox" id="wzCalc" checked> Lagekennzahlen gleich im Hintergrund berechnen</label>
+      </div>
+      <div class="wz-step" data-step="5" hidden>
+        <h3>Während ATLAS <em>rechnet …</em></h3>
+        <p class="wz-busy" id="wzBusy"></p>
+        <p>Einige Werte gibt es nicht frei zum automatischen Abruf. Wenn du magst, suchen wir sie jetzt gemeinsam – alles ist freiwillig, das Dossier funktioniert auch ohne.</p>
+        <div class="wz-tiles" id="wzMode">
+          <button data-v="guide"><b>Geführt ergänzen</b><span>Bodenrichtwert, Mietspiegel bzw. Marktmiete, Planungsrecht – je ein kurzer Schritt mit Link zur richtigen Quelle</span></button>
+          <button data-v="skip"><b>Überspringen</b><span>direkt zur Auswahl; die Felder findest du später unter 05 Kennzahlen</span></button>
+        </div>
+      </div>
+      <div class="wz-step" data-step="6" hidden>
+        <h3><em>Bodenrichtwert</em></h3>
+        <p class="wz-busy wzb2"></p>
+        <p id="wzBrwTxt"></p>
+        <button id="wzBrwOpen" class="primary">Portal öffnen</button>
+        <div class="row"><label class="f">€/m²<input type="number" id="wzBrwV" min="0" step="10"></label><label class="f">Stichtag<input type="text" id="wzBrwD" placeholder="01.01.2024"></label>
+          <label class="f">Nutzung<select id="wzBrwA"><option value="W">Wohnen</option><option value="M">gemischt</option><option value="G">Gewerbe</option><option value="S">Sonstiges</option></select></label></div>
+        <button id="wzBrwNA" style="font-size:11px">nicht frei verfügbar – muss eingeholt werden</button>
+      </div>
+      <div class="wz-step" data-step="7" hidden>
+        <h3 id="wzMmH"><em>Mietspiegel</em></h3>
+        <p class="wz-busy wzb2"></p>
+        <p id="wzMmTxt"></p>
+        <button id="wzMmOpen" class="primary">Suchen</button>
+        <div class="row"><label class="f">€/m² von<input type="number" id="wzMmV" min="0" step="0.1"></label><label class="f">bis<input type="number" id="wzMmV2" min="0" step="0.1"></label><label class="f">Stand<input type="text" id="wzMmD" placeholder="2025"></label></div>
+        <label class="f">Quelle<input type="text" id="wzMmS"></label>
+      </div>
+      <div class="wz-step" data-step="8" hidden>
+        <h3><em>Planungsrecht</em></h3>
+        <p class="wz-busy wzb2"></p>
+        <dl class="wz-sum" id="wzPrAuto"></dl>
+        <p id="wzPrTxt"></p>
+        <button id="wzPrOpen">Bebauungspläne der Gemeinde suchen</button>
+        <label class="f">Flächennutzungsplan / Widmung<input type="text" id="wzPrF" placeholder="z. B. WA – Allgemeines Wohngebiet"></label>
+        <label class="f">Bebauungsplan<input type="text" id="wzPrB" placeholder="z. B. Nr. 1234, rechtskräftig seit 2011 – oder: § 34 BauGB"></label>
       </div>
       <div class="wz-foot"><button id="wzBack">Zurück</button><span class="spacer"></span><button id="wzNext" class="primary">Weiter</button></div>
     </div>
@@ -7416,10 +7453,11 @@ return maplibregl$1;
     document.querySelectorAll('#wzDots i').forEach((d, i) => { d.className = i + 1 < WZ.step ? 'on' : i + 1 === WZ.step ? 'cur' : ''; });
     $('wzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === WZ.asset));
     $('wzUse').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === WZ.use));
-    $('wzBack').style.visibility = WZ.step > 1 ? 'visible' : 'hidden';
+    $('wzBack').style.visibility = WZ.step > 1 && WZ.step !== 5 ? 'visible' : 'hidden';
     const ok = WZ.step === 1 ? WZ.placed : WZ.step === 2 ? !!WZ.asset : WZ.step === 3 ? !!WZ.use : true;
-    $('wzNext').disabled = !ok;
-    $('wzNext').textContent = WZ.step === 4 ? (WZ.use === 'dossier' ? 'Projekt anlegen – zum Dossier' : 'Projekt anlegen – zur Makrolage') : 'Weiter';
+    $('wzNext').disabled = !ok; $('wzNext').style.visibility = WZ.step === 5 ? 'hidden' : 'visible';
+    $('wzNext').textContent = WZ.step === 4 ? 'Projekt anlegen' : WZ.step === 8 ? (WZ.use === 'dossier' ? 'Fertig – zum Dossier' : 'Fertig') : WZ.step >= 6 ? 'Weiter' : 'Weiter';
+    if (WZ.step >= 5) wzFill();
     if (WZ.step === 3) {
       const f = START_DEF.fam[WZ.asset] || '';
       if (!$('gsFam').dataset.touched) $('gsFam').value = f;
@@ -7449,7 +7487,49 @@ return maplibregl$1;
   $('wzUse').querySelectorAll('button').forEach(b => b.onclick = () => { WZ.use = b.dataset.v; wzShow(); });
   $('gsFam').onchange = () => { $('gsFam').dataset.touched = '1'; wzShow(); };
   $('wzBack').onclick = () => { if (WZ.step > 1) { WZ.step--; wzShow(); } };
-  $('wzNext').onclick = () => { if ($('wzNext').disabled) return; if (WZ.step < 4) { WZ.step++; wzShow(); } else wzFinish(); };
+  $('wzNext').onclick = () => { if ($('wzNext').disabled) return; if (WZ.step < 4 || (WZ.step >= 6 && WZ.step < 8)) { WZ.step++; wzShow(); } else if (WZ.step === 4) wzFinish(); else wzClose(); };
+  // ---- geführte Ergänzung nach dem Anlegen (läuft, während die Kennzahlen im Hintergrund rechnen)
+  let wzBusyT = 0;
+  const wzOrt = () => addrLines().ort || (P.kz && P.kz.city && P.kz.city.name) || '';
+  const wzBusyTxt = () => { const L = [...BUSY].filter(([, v]) => v && v.n > 0).map(([l]) => l); return L.length ? 'Im Hintergrund: ' + L.join(' · ') + ' …' : 'Kennzahlen sind berechnet.'; };
+  function wzTick() { document.querySelectorAll('#startCard .wz-busy').forEach(x => { x.textContent = wzBusyTxt(); }); if (!$('startCard').hidden && WZ.step >= 5) wzBusyT = setTimeout(wzTick, 1000); }
+  function wzFill() {
+    clearTimeout(wzBusyT); wzTick();
+    const ort = wzOrt(), A = P.asset || WZ.asset, B = P.brw || {}, M = (P.mm || {})[A] || {}, now = new Date().getFullYear();
+    if (WZ.step === 6) { const bp = borisPortal(); $('wzBrwOpen').textContent = bp.name + ' öffnen';
+      $('wzBrwTxt').textContent = P.region === 'BY' ? 'Der BayernAtlas öffnet direkt am Projektort mit eingeschalteten Bodenrichtwerten. Wert und Stichtag hier eintragen.'
+        : bp.name + ' öffnet in einem neuen Fenster, die Adresse liegt in der Zwischenablage (im Suchfeld mit Strg+V einfügen). Wert und Stichtag hier eintragen.';
+      $('wzBrwV').value = B.v || ''; $('wzBrwD').value = B.d || ''; $('wzBrwA').value = B.art || (A === 'wohnen' ? 'W' : 'G'); }
+    if (WZ.step === 7) { const w = A === 'wohnen';
+      $('wzMmH').innerHTML = w ? '<em>Mietspiegel</em>' : '<em>Marktmiete</em> ' + esc(ANAME[A]);
+      $('wzMmTxt').textContent = w ? 'Der qualifizierte bzw. einfache Mietspiegel der Gemeinde gibt die ortsübliche Vergleichsmiete. Die Suche öffnet sich für ' + (ort || 'die Gemeinde') + '; trag die Spanne oder den Mittelwert ein.'
+        : 'Für ' + ANAME[A] + ' gibt es keine frei abrufbaren Marktmieten. Die Suche findet Marktberichte der Makler (z. B. BNP, JLL, Colliers) für ' + (ort || 'den Standort') + '.';
+      $('wzMmOpen').textContent = w ? 'Mietspiegel ' + (ort || '') + ' suchen' : 'Marktbericht suchen';
+      $('wzMmV').value = M.v || ''; $('wzMmV2').value = M.v2 || ''; $('wzMmD').value = M.d || ''; $('wzMmS').value = M.src || (w && ort ? 'Mietspiegel ' + ort : ''); }
+    if (WZ.step === 8) { const PA = (P.prAuto && P.prAuto.items) || {}, ks = Object.keys(PA).filter(k => PA[k] && PA[k].t);
+      $('wzPrAuto').innerHTML = ks.length ? ks.map(k => `<dt>${esc((PR_ITEMS.find(x => x[0] === k) || [k, k])[1])}</dt><dd>${esc(PA[k].t)}</dd>`).join('') : '';
+      $('wzPrTxt').textContent = ks.length ? 'Diese Angaben hat ATLAS automatisch abgefragt. Ergänze, was fehlt – Einträge hier haben Vorrang.' : 'Für diesen Ort gibt es (noch) keinen angebundenen Planungsrecht-Dienst. Die Suche führt zu Geoportal bzw. Bebauungsplänen der Gemeinde.';
+      const pr = P.pr || {}; $('wzPrF').value = (pr.fnp || {}).t || ''; $('wzPrB').value = (pr.bplan || {}).t || ''; }
+  }
+  const gsearch = q => window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank', 'noopener');
+  $('wzMode').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.v === 'guide') { WZ.step = 6; wzShow(); } else wzClose(); });
+  $('wzBrwOpen').onclick = () => $('brwOpen').click();
+  const wzBrwSet = () => { const v = +$('wzBrwV').value; $('brwV').value = v > 0 ? v : ''; $('brwD').value = $('wzBrwD').value; $('brwA').value = $('wzBrwA').value; if (v > 0) $('brwT').value = ''; $('brwV').onchange(); };
+  ['wzBrwV', 'wzBrwD', 'wzBrwA'].forEach(id => $(id).onchange = wzBrwSet);
+  $('wzBrwNA').onclick = () => { $('wzBrwV').value = ''; $('brwV').value = ''; $('brwNA').click(); status('Bodenrichtwert als „nicht frei verfügbar“ eingetragen.'); };
+  $('wzMmOpen').onclick = () => { const A = P.asset || WZ.asset, ort = wzOrt(), y = new Date().getFullYear();
+    gsearch(A === 'wohnen' ? `Mietspiegel ${ort} ${y}` : `${{ buero: 'Büromarkt', light: 'Light Industrial Markt', logistik: 'Logistikmarkt', fue: 'Büromarkt' }[A] || 'Marktbericht'} ${ort} Marktbericht ${y}`); };
+  const wzMmSet = () => { const A = P.asset || WZ.asset, v = +$('wzMmV').value; P.mm = P.mm || {};
+    if (v > 0) P.mm[A] = Object.assign({}, P.mm[A] || {}, { v, v2: +$('wzMmV2').value || null, art: A === 'wohnen' ? 'spiegel' : (P.mm[A] || {}).art || 'neu', d: $('wzMmD').value.trim(), src: $('wzMmS').value.trim(), t: '' });
+    try { mmSync(); } catch (e) {} renderKz(); snap(); };
+  ['wzMmV', 'wzMmV2', 'wzMmD', 'wzMmS'].forEach(id => $(id).onchange = wzMmSet);
+  $('wzPrOpen').onclick = () => gsearch(`Bebauungsplan ${wzOrt()} Geoportal`);
+  const wzPrSet = (k, id) => { const t = $(id).value.trim(); P.pr = P.pr || {}; if (t) P.pr[k] = { t, src: 'manuell', d: new Date().toLocaleDateString('de-DE') }; else delete P.pr[k]; renderKz(); snap(); };
+  $('wzPrF').onchange = () => wzPrSet('fnp', 'wzPrF'); $('wzPrB').onchange = () => wzPrSet('bplan', 'wzPrB');
+  function wzClose() {
+    clearTimeout(wzBusyT); showStart(false); syncKzUI(); snap();
+    const U = (START_DEF.use[WZ.use] || START_DEF.use.steckbrief); if (U.tab === 'kz') showKz(); else setTab(U.tab);
+  }
   $('gsGo').onclick = async () => {
     const q = $('gsQ').value.trim(); if (!q) return;
     const box = $('gsRes'), c = parseCoords(q);
@@ -7473,7 +7553,7 @@ return maplibregl$1;
   };
   $('gsQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('gsGo').click(); });
   $('gsName').addEventListener('input', () => { P.name = $('gsName').value; $('projName').value = P.name; syncProjLine(); repaint(); });
-  $('gsLater').onclick = () => { P.started = true; showStart(false); snap(); };
+  $('gsLater').onclick = () => { P.started = true; if (WZ.step >= 5) return wzClose(); showStart(false); snap(); };
   function wzFinish() {
     const p = wzPlan(), fam = $('gsFam').value;
     P.asset = WZ.asset; P.use = WZ.use; P.started = true;
@@ -7481,10 +7561,10 @@ return maplibregl$1;
     if (fam) for (const kk of KINDS) { const id = S.presets[famId(fam, kk)] ? famId(fam, kk) : Object.keys(S.presets).find(i => S.presets[i].fam === fam && S.presets[i].base === kk); if (id) S.use[kk] = id; }
     S.ovPreset = p.U.ov; S.miPreset = p.U.mi; S.mkPreset = p.U.mk; S.scale = p.mi; S.mkScale = p.mk; S.ovScale = String(p.ov);
     P.miCenter = [P.lon, P.lat]; P.mkCenter = [P.lon, P.lat]; P.ov.center = [P.lon, P.lat];
-    showStart(false); saveS(); syncAllUI(); syncAllPresets(); syncKzUI(); snap();
-    if (p.U.tab === 'kz') showKz(); else setTab(p.U.tab);
+    saveS(); syncAllUI(); syncAllPresets(); syncKzUI(); snap();
     if ($('wzCalc').checked) $('calcAll').click();
     status(`Projekt angelegt: ${ANAME[WZ.asset]}, ${p.U.txt}. Alles wird automatisch gespeichert.`);
+    WZ.step = 5; wzShow();          // weiter mit der freiwilligen, geführten Ergänzung (Bodenrichtwert, Miete, Planungsrecht)
   }
   const wasKz = store.get('tab') === 'kz';
   setTab(active); if (wasKz) showKz();
