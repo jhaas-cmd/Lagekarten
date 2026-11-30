@@ -5452,14 +5452,20 @@ return maplibregl$1;
     const pts = [{ v: Z.res.r ? Z.res.r / 100 : null, n: 'Radius', c: '#14284B', r: 4.6 }, { v: RG && RG.z && RG.z.r ? RG.z.r : null, n: 'Region', c: '#4F7CC0', r: 4 }, { v: DE.r ? DE.r / 100 : null, n: 'DE', c: '#8A97AB', r: 3.4 }];
     const all = [...S1, ...S2, ...S3].map(p => p[1]).concat(pts.map(p => p.v), proj ? [proj] : [], spg ? [+spg.v, +spg.v2 || 0] : []).filter(v => v > 0); if (!all.length) return null;
     const xs = [...S1, ...S2, ...S3].map(p => p[0]).concat([2022, now], spg ? [spgY] : []), xa = Math.min(...xs), xb = Math.max(...xs);
-    const W = 480, H = 236, L = 28, R = 104, T = 34, B = 22, lo = Math.max(0, Math.floor(Math.min(...all) * 0.8 / 2) * 2), hi = Math.ceil(Math.max(...all) * 1.08 / 2) * 2, [fid, defs] = fxDef();
+    const W = 480, H = 236, L = 28, R = 104, T = 34, B = 22, lo = Math.max(0, Math.floor(Math.min(...all) * 0.8 / 2) * 2), hi = Math.ceil(Math.max(...all) * 1.08 / 2) * 2, [fid, defs0] = fxDef();
+    // weicher, tiefer Schlagschatten unter den Linien (wie in Julius' Vorlage)
+    const lid = 'fx' + (++FXN), defs = defs0 + `<defs><filter id="${lid}" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="7" stdDeviation="4.5" flood-color="#14284B" flood-opacity=".22"/></filter></defs>`;
     const X = y => L + (y - xa) / Math.max(1, xb - xa) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B), pl = S => S.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
     let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + svgB(0, 12, 'Mietentwicklung Wohnen', { s: 11.5, c: '#14284B', w: 700 }) + svgB(0, 24, '€/m² nettokalt · Linien: Angebotsmiete (BBSR) · Punkte: Bestandsmiete Zensus 2022', { s: 7.5 });
-    for (let v = lo; v <= hi; v += (hi - lo) > 16 ? 4 : 2) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E6EAF2" stroke-width=".6"/>` + svgB(L - 4, y + 3, String(v), { s: 7.5, a: 'end' }); }
-    for (let yy = Math.ceil(xa / 2) * 2; yy <= xb; yy += 2) s += svgB(X(yy), H - 7, String(yy), { s: 7.5, a: 'middle' });
+    for (let v = lo; v <= hi; v += (hi - lo) > 16 ? 4 : 2) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EEF2F8" stroke-width=".5"/>` + svgB(L - 4, y + 3, String(v), { s: 7.5, a: 'end', c: '#8AA3CC' }); }
+    // vertikales Raster je Jahr (alle zwei Jahre beschriftet)
+    for (let yy = xa; yy <= xb; yy++) s += `<line x1="${X(yy)}" x2="${X(yy)}" y1="${T - 4}" y2="${Y(lo)}" stroke="#C9D6EC" stroke-width="${yy % 2 ? .4 : .7}" stroke-opacity="${yy % 2 ? .6 : 1}"/>`;
+    for (let yy = Math.ceil(xa / 2) * 2; yy <= xb; yy += 2) s += svgB(X(yy), H - 7, String(yy), { s: 7.5, a: 'middle', c: '#8AA3CC', w: 600 });
     if (S1.length > 1) s += `<polygon points="${X(S1[0][0])},${Y(lo)} ${pl(S1)} ${X(S1[S1.length - 1][0])},${Y(lo)}" fill="#255AA8" fill-opacity=".10"/>`;
-    const line = (S, c, w, op, dash, f) => S.length > 1 ? `<polyline fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash ? ' stroke-dasharray="3 2.5"' : ''}${f ? ` filter="url(#${fid})"` : ''} points="${pl(S)}"/>` : '';
-    s += line(S3, '#8A97AB', 1.3, 1, true) + line(S2, '#4F7CC0', 1.8, 0.95) + line(S1, '#14284B', 2.6, 1, false, true);
+    const line = (S, c, w, op, dash, f) => S.length > 1 ? `<polyline fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash ? ' stroke-dasharray="3 2.5"' : ''}${f ? ` filter="url(#${lid})"` : ''} points="${pl(S)}"/>` : '';
+    s += line(S3, '#8A97AB', 1.3, 1, true) + line(S2, '#4F7CC0', 2, 0.95, false, true) + line(S1, '#14284B', 2.8, 1, false, true);
+    // Messpunkte auf der Kreislinie (weiß umrandet)
+    S1.forEach(p => { s += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#14284B" stroke="#fff" stroke-width="1"/>`; });
     if (cagr != null && y1 < now) s += `<line x1="${X(y1)}" y1="${Y(S1[S1.length - 1][1])}" x2="${X(now)}" y2="${Y(proj)}" stroke="#14284B" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="${X(now)}" cy="${Y(proj)}" r="4" fill="#fff" stroke="#14284B" stroke-width="1.8" filter="url(#${fid})"/>`;
     pts.filter(p => p.v).forEach(p => { s += `<circle cx="${X(2022)}" cy="${Y(p.v)}" r="${p.r}" fill="${p.c}" stroke="#fff" stroke-width="1.2" filter="url(#${fid})"/>`; });
     pts.filter(p => p.v).sort((a, b) => Y(a.v) - Y(b.v)).reduce((ly, p) => { const y = Math.max(Y(p.v) + 3, ly + 9); s += svgB(X(2022) - 8, y, 'Bestand ' + p.n + ' ' + fmtN(p.v, 1, ''), { s: 7.3, c: p.c, a: 'end', w: 600 }); return y; }, -99);
