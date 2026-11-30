@@ -61,7 +61,7 @@ def num(x):
 src = sys.argv[1]
 f = gzip.open(src, 'rt', encoding='utf-8-sig') if src.endswith('.gz') else open(src, encoding='utf-8-sig')
 next(f)
-KR = collections.defaultdict(dict); GE = collections.defaultdict(dict); LA = collections.defaultdict(dict); BU = collections.defaultdict(dict)
+RO = collections.defaultdict(dict); KR = collections.defaultdict(dict); GE = collections.defaultdict(dict); LA = collections.defaultdict(dict); BU = collections.defaultdict(dict)
 nK, nG, title = {}, {}, {}
 for line in f:
     c = line.rstrip('\n').split(';')
@@ -69,7 +69,7 @@ for line in f:
     s = SEL.get(c[2])
     if not s: continue
     rb = c[4]
-    if rb not in ('Kreise', 'Gemeinden', 'Bundesländer', 'Bund'): continue
+    if rb not in ('Kreise', 'Gemeinden', 'Bundesländer', 'Bund', 'Raumordnungsregionen'): continue
     try: y = int(c[7])
     except ValueError: continue
     v = num(c[8]); i = s[0]
@@ -82,6 +82,9 @@ for line in f:
     elif rb == 'Gemeinden':
         if not s[3] or y < Y_GEM: continue
         a = k.zfill(8); nG[a] = c[6]; GE[(i, a)][y] = v
+    elif rb == 'Raumordnungsregionen':
+        if y < Y_KRE: continue
+        RO[(i, k.zfill(4))][y] = v
     elif rb == 'Bundesländer':
         if y < Y_KRE: continue
         LA[(i, k.zfill(2)[:2])][y] = v
@@ -104,6 +107,27 @@ for i in sorted(set(ind) | set(gemInd)):
 for (i, a), s in KR.items(): out['v'].setdefault(i, {})[a] = series(s, meta[i][2])
 for (i, l), s in LA.items(): out['land'].setdefault(i, {})[l] = series(s, meta[i][2])
 for i, s in BU.items(): out['de'][i] = series(s, meta[i][2])
+# Raumordnungsregionen (BBSR): Werte direkt aus INKAR; Zuordnung Kreis → Region aus der BBSR-Referenzdatei (optional 2. Argument)
+if len(sys.argv) > 2:
+    import openpyxl
+    ws = openpyxl.load_workbook(sys.argv[2], read_only=True)['Kreisreferenz']; rows = list(ws.iter_rows(values_only=True)); h = rows[0]
+    iK, iR, iN = h.index('KRS2023'), h.index('KRO2023'), h.index('KRO_NAME')
+    out['kro'] = {str(r[iK]).zfill(8)[:5]: str(r[iR]).zfill(4) for r in rows[2:] if r[iK] is not None}
+    out['rorN'] = {str(r[iR]).zfill(4): r[iN] for r in rows[2:] if r[iK] is not None}
+    out['ror'] = {}
+    for (i, c), s in RO.items(): out['ror'].setdefault(i, {})[c] = series(s, meta[i][2])
+    # Indikatoren ohne Regionswert (z. B. Angebotsmiete nur je Kreis): Mittel der Kreise, gewichtet mit Einwohnern
+    for i in out['v']:
+        if i in out['ror'] or i == 'bev': continue
+        acc = collections.defaultdict(lambda: collections.defaultdict(lambda: [0.0, 0.0]))
+        for a, ser in out['v'][i].items():
+            c = out['kro'].get(a); bw = out['v'].get('bev', {}).get(a, {})
+            if not c or not bw: continue
+            wl = bw[max(bw)]
+            for y, v in ser.items(): acc[c][y][0] += v * wl; acc[c][y][1] += wl
+        if meta[i][1] in ('%', '€', '€/m²', 'Jahre', 'm²', 'Personen') or i in ('amiete', 'baul'):
+            out['ror'][i] = {c: {y: rnd(a / b, meta[i][2]) for y, (a, b) in sorted(d.items()) if b} for c, d in acc.items()}
+            out['ind'][i]['rorCalc'] = True
 os.makedirs('daten/inkar/gemeinden', exist_ok=True); os.makedirs('daten/mieten', exist_ok=True)
 json.dump(out, open('daten/inkar/kreise.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 byL = collections.defaultdict(lambda: {'n': {}, 'v': {}})
