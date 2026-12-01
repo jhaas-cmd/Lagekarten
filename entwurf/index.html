@@ -5406,9 +5406,11 @@ return maplibregl$1;
     uni: { n: 'Hochschule', u: [3000, 15000], l: [5000, 30000] }, forsch: { n: 'Forschungseinrichtung', u: [3000, 15000], l: [5000, 30000] }
   };
   // städtische Bewertungsschwellen: U-/Stadtbahn in der Nähe oder Großstadt (≥ 100.000 EW) im Umkreis von 25 km (Julius 1.12.: Grünwald städtisch)
-  const urbanNow = () => !!(P.kz && P.kz.infra && P.kz.infra.urban) || (P.lon != null && CITIES.some(c => c[4] >= 100000 && crow([P.lon, P.lat], [c[1], c[2]]) < 25));
+  const urbanNow = () => !!(P.kz && P.kz.infra && P.kz.infra.urban) || (P.lon != null && CITIES.some(c => { const d = crow([P.lon, P.lat], [c[1], c[2]]); return c[4] >= 500000 ? d < 25 : c[4] >= 100000 && d < 10; }));   // Metropole 25 km, Großstadt 10 km (Julius 1.12.: Leipheim ländlich)
   const infraD = id => { const I = P.kz && P.kz.infra && P.kz.infra.items ? P.kz.infra.items[id] : null; return I && I.d != null ? I.d : null; };
-  const opvD = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'); return a == null ? b : b == null ? a : Math.min(a, b); };
+  // nächster Bahnhof aus der Verkehrsanbindung, wenn die Einrichtungssuche keinen Halt gefunden hat (Tegernsee: 4,2 km)
+  const stKpi = () => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === 'st') : null; return A && A.km != null ? A : null; };
+  const opvD = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'), m = a == null ? b : b == null ? a : Math.min(a, b); if (m != null) return m; const S = stKpi(); return S ? Math.round(S.km * 1000) : null; };
   // liegt der Standort in der Großstadt selbst (Name aus dem Ziel „Zentrum …“ gegen Ort/Anschrift/Stadtvergleich)?
   function inBigCity() { const A = (P.kpiList || []).find(x => x.key === 'zc'), nm = A && String(A.label || '').replace(/^Zentrum\s+/, ''); if (!nm) return false;
     return String(P.place || '').split(',').some(x => x.trim() === nm) || !!(P.kz && P.kz.city && P.kz.city.name === nm) || !!(P.addr && Object.values(P.addr).includes(nm)); }
@@ -6368,7 +6370,7 @@ return maplibregl$1;
     const urb = urbanNow(), out = [];
     const ids = asset === 'wohnen' ? ['nahv', 'opv', 'erhol', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['uni', 'forsch', 'opv', 'gastro', 'nahv'] : asset === 'buero' ? ['opv', 'gastro', 'nahv', 'hotel', 'kita'] : ['opv', 'gastro', 'nahv'];
     const I = P.kz && P.kz.infra && P.kz.infra.items || {};
-    const opNm = () => { const a = urb ? I.ubahn : null, b = I.bahn; const x = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; return x && x.nm || ''; };
+    const opNm = () => { const a = urb ? I.ubahn : null, b = I.bahn; const x = a && a.d != null && (!b || b.d == null || a.d <= b.d) ? a : b; return x && x.d != null ? x.nm || '' : (stKpi() ? stKpi().label : ''); };
     for (const id of ids) {
       const M = MIK[id], d = id === 'opv' ? opvD() : infraD(id);
       if (d == null) { const E = id === 'opv' ? (I.bahn || {}) : (I[id] || {}); if (E.far) out.push({ g: 'n', id, n: M.n, nm: '', dist: 'über ' + fmtK(E.far), bm: { m: '–', t: null }, p: 0 });

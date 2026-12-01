@@ -412,3 +412,5 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Ländliche Musterlagen (21:40): Tegernsee (Baumgartenstraße, Spitzenlage) 75 · Leipheim (Hermann-Köhl-Str., Konversion, einfach) 48.
 - `wohnlageAt`: liegen im Umkreis 300 m keine bewohnten Zellen (Konversions-/Neubaufläche, z. B. Leipheim), weiter mit 600 m, dann 1 km (`rr`, Hinweis im Wohnlage-Block); `none` erst ohne Bewohner in 1 km. Alte `none`-Ergebnisse ohne `v2` machen die Kennzahlen veraltet (`kzStale`).
 - `SF.rent`: Wert mit Bezugsjahr („17,74 €/m² (2024, Standort)“), weil der Kernwert auf das laufende Jahr fortgeschrieben ist.
+- `urbanNow` (Julius 21:44): städtisch im Umkreis 25 km um Metropolen ≥ 500.000 EW, 10 km um Großstädte ≥ 100.000 EW (Leipheim ländlich, Grünwald städtisch). Busse zählen nicht (auf dem Land kein Unterschied).
+- ÖPNV-Halt ohne Fund in der Einrichtungssuche: Rückfall auf den Bahnhof aus der Verkehrsanbindung (`stKpi`, Straßen-km), statt „nicht ermittelt“.
