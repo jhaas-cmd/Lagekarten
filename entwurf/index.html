@@ -232,7 +232,7 @@ return maplibregl$1;
   .kzrep .lscale b { top: -5px; width: 6px; height: 16px; margin-left: -3px; border-radius: 3px; background: #14284B; box-shadow: 0 0 0 2px #fff; }
   .kzrep .lage .idx small { color: var(--navy); } .kzrep .lage .idx small.pos { color: var(--ok); } .kzrep .lage .idx small.neg { color: var(--bad); } .kzrep .lage .idx small.mid { color: var(--am); }
   .kzrep .lage li i { border-radius: 50%; width: 8px; height: 8px; background: var(--ok); } .kzrep .lage li.neg i { background: var(--bad); }
-  .kzrep .kzmap img, .kzrep .kzmap .ph { border-radius: 14px; }
+  .kzrep .kzmap img, .kzrep .kzmap .ph { border-radius: 14px; } .kzrep .kzmap .ph.fail { cursor: pointer; } @media print { .kzrep .kzmap .ph.fail u { text-decoration: none; } }
   .kzrep th { white-space: nowrap; } .kzrep td.nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; width: 34%; }
   .kzrep td { vertical-align: middle; } .kzrep td.e { text-align: right; width: 140px; }
   .kzrep .kzmap figcaption { font: 500 8.5px var(--font); letter-spacing: .16em; text-transform: uppercase; }
@@ -523,6 +523,9 @@ return maplibregl$1;
   .wiz .wz-sum dd { margin: 0; color: #1A1F26; } .wiz .wz-sum dd small { color: #5A6B85; }
   .wiz .wz-busy { font-size: 11px; color: #255AA8; background: #EEF3FA; border-radius: 8px; padding: 7px 10px; margin: 0 0 10px; } .wiz .wz-busy:empty { display: none; }
   .wiz .wz-step > button { margin: 4px 0 10px; }
+  .wiz #wzBrwNA.on { border-color: #14284B; background: #EEF2F8; color: #14284B; font-weight: 600; } .wiz #wzBrwNA.on::before { content: '✓ '; color: #F0642D; }
+  .wiz .wz-warn { font-size: 12px; color: #B3261E; background: #FCEDEC; border-radius: 8px; padding: 7px 10px; margin: 0; }
+  .kzrep .prx { color: #C0392B; font-weight: 600; }
   .wiz .wz-foot { display: flex; gap: 10px; padding: 14px 22px 18px; } .wiz .wz-foot .spacer { flex: 1; }
   .famgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .famgrid button { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 7px 8px 8px; border-radius: 9px; text-align: left; white-space: normal; height: auto; background: #F6F7F9; border: 1.5px solid transparent; box-shadow: none; }
@@ -663,7 +666,7 @@ return maplibregl$1;
           <label class="f">oder Freitext<input type="text" id="mmT" placeholder="z. B. Marktmiete wird über Makler eingeholt"></label>
           <p class="hint">Gilt nur für die oben gewählte Assetklasse – je Assetklasse ein eigener Wert. Für Wohnen zeigt ATLAS zusätzlich die Zensus-Bestandsmiete (alle laufenden Verträge, daher niedriger als der Markt). Frei abrufbare Marktmieten für Büro, Light Industrial und Logistik gibt es nicht; Quelle bitte angeben.</p></div>
         <div class="tier"><b>Bodenrichtwert</b>
-          <div class="row"><label class="f">€/m²<input type="number" id="brwV" min="0" step="10"></label><label class="f">Stichtag<input type="text" id="brwD" placeholder="01.01.2024"></label></div>
+          <div class="row"><label class="f">€/m²<input type="number" id="brwV" min="0" step="10"></label><label class="f">Stichtag<input type="text" id="brwD" placeholder="01.01.2026"></label></div>
           <div class="row"><label class="f">Nutzung<select id="brwA"><option value="W">Wohnen</option><option value="M">gemischt</option><option value="G">Gewerbe</option><option value="S">Sonstiges</option></select></label>
             <button id="brwOpen" style="align-self:end">BORIS öffnen</button></div>
           <label class="f">oder Freitext<input type="text" id="brwT" placeholder="z. B. nicht frei verfügbar – muss eingeholt werden"></label>
@@ -770,7 +773,7 @@ return maplibregl$1;
         <p class="wz-busy wzb2"></p>
         <p id="wzBrwTxt"></p>
         <button id="wzBrwOpen" class="primary">Portal öffnen</button>
-        <div class="row"><label class="f">€/m²<input type="number" id="wzBrwV" min="0" step="10"></label><label class="f">Stichtag<input type="text" id="wzBrwD" placeholder="01.01.2024"></label>
+        <div class="row"><label class="f">€/m²<input type="number" id="wzBrwV" min="0" step="10"></label><label class="f">Stichtag<input type="text" id="wzBrwD" placeholder="01.01.2026"></label>
           <label class="f">Nutzung<select id="wzBrwA"><option value="W">Wohnen</option><option value="M">gemischt</option><option value="G">Gewerbe</option><option value="S">Sonstiges</option></select></label></div>
         <button id="wzBrwNA" style="font-size:11px">nicht frei verfügbar – muss eingeholt werden</button>
       </div>
@@ -788,8 +791,14 @@ return maplibregl$1;
         <dl class="wz-sum" id="wzPrAuto"></dl>
         <p id="wzPrTxt"></p>
         <button id="wzPrOpen">Bebauungspläne der Gemeinde suchen</button>
-        <label class="f">Flächennutzungsplan / Widmung<input type="text" id="wzPrF" placeholder="z. B. WA – Allgemeines Wohngebiet"></label>
-        <label class="f">Bebauungsplan<input type="text" id="wzPrB" placeholder="z. B. Nr. 1234, rechtskräftig seit 2011 – oder: § 34 BauGB"></label>
+        <label class="f">Flächennutzungsplan / Widmung<select id="wzPrFs"><option value="">– nicht eingetragen –</option></select></label>
+        <label class="f" id="wzPrFl" hidden>Eigener Text<input type="text" id="wzPrF" placeholder="z. B. Fläche für Gemeinbedarf"></label>
+        <p class="wz-warn" id="wzPrWarn" hidden></p>
+        <label class="f">Bebauungsplan · Baurecht<select id="wzPrBs"><option value="">– nicht eingetragen –</option>
+          <option value="30">§ 30 B-Plan – bebaubar nach qualifiziertem Bebauungsplan (§ 30 BauGB)</option>
+          <option value="34">§ 34 Innenbereich – bebaubar nach § 34 BauGB</option>
+          <option value="35">§ 35 Außenbereich – Außenbereich nach § 35 BauGB</option></select></label>
+        <div class="row" id="wzPrBx" hidden><label class="f">Nummer B-Plan<input type="text" id="wzPrBn" placeholder="z. B. Nr. 1234"></label><label class="f">Rechtskraft seit<input type="text" id="wzPrBd" placeholder="TT.MM.JJJJ"></label></div>
       </div>
       <div class="wz-foot"><button id="wzBack">Zurück</button><span class="spacer"></span><button id="wzNext" class="primary">Weiter</button></div>
     </div>
@@ -5150,7 +5159,7 @@ return maplibregl$1;
   const brwSet = () => { const v = +$('brwV').value, t = $('brwT').value.trim();
     P.brw = v > 0 || t ? { v: v > 0 ? v : null, t, d: $('brwD').value.trim(), art: $('brwA').value, src: P.region === 'BY' ? 'BORIS-Bayern' : P.region === 'BW' ? 'BORIS-BW' : 'BORIS' } : null; renderKz(); snap(); };
   ['brwV', 'brwD', 'brwA', 'brwT'].forEach(id => $(id).onchange = brwSet);
-  $('brwNA').onclick = () => { $('brwT').value = 'Bodenrichtwert an dieser Stelle nicht frei verfügbar – muss eingeholt werden'; brwSet(); };
+  $('brwNA').onclick = () => { $('brwT').value = BRW_NA; brwSet(); };
   // Bodenrichtwert-Portal je Bundesland: nur Weiterleitung an den Projektort (keine automatische Datenübernahme)
   function utm32(lon, lat) {                       // WGS84 → ETRS89/UTM Zone 32N (EPSG:25832)
     const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), R = Math.PI / 180;
@@ -5873,6 +5882,17 @@ return maplibregl$1;
     ['fnp', 'Flächennutzungsplan'], ['bplan', 'Bebauungsplan'], ['erhalt', 'Erhaltungssatzung · Milieuschutz'], ['denkmal', 'Denkmalschutz'],
     ['sanierung', 'Sanierungsgebiet'], ['stellpl', 'Stellplatzsatzung'], ['gestalt', 'Gestaltungssatzung'], ['baum', 'Baumschutz']
   ];
+  // Widmungen (FNP: Bauflächen, B-Plan/BauNVO: Baugebiete) zur Auswahl im Projekteinstieg; Konflikt je Assetklasse → Warnung, im Dossier rot
+  const WIDM = [['W', 'Wohnbaufläche'], ['M', 'Gemischte Baufläche'], ['G', 'Gewerbliche Baufläche'], ['S', 'Sonderbaufläche'],
+    ['WA', 'Allgemeines Wohngebiet'], ['WR', 'Reines Wohngebiet'], ['WB', 'Besonderes Wohngebiet'], ['WS', 'Kleinsiedlungsgebiet'],
+    ['MU', 'Urbanes Gebiet'], ['MD', 'Dorfgebiet'], ['MDW', 'Dörfliches Wohngebiet'], ['MI', 'Mischgebiet'], ['MK', 'Kerngebiet'],
+    ['GE', 'Gewerbegebiet'], ['GI', 'Industriegebiet'], ['SO', 'Sondergebiet']];
+  const WIDMN = Object.fromEntries(WIDM);
+  const WIDM_X = { wohnen: ['G', 'GE', 'GI'], buero: ['W', 'WR', 'WS'], fue: ['W', 'WR', 'WS'], light: ['W', 'WA', 'WR', 'WB', 'WS', 'MDW'], logistik: ['W', 'WA', 'WR', 'WB', 'WS', 'MDW', 'MU', 'MK'] };
+  const prConflict = (code, asset) => !!code && (WIDM_X[asset] || []).includes(code);
+  const bplanText = (k, nr, rk) => k === '30' ? 'qualifizierter Bebauungsplan (§ 30 BauGB)' + (nr ? ' ' + (/^nr/i.test(nr) ? nr : 'Nr. ' + nr) : '') + (rk ? ', rechtskräftig seit ' + rk : '')
+    : k === '34' ? 'Innenbereich, bebaubar nach § 34 BauGB' : k === '35' ? 'Außenbereich nach § 35 BauGB' : '';
+  const BRW_STICHTAG = '01.01.2026', BRW_NA = 'Bodenrichtwert an dieser Stelle nicht frei verfügbar – muss eingeholt werden';
   // ===================== Planungsrecht automatisch (Bayern: Denkmalliste BLfD; München: Geoportal der Stadt) =====================
   // Abfrage am Projektpunkt (WMS-Sachauskunft), Ergebnis in P.prAuto = {at, lon, lat, items: {key: {t, src, d}}}; manuelle Angaben in P.pr haben Vorrang
   const PR_SRC = {
@@ -6067,7 +6087,7 @@ return maplibregl$1;
     const PRA = (P.prAuto && P.prAuto.lon === P.lon && P.prAuto.lat === P.lat && P.prAuto.items) || {}, PR = Object.assign({}, PRA, Object.fromEntries(Object.entries(P.pr || {}).filter(([k, v]) => v && v.t))), B = P.brw;
     // kompakt in zwei Spalten (höchstens ¼ Seite): je Merkmal Angabe und Quelle
     const prCell = (n, t, src) => `<td class="nm">${n}</td><td class="pv">${t}${src ? `<small>${src}</small>` : ''}</td>`;
-    const prList = PR_ITEMS.map(([k, n]) => { const e = PR[k]; return prCell(n, e && e.t ? esc(e.t) : '<span class="ng">nicht geprüft</span>', e && e.src ? esc(e.src) + (e.d ? ', ' + esc(e.d) : '') : ''); })
+    const prList = PR_ITEMS.map(([k, n]) => { const e = PR[k]; return prCell(n, e && e.t ? (k === 'fnp' && e.code && prConflict(e.code, kzSet().asset) ? `<span class="prx">${esc(e.t)} · passt nicht zur Nutzung</span>` : esc(e.t)) : '<span class="ng">nicht geprüft</span>', e && e.src ? esc(e.src) + (e.d ? ', ' + esc(e.d) : '') : ''); })
       .concat([prCell('Bodenrichtwert', B && +B.v > 0 ? fmtN(+B.v, 0, '€/m²') + (B.d ? ' · Stichtag ' + esc(B.d) : '') : B && B.t ? esc(B.t) : '<span class="ng">nicht eingetragen</span>', B && +B.v > 0 ? esc(B.src || 'BORIS') + ', eingetragen' : '')]);
     let prRows = ''; for (let i = 0; i < prList.length; i += 2) prRows += `<tr>${prList[i]}${prList[i + 1] || '<td></td><td></td>'}</tr>`;
     const prHas = PR_ITEMS.some(([k]) => PR[k] && PR[k].t) || (B && (+B.v > 0 || B.t));
@@ -6395,7 +6415,7 @@ return maplibregl$1;
   function dosFigHtml(id) {
     const D = DOSM[id], X = DSH[id], ok = X.key === dosKey(id);
     if (!ok && P.kz) setTimeout(() => dosShot(id).catch(() => {}), 30);
-    return `<figure class="kzmap dmap dmap-${id}" id="${DOSFIG[id]}">${ok && X.url ? `<img src="${X.url}" alt="${esc(D.cap)}">` : `<div class="ph">${ok && X.fail ? 'Karte gerade nicht verfügbar' : 'Karte wird erstellt …'}</div>`}<figcaption>${esc(D.cap)} · M 1:${D.sc.toLocaleString('de-DE')}</figcaption></figure>`;
+    return `<figure class="kzmap dmap dmap-${id}" id="${DOSFIG[id]}">${ok && X.url ? `<img src="${X.url}" alt="${esc(D.cap)}">` : (ok && X.fail ? `<div class="ph fail" data-dosretry="${id}" title="Karte neu erstellen">Karte gerade nicht verfügbar · <u>neu laden</u></div>` : `<div class="ph">Karte wird erstellt …</div>`)}<figcaption>${esc(D.cap)} · M 1:${D.sc.toLocaleString('de-DE')}</figcaption></figure>`;
   }
   function dosFig(id) { const f = $(DOSFIG[id]); if (!f || DSH[id].key !== dosKey(id)) return; const d = document.createElement('div'); d.innerHTML = dosFigHtml(id); f.replaceWith(d.firstChild); }
   let dosChain = Promise.resolve();
@@ -6410,11 +6430,16 @@ return maplibregl$1;
         const bk = dosBaseKey(id); let B = DBASE[id];
         if (!B || B.key !== bk) { B = await renderDos(id); B.key = bk; DBASE[id] = B; }
         if (DSH[id] === X) X.url = composeShot(B, id, id === 'mik' ? mikMarks().map(m => Object.assign({}, m)) : []);
-      } catch (e) { X.fail = true; console.warn('Dossier-Karte', id, e.message); }
+      } catch (e) { console.warn('Dossier-Karte', id, e.message);
+        // bis zu zweimal automatisch neu versuchen (z. B. Kacheln beim ersten Abruf zu langsam, Grafikkontext belegt)
+        X.tries = (X0.rk === key ? X0.tries || 0 : 0) + 1;
+        if (X.tries <= 2 && DSH[id] === X) { X.run = null; setTimeout(() => { if (DSH[id] === X) { DSH[id] = { key: '', tries: X.tries, rk: key }; dosShot(id); } }, 4000); return; }
+        X.fail = true; }
       X.run = null; dosFig(id);
     });
     return X.run;
   }
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-dosretry]'); if (!t) return; const id = t.dataset.dosretry; delete DBASE[id]; DSH[id] = { key: '' }; t.textContent = 'Karte wird erstellt …'; dosShot(id); });
   async function mapShot() { if (!P.kz) return; await dosShot('ov'); await dosShot('mak'); await dosShot('mik'); }
   // ===================== Erreichbarkeitskarte (Mikrolage): nächste Einrichtungen als eingefärbte Gebäude =====================
   const ACOL = { erhol: '#4E9A5B', nahv: '#14284B', kita: '#F0642D', schule: '#E39A3B', arzt: '#6F88AE', apo: '#3A8F9C', gastro: '#C9A227', hotel: '#8A6FB0', opv: '#255AA8', uni: '#255AA8', forsch: '#5A6B85' };
@@ -6505,7 +6530,7 @@ return maplibregl$1;
     hookPatterns(map, k, pr);
     try {
       // fehlen einzelne Kacheln (z. B. Höhendaten), wird nach 30 s gezeichnet, was da ist
-      await new Promise((res, rej) => { let ok = false; const t = setTimeout(() => ok || map.isStyleLoaded() ? res() : rej(new Error('Karte lädt nicht')), 30000);
+      await new Promise((res, rej) => { let ok = false; const t = setTimeout(() => ok || (map.style && map.style._loaded) ? res() : rej(new Error('Karte lädt nicht')), 45000);
         map.once('load', () => { ok = true; map.once('idle', () => { clearTimeout(t); res(); }); }); });
       let cats = [];
       if (D.map) try { const fc = dosMapping(map); cats = fc.cats; map.getSource('mapgeo').setData(fc); await mapIdle(map, 10000); } catch (e) { console.warn('Dossier-Mapping', e.message); }
@@ -6616,8 +6641,13 @@ return maplibregl$1;
     g.fillStyle = 'rgba(60,66,74,.8)'; g.font = `400 ${mm(1.6)}px ${F}`; g.textBaseline = 'alphabetic'; g.fillText('© OpenStreetMap-Mitwirkende', mm(3), mm(4.5));
     return c.toDataURL('image/jpeg', 0.9);
   }
-  $('kzPrint').onclick = () => {
+  $('kzPrint').onclick = async () => {
     if (!P.kz) { status('Bitte zuerst die Kennzahlen berechnen.'); return; }
+    // Dossier-Karten erst fertig erstellen lassen (höchstens 90 s), fehlgeschlagene noch einmal versuchen
+    if (kzView !== 'anh') { const ids = ['ov', 'mak', 'mik'].filter(id => id !== 'mik' || P.kz.infra), ready = id => DSH[id].key === dosKey(id) && (DSH[id].url || DSH[id].fail);
+      if (ids.some(id => !(DSH[id].key === dosKey(id) && DSH[id].url))) { status('Die Karten werden noch fertig erstellt – der Druck startet gleich …');
+        ids.forEach(id => { if (DSH[id].fail) { delete DBASE[id]; DSH[id] = { key: '' }; } dosShot(id).catch(() => {}); });
+        for (let t = 0; t < 180 && !ids.every(ready); t++) await new Promise(r => setTimeout(r, 500)); } }
     let pa = $('printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
     const vw = $('kzRep').querySelector(kzView === 'anh' ? '.dv-anh' : '.dv-dos');
     pa.innerHTML = '<div class="kzrep">' + (vw || $('kzRep')).innerHTML.replace(/(id="|url\(#)(fx\d+)/g, '$1p$2') + '</div>';
@@ -7749,7 +7779,8 @@ return maplibregl$1;
     if (WZ.step === 6) { const bp = borisPortal(); $('wzBrwOpen').textContent = bp.name + ' öffnen';
       $('wzBrwTxt').textContent = P.region === 'BY' ? 'Der BayernAtlas öffnet direkt am Projektort mit eingeschalteten Bodenrichtwerten. Wert und Stichtag hier eintragen.'
         : bp.name + ' öffnet in einem neuen Fenster, die Adresse liegt in der Zwischenablage (im Suchfeld mit Strg+V einfügen). Wert und Stichtag hier eintragen.';
-      $('wzBrwV').value = B.v || ''; $('wzBrwD').value = B.d || ''; $('wzBrwA').value = B.art || (A === 'wohnen' ? 'W' : 'G'); }
+      $('wzBrwV').value = B.v || ''; $('wzBrwD').value = B.d || BRW_STICHTAG; $('wzBrwA').value = B.art || (A === 'wohnen' ? 'W' : 'G');
+      $('wzBrwNA').classList.toggle('on', !(+B.v > 0) && B.t === BRW_NA); }
     if (WZ.step === 7) { const w = A === 'wohnen';
       $('wzMmH').innerHTML = w ? '<em>Mietspiegel</em>' : '<em>Marktmiete</em> ' + esc(ANAME[A]);
       $('wzMmTxt').textContent = w ? 'Der qualifizierte bzw. einfache Mietspiegel der Gemeinde gibt die ortsübliche Vergleichsmiete. Die Suche öffnet sich für ' + (ort || 'die Gemeinde') + '; trag die Spanne oder den Mittelwert ein.'
@@ -7759,14 +7790,20 @@ return maplibregl$1;
     if (WZ.step === 8) { const PA = (P.prAuto && P.prAuto.items) || {}, ks = Object.keys(PA).filter(k => PA[k] && PA[k].t);
       $('wzPrAuto').innerHTML = ks.length ? ks.map(k => `<dt>${esc((PR_ITEMS.find(x => x[0] === k) || [k, k])[1])}</dt><dd>${esc(PA[k].t)}</dd>`).join('') : '';
       $('wzPrTxt').textContent = ks.length ? 'Diese Angaben hat ATLAS automatisch abgefragt. Ergänze, was fehlt – Einträge hier haben Vorrang.' : 'Für diesen Ort gibt es (noch) keinen angebundenen Planungsrecht-Dienst. Die Suche führt zu Geoportal bzw. Bebauungsplänen der Gemeinde.';
-      const pr = P.pr || {}; $('wzPrF').value = (pr.fnp || {}).t || ''; $('wzPrB').value = (pr.bplan || {}).t || ''; }
+      const pr = P.pr || {}, F = pr.fnp || {}, Bp = pr.bplan || {};
+      const fs = $('wzPrFs'); if (fs.options.length < 3) fs.insertAdjacentHTML('beforeend', WIDM.map(([c, n]) => `<option value="${c}">${c} – ${esc(n)}</option>`).join('') + '<option value="_">eigener Text …</option>');
+      fs.value = F.code || (F.t ? '_' : ''); $('wzPrF').value = F.code ? '' : F.t || ''; $('wzPrFl').hidden = fs.value !== '_';
+      $('wzPrBs').value = Bp.kind || ''; $('wzPrBn').value = Bp.nr || ''; $('wzPrBd').value = Bp.rk || ''; $('wzPrBx').hidden = Bp.kind !== '30';
+      wzPrWarn(); }
   }
   const gsearch = q => window.open('https://www.google.com/search?q=' + encodeURIComponent(q), '_blank', 'noopener');
   $('wzMode').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.v === 'guide') { WZ.step = 6; wzShow(); } else wzClose(); });
   $('wzBrwOpen').onclick = () => $('brwOpen').click();
   const wzBrwSet = () => { const v = +$('wzBrwV').value; $('brwV').value = v > 0 ? v : ''; $('brwD').value = $('wzBrwD').value; $('brwA').value = $('wzBrwA').value; if (v > 0) $('brwT').value = ''; $('brwV').onchange(); };
   ['wzBrwV', 'wzBrwD', 'wzBrwA'].forEach(id => $(id).onchange = wzBrwSet);
-  $('wzBrwNA').onclick = () => { $('wzBrwV').value = ''; $('brwV').value = ''; $('brwNA').click(); status('Bodenrichtwert als „nicht frei verfügbar“ eingetragen.'); };
+  $('wzBrwNA').onclick = () => { const b = $('wzBrwNA');
+    if (b.classList.contains('on')) { $('brwT').value = ''; brwSet(); b.classList.remove('on'); status('Hinweis „nicht frei verfügbar“ entfernt.'); return; }
+    $('wzBrwV').value = ''; $('brwV').value = ''; $('brwNA').click(); b.classList.add('on'); status('Bodenrichtwert als „nicht frei verfügbar“ eingetragen.'); };
   $('wzMmOpen').onclick = () => { const A = P.asset || WZ.asset, ort = wzOrt(), y = new Date().getFullYear();
     gsearch(A === 'wohnen' ? `Mietspiegel ${ort} ${y}` : `${{ buero: 'Büromarkt', light: 'Light Industrial Markt', logistik: 'Logistikmarkt', fue: 'Büromarkt' }[A] || 'Marktbericht'} ${ort} Marktbericht ${y}`); };
   const wzMmSet = () => { const A = P.asset || WZ.asset, v = +$('wzMmV').value; P.mm = P.mm || {};
@@ -7774,8 +7811,17 @@ return maplibregl$1;
     try { mmSync(); } catch (e) {} renderKz(); snap(); };
   ['wzMmV', 'wzMmV2', 'wzMmD', 'wzMmS'].forEach(id => $(id).onchange = wzMmSet);
   $('wzPrOpen').onclick = () => gsearch(`Bebauungsplan ${wzOrt()} Geoportal`);
-  const wzPrSet = (k, id) => { const t = $(id).value.trim(); P.pr = P.pr || {}; if (t) P.pr[k] = { t, src: 'manuell', d: new Date().toLocaleDateString('de-DE') }; else delete P.pr[k]; renderKz(); snap(); };
-  $('wzPrF').onchange = () => wzPrSet('fnp', 'wzPrF'); $('wzPrB').onchange = () => wzPrSet('bplan', 'wzPrB');
+  const wzPrPut = (k, o) => { P.pr = P.pr || {}; if (o && o.t) P.pr[k] = Object.assign(o, { src: 'manuell', d: new Date().toLocaleDateString('de-DE') }); else delete P.pr[k]; renderKz(); snap(); };
+  function wzPrWarn() { const F = (P.pr || {}).fnp, Bp = (P.pr || {}).bplan, A = P.asset || WZ.asset, w = $('wzPrWarn'), m = [];
+    if (F && F.code && prConflict(F.code, A)) m.push(`Achtung: Die Widmung ${F.code} (${WIDMN[F.code]}) passt nicht zur Nutzung ${ANAME[A] || A}. Im Dossier erscheint sie rot.`);
+    if (Bp && Bp.kind === '35') m.push('Hinweis: Im Außenbereich (§ 35 BauGB) ist eine Bebauung nur ausnahmsweise zulässig.');
+    w.textContent = m.join(' '); w.hidden = !m.length; }
+  const wzFset = () => { const c = $('wzPrFs').value; $('wzPrFl').hidden = c !== '_';
+    wzPrPut('fnp', c && c !== '_' ? { code: c, t: c + ' – ' + WIDMN[c] } : c === '_' ? { t: $('wzPrF').value.trim() } : null); wzPrWarn(); };
+  $('wzPrFs').onchange = () => { wzFset(); if ($('wzPrFs').value === '_') $('wzPrF').focus(); }; $('wzPrF').onchange = wzFset;
+  const wzBset = () => { const k = $('wzPrBs').value, nr = $('wzPrBn').value.trim(), rk = $('wzPrBd').value.trim(); $('wzPrBx').hidden = k !== '30';
+    wzPrPut('bplan', k ? { kind: k, nr: k === '30' ? nr : '', rk: k === '30' ? rk : '', t: bplanText(k, nr, rk) } : null); wzPrWarn(); };
+  ['wzPrBs', 'wzPrBn', 'wzPrBd'].forEach(id => $(id).onchange = wzBset);
   function wzClose() {
     clearTimeout(wzBusyT); showStart(false); syncKzUI(); snap();
     const U = (START_DEF.use[WZ.use] || START_DEF.use.steckbrief); if (U.tab === 'kz') showKz(); else setTab(U.tab);
@@ -7976,7 +8022,7 @@ return maplibregl$1;
     document.addEventListener('keydown', e => { if (e.ctrlKey && e.altKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); store.set('devMode', !devOn()); status('Entwicklermodus ' + (devOn() ? 'an' : 'aus') + '.'); devCheck(); } });
     setTimeout(devCheck, 1500);
   }
-  window.__lk = { autoScale, ISO: () => ISO, views, P: () => P, S, styleFor, zoomForScale, cities: () => CITIES, mapData: () => mapData, tileItems: () => tileItems(), catOf, setTab, setZoom, vzoom, active: () => active, undo, redo, hist, DEMS, PLACES, TREES, ST, repaint, drawBase, makeZip, drawLineLabels, lblOpts, DSH: () => DSH };
+  window.__lk = { autoScale, ISO: () => ISO, views, P: () => P, S, styleFor, zoomForScale, cities: () => CITIES, mapData: () => mapData, tileItems: () => tileItems(), catOf, setTab, setZoom, vzoom, active: () => active, undo, redo, hist, DEMS, PLACES, TREES, ST, repaint, drawBase, makeZip, drawLineLabels, lblOpts, DSH: () => DSH, WZ: () => WZ, wzShow };
 })();
 </script>
 </body>
