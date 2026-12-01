@@ -4938,7 +4938,7 @@ return maplibregl$1;
     { id: 'hotel', n: 'Hotels', q: ['nwr["tourism"~"^(hotel|apartment)$"]'], near: 2000, far: 15000, good: 800, ok: 2500, as: ['buero', 'fue'], w: 0.5, name: true },
     { id: 'uni', n: 'Hochschulen', q: ['nwr["amenity"="university"]', 'nwr["amenity"="college"]["name"~"Hochschule|Akademie|Fachhochschule"]'], near: 15000, far: 80000, good: 3000, ok: 10000, as: ['fue'], name: true, list: 6, w: 1.5 },
     { id: 'forsch', n: 'Forschungseinrichtungen', q: ['nwr["amenity"="research_institute"]', 'nwr["office"="research"]["name"]'], near: 10000, far: 50000, good: 3000, ok: 10000, as: ['fue'], name: true, list: 6, w: 1 },
-    { id: 'ubahn', n: 'U-/Stadtbahn-Halte', q: ['node["railway"~"^(station|halt)$"]["station"~"^(subway|light_rail)$"]'], near: 2000, far: 6000, good: 600, ok: 1000, as: ['wohnen', 'buero', 'fue'], name: true, opv: true },
+    { id: 'ubahn', n: 'U-Bahn-, Stadtbahn- und Tramhalte', q: ['node["railway"~"^(station|halt)$"]["station"~"^(subway|light_rail)$"]', 'node["railway"="tram_stop"]'], near: 2000, far: 6000, good: 600, ok: 1000, as: ['wohnen', 'buero', 'fue'], name: true, opv: true },
     { id: 'erhol', n: 'Naherholung (Park, Wald, Wiese, Feld, Gewässer)', tile: true, as: ['wohnen'] },
     { id: 'bahn', n: 'S-Bahn- und Bahnhalte', q: ['node["railway"~"^(station|halt)$"]["station"!~"^(subway|light_rail|monorail|funicular|miniature)$"]["usage"!="tourism"]["railway:preserved"!="yes"]'], near: 3000, far: 30000, good: 800, ok: 1500, as: ['wohnen', 'buero', 'fue'], name: true, opv: true }
   ];
@@ -4959,7 +4959,7 @@ return maplibregl$1;
               if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, at: ds[0].p, pts: [] }; else { T[c.id].far = c.far; delete T[c.id].unk; } buf = []; } else buf.push(e); } } catch (e) {}
       }
       if (P.kz !== Z) return;
-      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
+      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', v: 2, urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
       renderKz(); snap(); return;
     }
     // 3) keine Kacheldaten: wie bisher alles über Overpass
@@ -5007,14 +5007,14 @@ return maplibregl$1;
     if (P.kz !== Z) return;
     if (bad) { console.warn('Infrastruktur: ' + bad + ' Treffer außerhalb des Umkreises verworfen – Zwischenspeicher wird geleert'); DBC.set('ovp:' + q, { t: 0, v: [] }); OVQ.delete(q); }
     if (!out.erhol) out.erhol = { n: 0, d: null, unk: 2500 };
-    Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
+    Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, v: 2, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
     renderKz(); snap();
   }
   // Ersatz ohne Overpass: Einrichtungen aus den Vektorkacheln (OpenFreeMap, Zoom 14) im Umkreis bis 2,5 km
   // Zuordnung über die Unterklasse der Kachel-POIs; Anzahl im Radius, nächster Standort mit Name
   const TILE_INF = { nahv: ['supermarket'], kita: ['kindergarten', 'childcare'], schule: ['school'], arzt: ['doctors', 'doctor', 'clinic'], apo: ['pharmacy'],
     gastro: ['restaurant', 'cafe', 'bar', 'pub', 'biergarten', 'fast_food'], hotel: ['hotel', 'apartment'], uni: ['university', 'college'], forsch: ['research_institute'],
-    ubahn: ['subway', 'light_rail'], bahn: ['station', 'halt'] };
+    ubahn: ['subway', 'light_rail', 'tram_stop'], bahn: ['station', 'halt'] };   // Tram mit (Grünwald: Linie 25)
   // Naherholung: nächste größere Grün-/Freifläche oder Gewässer aus den Kacheln (Park, Wald, Wiese, Feld, Fluss, See) –
   // Fläche je Kachelstück ab 1 ha (Fluss ab 0,3 ha), Entfernung zur Flächenkante (0, wenn der Standort darin liegt)
   const ERH = { park: 'Park', wood: 'Wald', forest: 'Wald', grass: 'Wiese', meadow: 'Wiese', farmland: 'Feld', wetland: 'Feuchtgebiet', river: 'Fluss', lake: 'See', nature_reserve: 'Naturschutzgebiet' };
@@ -5235,7 +5235,7 @@ return maplibregl$1;
   };
   const ANAME = { wohnen: 'Wohnen', buero: 'Büro', light: 'Light Industrial', logistik: 'Logistik', fue: 'Forschung & Entwicklung' };
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
-  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
+  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 2 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 5);   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
