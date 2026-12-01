@@ -5022,17 +5022,19 @@ return maplibregl$1;
     const area = r => { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return Math.abs(a / 2); };
     const inside = r => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > 0) !== (yj > 0) && 0 < (xj - xi) * (0 - yi) / (yj - yi) + xi) c = !c; } return c; };
     const segD = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, -(a[0] * dx + a[1] * dy) / l)) : 0, x = a[0] + t * dx, y = a[1] + t * dy; return [Math.hypot(x, y), x, y]; };
-    let best = null;
+    let best = null, bw = null, bg = null;   // bw/bg: nächstes Gewässer bzw. nächstes Grün (Bewertung: Wasser voll, Grün halb – Marktprüfung 1.12.)
     for (const l of ['park', 'landcover', 'water']) for (const f of map.querySourceFeatures('omt', { sourceLayer: l })) {
       const pr = f.properties, cls = l === 'park' ? 'park' : pr.class, kind = l === 'park' ? (pr.class === 'nature_reserve' ? ERH.nature_reserve : 'Park') : ERH[cls]; if (!kind) continue;
       if (l === 'water' && !/^(river|lake)$/.test(cls)) continue;
       const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
       for (const pg of polys) { const ring = pg[0].map(xy); if (area(ring) < (cls === 'river' ? 3000 : 10000)) continue;
         let d, at; if (inside(ring)) { d = 0; at = [0, 0]; } else { d = Infinity; for (let i = 1; i < ring.length; i++) { const q = segD(ring[i - 1], ring[i]); if (q[0] < d) { d = q[0]; at = [q[1], q[2]]; } } }
+        if (l === 'water') { if (bw == null || d < bw) bw = d; } else if (bg == null || d < bg) bg = d;
         if (!best || d < best.d) best = { d, kind, nm: pr['name:de'] || pr.name || '', at: [+(lon0 + at[0] / kx).toFixed(5), +(lat0 + at[1] / ky).toFixed(5)] }; }
     }
-    if (!best || best.d > RR) return { n: 0, d: null, far: RR };
-    return { n: 1, d: Math.round(best.d), nm: best.nm ? best.kind + ' · ' + best.nm : best.kind, at: best.at, pts: [] };
+    const wd = bw != null && bw <= RR ? Math.round(bw) : null, gd = bg != null && bg <= RR ? Math.round(bg) : null;
+    if (!best || best.d > RR) return { n: 0, d: null, far: RR, wd, gd };
+    return { n: 1, d: Math.round(best.d), nm: best.nm ? best.kind + ' · ' + best.nm : best.kind, at: best.at, pts: [], wd, gd };
   }
   async function infraFromTiles(Z, R) {
     const RR = Math.max(R, 2500), z = 14, w = Math.min(4096, Math.ceil(2 * RR / (EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * 2 ** z))) + 64);
@@ -5232,7 +5234,8 @@ return maplibregl$1;
   };
   const ANAME = { wohnen: 'Wohnen', buero: 'Büro', light: 'Light Industrial', logistik: 'Logistik', fue: 'Forschung & Entwicklung' };
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
-  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {}))); };
+  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
+    || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 4);   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
   const fmtM = m => m == null ? '' : m < 60 ? Math.max(1, Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min';
@@ -5475,6 +5478,10 @@ return maplibregl$1;
       return { p: f.mode === 'diff' ? ptsDiff(r.v, r.de, f.span, f.dir) : ptsRel(r.v, r.de, f.span, f.dir), val: fmtN(r.v, r.k.d, r.k.u, r.k.sign), ref: 'Deutschland ' + fmtN(r.de, r.k.d, r.k.u, r.k.sign), src: 'Zensus 2022, Radius' }; },
     mik: (f) => { const M = MIK[f.id], d = f.id === 'opv' ? opvD() : infraD(f.id); if (d == null) return null; const [a, b] = urbanNow() ? M.u : M.l;
       return { p: ptsDist(d, a, b), val: fmtK(d), ref: 'voll bis ' + fmtK(a) + ', null ab ' + fmtK(b), src: 'OpenStreetMap, Luftlinie' }; },
+    erh: (f) => { const E = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.erhol; if (!E || E.unk) return null;
+      const isW = /^(Fluss|See)/.test(E.nm || ''); let d = f.k in E ? E[f.k] : (f.k === 'wd' ? (isW ? E.d : null) : (isW ? null : E.d));
+      const [a, b] = urbanNow() ? MIK.erhol.u : MIK.erhol.l; if (d == null) { if (E.far == null && !('gd' in E)) return null; d = b; }
+      return { p: ptsDist(d, a, b), val: d >= b ? 'über ' + fmtK(b) : fmtK(d), ref: 'voll bis ' + fmtK(a) + ', null ab ' + fmtK(b), src: 'OpenStreetMap, Luftlinie' }; },
     anb: (f) => { const km = anbKm(f.key), A = ANB[f.key]; if (km == null || !A) return null;
       return { p: ptsDist(km, A.good, 2 * A.ok - A.good), val: fmtN(km, km < 10 ? 1 : 0, 'km'), ref: 'voll bis ' + A.good + ' km', src: 'Valhalla/OSM, Straße' }; },
     gap: () => { const G = supplyGap(); if (!G) return null;
@@ -5485,9 +5492,10 @@ return maplibregl$1;
   const SCORE = {
     // Wohnen (Julius 1.12.2026): Vergleich mit der Raumordnungsregion; Lagequalität neu; Anspannung statt Angebotslücke; kein Leerstand, Bauland nur angezeigt
     wohnen: [
-      { n: 'Lagequalität', w: 25, f: [{ t: 'wl', w: 3, n: 'Wohnlage am Standort' }, { t: 'zreg', k: 'r', div: 100, u: '€/m²', d: 2, span: 0.3, w: 2, n: 'Bestandsmiete im Radius' },
-        { t: 'zreg', k: 's', div: 10, u: 'm²', d: 1, span: 0.15, w: 1, n: 'Wohnfläche je Einwohner' }, { t: 'zent', w: 1.5, n: 'Nähe zum Zentrum' }, { t: 'mik', id: 'erhol', w: 1, n: 'Wasser- und Parknähe' }] },
-      { n: 'Markt', w: 20, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', n: 'Mietentwicklung' }, { t: 'ansp', w: 2, n: 'Wohnungsmarkt-Anspannung' }] },
+      { n: 'Lagequalität', w: 30, f: [{ t: 'wl', w: 3, n: 'Wohnlage am Standort' }, { t: 'zreg', k: 'r', div: 100, u: '€/m²', d: 2, span: 0.3, w: 2, n: 'Bestandsmiete im Radius' },
+        { t: 'zreg', k: 's', div: 10, u: 'm²', d: 1, span: 0.15, w: 1, n: 'Wohnfläche je Einwohner' }, { t: 'zent', w: 3, n: 'Nähe zum Zentrum' },
+        { t: 'erh', k: 'wd', w: 1, n: 'Nähe Wasser' }, { t: 'erh', k: 'gd', w: 0.5, n: 'Nähe Park und Grün' }] },   // Gewichte nach Marktprüfung (3 Läufe München, 1.12.)
+      { n: 'Markt', w: 15, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', n: 'Mietentwicklung' }, { t: 'ansp', w: 2, n: 'Wohnungsmarkt-Anspannung' }] },
       { n: 'Mikrolage', w: 20, f: [{ t: 'mik', id: 'nahv', w: 25, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'opv', w: 25, n: 'ÖPNV-Halt' }, { t: 'mik', id: 'kita', w: 15, n: 'Kita' }, { t: 'mik', id: 'schule', w: 15, n: 'Schule' }, { t: 'mik', id: 'arzt', w: 5, n: 'Arztpraxis' }, { t: 'mik', id: 'apo', w: 5, n: 'Apotheke' }] },
       { n: 'Nachfrage & Demografie', w: 15, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'wans', mode: 'diff', span: 8, n: 'Wanderungssaldo' }, { t: 'bevG', n: 'Bevölkerung 2016–21' },
         { t: 'zreg', k: 'a', div: 10, u: 'Jahre', d: 1, mode: 'diff', span: 4, dir: -1, n: 'Junge Altersstruktur' }, { t: 'zreg', k: 'e', div: 10, u: '%', d: 0, mode: 'diff', span: 20, n: 'Eigentümerquote' }, { t: 'bauj', w: 0.5, n: 'Altbau oder Neubau' }] },
