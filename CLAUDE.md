@@ -368,3 +368,11 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Verkehrszuschlag je Strecke nach Durchschnittsgeschwindigkeit der freien Fahrt (`TRF_V`, `trf`): normaler Verkehr ≥ 75 km/h ×1,15 · ≥ 50 ×1,22 · sonst ×1,32 (Stoßzeit/Umland eigene Stufen). Kein Echtzeit- oder historischer Verkehr (freier Dienst hat keinen; Google/TomTom/HERE nur mit Schlüssel/Lizenz).
 - Bahn/ÖPNV-Zeit aus dem Fahrplan: `railTime(from, to)` über Transitous (MOTIS, `api.transitous.org/api/v1/plan`, ohne Schlüssel) für Dienstag 7:30, kürzeste Verbindung mit Abfahrt bis 8:30, 30 Tage in `DBC`; für Hbf und Zentrum Großstadt → `P.kpiList[].rail`. Tabelle zeigt „Bahn“/„ÖPNV“, wenn ≤ Auto ×1,1 (städtisch ×1,3). CORS/Erreichbarkeit im Browser noch ungeprüft; ohne Antwort wie bisher geschätzt. `P.kpiAt.v = 4`.
 - Entscheidung Julius (1.12.): bei den Zuschlägen nach Straßenart bleiben, kein TomTom/Google-Verkehr.
+## Bewertungsmatrix Wohnen – gesammelt (1.12.2026, noch NICHT bauen, Julius sammelt weiter)
+- Befund: Neuperlach schlägt Herzogpark, obwohl Wohnlage „einfach“ vs. „Spitzenlage“ – Gemeindewerte (INKAR, BBSR) sind innerhalb Münchens gleich, nur Mikrolage (Versorgungsdichte) unterscheidet; Wohnlage zählt bisher nicht.
+- Testen: neues Thema „Lagequalität“ 25 % (Wohnlage-Klasse am Standort, Bestandsmiete Radius vs. Region, Wohnfläche je EW vs. Region); Vergleichsraum Raumordnungsregion statt Bundesland; Gewichte Lagequalität 25 · Markt 20 · Mikrolage 20 · Nachfrage 15 · Erreichbarkeit 10 · Kaufkraft 10.
+- Demografie: Bevölkerungswachstum und junge Struktur positiv, schrumpfend/überaltert negativ (Durchschnittsalter bzw. Altersstruktur im Radius vs. Region).
+- Wohneigentumsquote hoch = positiv (bewerten); Kreisdiagramm Eigentümer/Mieter (Radius, Vergleichsring Region) statt Heizenergie-Diagramm (Heizenergie entfällt). Achtung: `regionen.json` hat noch keine Eigentümerquote → `tools/zensus_regionen.py` ergänzen.
+- Gebäudetyp ohne Einfluss. Baujahr: hoher Altbauanteil (bis 1948) ODER hoher Neubauanteil (ab 2011) positiv.
+- Demografie-Diagramm (`ageChart2`): Durchschnittsalter des Radius in die Fläche unter der Kurve schreiben.
+- Entwicklerperspektive: Verhältnis Baulandpreis zu Miete bewerten – niedrige Baulandpreise bei hohen Mieten gut, hohe Baulandpreise bei niedrigen Mieten schlecht (Baulandpreise allein nicht mehr „teuer = gut“).
