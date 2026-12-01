@@ -2417,7 +2417,7 @@ return maplibregl$1;
   const crow = (a, b) => { const R = 6371, la = (b[1] - a[1]) * Math.PI / 180, lo = (b[0] - a[0]) * Math.PI / 180;
     const h = Math.sin(la / 2) ** 2 + Math.cos(a[1] * Math.PI / 180) * Math.cos(b[1] * Math.PI / 180) * Math.sin(lo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
   async function matrix(costing, targets) {
-    const body = { sources: [{ lat: P.lat, lon: P.lon }], targets: targets.map(t => ({ lat: t.at[1], lon: t.at[0] })), costing };
+    const body = { sources: [{ lat: P.lat, lon: P.lon }], targets: targets.map(t => Object.assign({ lat: t.at[1], lon: t.at[0] }, t.loc || {})), costing };
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
     const r = await fetch(VALHALLA + '/sources_to_targets?json=' + encodeURIComponent(JSON.stringify(body)), { signal: ctl.signal });
     clearTimeout(tm); if (!r.ok) throw new Error('Routing ' + r.status);
@@ -2442,14 +2442,37 @@ return maplibregl$1;
     ['Messe Augsburg', 48.3410, 10.9050], ['Messe Friedrichshafen', 47.6720, 9.5000], ['Messe Freiburg', 48.0160, 7.8360], ['Messe Dortmund', 51.4950, 7.4570],
     ['Messe Dresden', 51.0690, 13.7130], ['Messe Bremen', 53.0830, 8.8150], ['Messe Offenburg', 48.4620, 7.9420], ['Messe Basel', 47.5640, 7.6010], ['Messe Salzburg', 47.8170, 13.0390]
   ];
+  // Zuschlag für üblichen Verkehr je Strecke nach Durchschnittsgeschwindigkeit der freien Fahrt (Autobahnstrecken wenig, Stadtstrecken viel);
+  // abgestimmt an Julius' Vergleich mit Google (Schliersee → Flughafen München: 72 min frei → ca. 86 min). Kein Echtzeitverkehr.
+  const TRF_V = { 30: [1.3, 1.45, 1.6], 40: [1.15, 1.22, 1.32], 55: [1.05, 1.1, 1.18] };
+  const trf = (r, spd) => { const v = r.distance / (r.time / 3600), F = TRF_V[spd] || TRF_V[40]; return v >= 75 ? F[0] : v >= 50 ? F[1] : F[2]; };
+  // Bahn/ÖPNV: Fahrplanauskunft über Transitous (offene Fahrplandaten, ohne Schlüssel) für einen normalen Werktag (Dienstag 7:30),
+  // kürzeste Verbindung mit Abfahrt bis 8:30, Tür zu Tür; 30 Tage gemerkt. Nicht erreichbar → null (dann wie bisher geschätzt).
+  async function railTime(from, to) {
+    const key = 'rail:' + from.map(x => x.toFixed(4)) + '>' + to.map(x => x.toFixed(4)), hit = await DBC.get(key);
+    if (hit && Date.now() - hit.t < 30 * 864e5) return hit.v;
+    const d = new Date(); d.setDate(d.getDate() + ((9 - d.getDay()) % 7 || 7)); d.setHours(7, 30, 0, 0);
+    const u = `https://api.transitous.org/api/v1/plan?fromPlace=${from[1]},${from[0]}&toPlace=${to[1]},${to[0]}&time=${encodeURIComponent(d.toISOString())}`;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) throw new Error('Fahrplan ' + r.status);
+      const js = await r.json(), lim = d.getTime() + 60 * 6e4;
+      const its = (js.itineraries || []).filter(i => i.duration > 0 && (!i.startTime || Date.parse(i.startTime) <= lim) && (i.legs || []).some(l => l.mode && l.mode !== 'WALK'));
+      const v = its.length ? { min: Math.min(...its.map(i => i.duration)) / 60, tr: Math.min(...its.map(i => i.transfers || 0)) } : null;
+      DBC.set(key, { t: Date.now(), v }); return v;
+    } catch (e) { console.warn('Fahrplanauskunft', e.message); return null; } finally { clearTimeout(tm); }
+  }
   async function computeKpi() {
     const here = [P.lon, P.lat], A = P.lat.toFixed(5) + ',' + P.lon.toFixed(5);
     $('kpiGo').disabled = true; $('kpiHint').textContent = 'Ziele werden gesucht …';
     try {
       // Bahnhöfe und Autobahn aus Overpass; fällt Overpass aus, geht es mit den festen Zielen (Flughafen, Messe, Zentren) weiter
       let els = [], ovFail = false;
+      const city = CITIES.filter(c => c[4] >= 100000).sort((a, b) => crow(here, [a[1], a[2]]) - crow(here, [b[1], b[2]]))[0];
+      const CA = city ? city[2].toFixed(5) + ',' + city[1].toFixed(5) : A;
       try { els = await overpassQ('[out:json][timeout:60];' +
         `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:60000,${A});out body;` +
+        (city ? `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:6000,${CA});out body;` : '') +
         `node["railway"~"^(station|halt)$"](around:8000,${A});out body;` +
         `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"="motorway"];out body;`); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
       const at = e => e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
@@ -2458,24 +2481,27 @@ return maplibregl$1;
       const goals = [];
       const st = near(els.filter(e => /^(station|halt)$/.test(T(e).railway)));
       if (st) goals.push({ key: 'st', label: 'Bahnhof ' + nm(st).replace(/^Bahnhof /, ''), at: at(st), walk: crow(here, at(st)) < 3 });
-      const hbf = near(els.filter(e => T(e).railway === 'station' && /Hauptbahnhof|Hbf/.test(nm(e))));
-      if (hbf && (!st || hbf.id !== st.id)) goals.push({ key: 'hbf', label: nm(hbf), at: at(hbf) });
-      const j = near(els.filter(e => T(e).highway === 'motorway_junction'));
-      if (j) {
+      // Hauptbahnhof der nächsten Großstadt (z. B. München Hbf statt Wörgl Hbf); sonst der nächste Hauptbahnhof
+      const isHbf = e => T(e).railway === 'station' && /Hauptbahnhof|Hbf/.test(nm(e));
+      const hbf = (city && els.filter(isHbf).filter(e => crow([city[1], city[2]], at(e)) < 6).sort((a, b) => crow([city[1], city[2]], at(a)) - crow([city[1], city[2]], at(b)))[0]) || near(els.filter(isHbf));
+      if (hbf && (!st || hbf.id !== st.id)) goals.push({ key: 'hbf', label: nm(hbf), at: at(hbf), rail: true });
+      // Autobahn: die drei nächsten Anschlussstellen routen, die schnellste zählt; Ziel rastet auf der Zufahrt ein, nicht auf der Fahrbahn
+      // (sonst führt die Route zur nächsten Ausfahrt und zurück)
+      const js = els.filter(e => T(e).highway === 'motorway_junction' && at(e)).sort((a, b) => crow(here, at(a)) - crow(here, at(b))).slice(0, 3);
+      for (const j of js) {
         const way = els.find(e => e.type === 'way' && (e.nodes || []).includes(j.id) && T(e).ref);
         const ref = way ? T(way).ref.split(';')[0].replace(/^A\s*/, 'A ') : '';
-        goals.push({ key: 'as', label: 'Autobahn' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j) });
+        goals.push({ key: 'as', label: 'Autobahn' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
       }
       // nur Verkehrsflughäfen mit Linienverkehr (keine Sonder- und Werksflughäfen wie Oberpfaffenhofen)
       const byD = list => list.slice().sort((a, b) => crow(here, [a[3], a[2]]) - crow(here, [b[3], b[2]]));
-      const aps = byD(AIRPORTS), ap = aps[0];
-      if (ap) goals.push({ key: 'fh', label: 'Flughafen ' + ap[1] + ' (' + ap[0] + ')', at: [ap[3], ap[2]] });
-      const hub = aps.find(a => a[4]);
-      if (hub && hub !== ap && crow(here, [hub[3], hub[2]]) < 250) goals.push({ key: 'fhx', label: 'Drehkreuz ' + hub[1] + ' (' + hub[0] + ')', at: [hub[3], hub[2]] });
+      // Flughafen: die drei nächsten (Luftlinie) routen, der schnellste zählt (Schliersee: München statt Innsbruck)
+      const aps = byD(AIRPORTS), hub = aps.find(a => a[4]);
+      for (const ap of aps.slice(0, 3)) goals.push({ key: 'fh', label: 'Flughafen ' + ap[1] + ' (' + ap[0] + ')', at: [ap[3], ap[2]], ap: ap[0] });
+      if (hub && crow(here, [hub[3], hub[2]]) < 250) goals.push({ key: 'fhx', label: 'Drehkreuz ' + hub[1] + ' (' + hub[0] + ')', at: [hub[3], hub[2]], ap: hub[0] });
       // Messen haben das Format [Name, Breite, Länge] (Flughäfen: [Code, Name, Breite, Länge]) – eigene Sortierung, sonst wäre immer München vorn
       const ms = MESSEN.slice().sort((a, b) => crow(here, [a[2], a[1]]) - crow(here, [b[2], b[1]]))[0];
       if (ms) goals.push({ key: 'messe', label: ms[0], at: [ms[2], ms[1]] });
-      const city = CITIES.filter(c => c[4] >= 100000).sort((a, b) => crow(here, [a[1], a[2]]) - crow(here, [b[1], b[2]]))[0];
       const town = CITIES.filter(c => c[4] >= 20000).sort((a, b) => crow(here, [a[1], a[2]]) - crow(here, [b[1], b[2]]))[0];
       // Kleinstadtzentrum nur, wenn der Standort NICHT in der Großstadt selbst liegt und die Kleinstadt näher ist als die Großstadt (ländlicher Raum / Umland)
       const inCity = city && (String(P.place || '').split(',').some(x => x.trim() === city[0]) || (P.kz && P.kz.city && P.kz.city.name === city[0]) || (P.addr && Object.values(P.addr).includes(city[0])));
@@ -2483,22 +2509,33 @@ return maplibregl$1;
       if (city) goals.push({ key: 'zc', label: 'Zentrum ' + city[0], at: [city[1], city[2]] });
       if (!goals.length) throw new Error('keine Ziele gefunden');
       $('kpiHint').textContent = 'Fahrzeiten werden berechnet …';
-      const spd = +Z('ov').speed || 40, f = TRAFFIC[spd] || 1.3;
+      const spd = +Z('ov').speed || 40;
       let road = null, foot = null, luft = false;
-      try { road = await matrix('auto', goals); } catch (e) { luft = true; }
+      try { road = await matrix('auto', goals); } catch (e) { try { road = await matrix('auto', goals.map(g => Object.assign({}, g, { loc: null }))); } catch (e2) { luft = true; } }   // zweiter Versuch ohne Einrast-Optionen
+      // je Zielart nur das beste: Anschlussstelle / Flughafen mit der kürzesten Fahrzeit; Drehkreuz entfällt, wenn es schon der nächste Flughafen ist
+      { const tOf = i => road && road[i] && road[i].time != null ? road[i].time : crow(here, goals[i].at) * 90, keep = new Set();
+        for (const k of ['as', 'fh']) { const ix = goals.map((g, i) => g.key === k ? i : -1).filter(i => i >= 0); if (ix.length) keep.add(ix.reduce((a, b) => tOf(b) < tOf(a) ? b : a)); }
+        const fhAp = (goals[[...keep].find(i => goals[i].key === 'fh')] || {}).ap;
+        const sel = goals.map((g, i) => ({ g, r: road && road[i] })).filter((x, i) => (x.g.key !== 'as' && x.g.key !== 'fh' || keep.has(i)) && !(x.g.key === 'fhx' && x.g.ap === fhAp));
+        goals.length = 0; sel.forEach(x => goals.push(x.g)); if (road) road = sel.map(x => x.r); }
+      // Bahnzeit zum Hauptbahnhof (und zum Großstadtzentrum) aus dem Fahrplan
+      const rail = {};
+      if (!luft) for (const g of goals.filter(g => g.rail || g.key === 'zc')) { if (crow(here, g.at) < 3) continue; const v = await railTime(here, g.at); if (v) rail[g.key] = v; }
       const wg = goals.filter(g => g.walk);
       if (wg.length && !luft) { try { const r = await matrix('pedestrian', wg); foot = {}; wg.forEach((g, i) => foot[g.key] = r[i]); } catch (e) {} }
       const list = [];
       const lines = goals.map((g, i) => {
         if (g.walk && foot && foot[g.key] && foot[g.key].time != null) { list.push({ key: g.key, label: g.label, km: foot[g.key].distance, min: foot[g.key].time / 60, mode: 'Fuß' }); return `${g.label} · ${fmtKm(foot[g.key].distance)} · ${fmtMin(foot[g.key].time)} zu Fuß`; }
         const r = road && road[i];
-        if (r && r.time != null) { list.push({ key: g.key, label: g.label, km: r.distance, min: r.time * f / 60, mode: 'Pkw' }); return `${g.label} · ${fmtKm(r.distance)} · ${fmtMin(r.time * f)} Pkw`; }
+        if (r && r.time != null) { const f = trf(r, spd), R = rail[g.key];
+          list.push({ key: g.key, label: g.label, km: r.distance, min: r.time * f / 60, mode: 'Pkw', rail: R ? R.min : null });
+          return `${g.label} · ${fmtKm(r.distance)} · ${fmtMin(r.time * f)} Pkw` + (R ? ` · ${fmtMin(R.min * 60)} Bahn/ÖPNV` : ''); }
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 3 }; $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 4 }; $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
-        : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit Verkehrslage „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Einstellung bei Fahrzeiten der Landkarte).';
+        : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
       $('kpiHint').textContent = 'Kennzahlen gerade nicht abrufbar (' + (e.message || e) + '). Bitte später erneut versuchen.';
     } finally { $('kpiGo').disabled = false; }
@@ -5127,7 +5164,7 @@ return maplibregl$1;
   const ANAME = { wohnen: 'Wohnen', buero: 'Büro', light: 'Light Industrial', logistik: 'Logistik', fue: 'Forschung & Entwicklung' };
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {}))); };
-  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 3);   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
+  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 4);   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
   const fmtM = m => m == null ? '' : m < 60 ? Math.max(1, Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min';
   // Einschätzung nach Entfernung: 1 gut, 0 ordentlich, −1 weit
@@ -6075,7 +6112,7 @@ return maplibregl$1;
       if (mk.length > 2) SEC.mak.push({ h: `<div class="dgrid">${mk.slice(2).join('')}</div><div class="tsrc">Quelle: INKAR (BBSR); Gemeindewerte, wo vorhanden, sonst Kreis</div>` });
     }
     else SEC.mak.push({ h: secH('', 'Makrolage', 'Lage in der Region') + dosFigHtml('mak'), brk: true });
-    if (accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accA}</div><div class="tsrc">Anbindung über das Straßennetz (Valhalla), sonst Luftlinie · Auto aus dem Routing, Rad und ÖPNV geschätzt</div>` });
+    if (accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accA}</div><div class="tsrc">Auto über das Straßennetz (Valhalla) mit Zuschlag für üblichen Verkehr · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst geschätzt</div>` });
     // 3 Mikrolage: je Ziel Entfernung, bestes Verkehrsmittel mit Zeit und Ampel
     const wlh = wlHtml(Z && Z.wl);
     if (accN || wlh || (P.kz && P.kz.infra)) {
@@ -6182,12 +6219,12 @@ return maplibregl$1;
       const A = ANB[a.key]; if (!A || a.km == null) continue;
       const car = a.mode === 'Pkw' ? a.min : null, m = a.km * 1000;
       const pt = opv != null && opv <= 1200 && a.km > 2 && /^(zt|zc|hbf|st|messe|fh)$/.test(a.key) && (urb || a.key !== 'fh') ? opv * 1.3 / 80 + 5 + a.km * 60 / (urb ? 25 : 40) : null;
-      const bm = a.mode === 'Fuß' && a.min <= 12 ? { m: 'zu Fuß', t: a.min } : bestMode(m, car, pt);
+      const bm = a.mode === 'Fuß' && a.min <= 12 ? { m: 'zu Fuß', t: a.min } : a.rail != null && (car == null || a.rail <= car * (urb ? 1.3 : 1.1)) ? { m: a.key === 'hbf' ? 'Bahn' : 'ÖPNV', t: a.rail } : bestMode(m, car, a.rail != null ? null : pt);
       out.push({ g: 'a', n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: ptsDist(a.km, A.good, 2 * A.ok - A.good) });
     }
     return out;
   }
-  const ACC_SRC = '<div class="tsrc">Einrichtungen: OpenStreetMap-Mitwirkende, Luftlinie · Anbindung über das Straßennetz (Valhalla) · Zeiten zu Fuß (4,8 km/h), Rad (15 km/h) und ÖPNV geschätzt, Auto aus dem Routing · bestes Verkehrsmittel: zu Fuß bis 12 min, sonst Rad bis 15 min, sonst ÖPNV oder Auto</div>';
+  const ACC_SRC = '<div class="tsrc">Einrichtungen: OpenStreetMap-Mitwirkende, Luftlinie · Anbindung über das Straßennetz (Valhalla, Zuschlag für üblichen Verkehr) · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst ÖPNV geschätzt · zu Fuß 4,8 km/h, Rad 15 km/h · bestes Verkehrsmittel: zu Fuß bis 12 min, sonst Rad bis 15 min, sonst ÖPNV oder Auto</div>';
   function accTable(rows) {
     if (!rows.length) return '';
     const tr = r => { const R = RATE(r.p); return `<tr><td class="nm">${r.id && ACOL[r.id] ? `<i class="sw" style="background:${ACOL[r.id]}"></i>` : ''}${esc(r.n)}${r.nm ? ` <small>${esc(cut(r.nm, 30))}</small>` : ''}</td><td class="v">${esc(r.dist)}</td><td class="v">${r.bm.t == null ? '–' : `<span class="bm">${r.bm.m}</span> ${r.bm.est ? 'ca. ' : ''}${fmtM(r.bm.t)}`}</td><td class="e">${R ? `<span class="ev ${R[1]}"><i></i>${R[0]}</span>` : ''}</td></tr>`; };
