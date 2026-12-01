@@ -10,6 +10,7 @@ Ausgabe daten/zensus/regionen.json:
   {quelle, kro: {AGS5: ROR-Kennziffer (4-stellig, wie INKAR)}, rorN: {ROR: Name},
    kreise: {AGS5: Werte}, ror: {ROR: Werte}}
   Werte: p (Einwohner), d (Wohnungen), r (Ø Nettokaltmiete €/m², gewichtet mit Wohnungen), rq (Mietspanne 10/25/50/75/90 %),
+         n (Haushalte), a/h/e/v/s/u/o (gewichtete Mittel, Rohwerte wie Kacheln: a Ø Alter ×10, e Eigentümerquote % ×10, s Wohnfläche je EW ×10, v Leerstand % ×10 …),
          ag[9] (Alter), wr[5] (Wohnungen nach Räumen), hg[5] (Haushaltsgrößen), gt[8] (Gebäudetypen), b[8] (Baujahre), he[7] (Heizenergie), f (Ø m² je Wohnung)
 """
 import sys, os, json, glob, collections
@@ -44,7 +45,8 @@ for r in rows[2:]:
     a = str(r[iK]).zfill(8)[:5]; c = str(r[iR]).zfill(4); kro[a] = c; rorN[c] = r[iN]
 
 N = {'ag': ('y', 9), 'wr': ('w', 5), 'hg': ('g', 5), 'gt': ('t', 8), 'b': ('b', 8), 'he': ('k', 7)}
-def blank(): return {'p': 0, 'd': 0, 'rs': [0, 0], 'rv': [], 'fs': [0, 0], **{k: [0] * n for k, (_, n) in N.items()}}
+WM = {'a': 'p', 'h': 'n', 'e': 'n', 'v': 'd', 's': 'p', 'u': 'p', 'o': 'p'}   # gewichtete Mittel wie zSum in der App (Rohwerte der Kacheln, z. B. e = Eigentümerquote % ×10)
+def blank(): return {'p': 0, 'd': 0, 'n': 0, 'wm': {k: [0, 0] for k in WM}, 'rs': [0, 0], 'rv': [], 'fs': [0, 0], **{k: [0] * n for k, (_, n) in N.items()}}
 K = collections.defaultdict(blank)
 
 for path in glob.glob(os.path.join(ZD, '*_*.json')):
@@ -65,6 +67,10 @@ for path in glob.glob(os.path.join(ZD, '*_*.json')):
             p = T['p'][j]; d = T['d'][j] if 'd' in T else -1
             if p > 0: A['p'] += p
             if d > 0: A['d'] += d
+            nn = T['n'][j] if 'n' in T else -1
+            if nn > 0: A['n'] += nn
+            for k, wk in WM.items():
+                if k in T and wk in T and T[k][j] >= 0 and T[wk][j] > 0: A['wm'][k][0] += T[k][j] * T[wk][j]; A['wm'][k][1] += T[wk][j]
             r = T['r'][j] if 'r' in T else -1
             if r > 0 and d > 0: A['rs'][0] += r / 100 * d; A['rs'][1] += d; A['rv'].append((r / 100, d))
             for k, (col, n) in N.items():
@@ -77,7 +83,9 @@ for path in glob.glob(os.path.join(ZD, '*_*.json')):
                 if wd > 0: A['fs'][0] += f / 10 * wd; A['fs'][1] += wd
 
 def finish(A):
-    o = {'p': A['p'], 'd': A['d']}
+    o = {'p': A['p'], 'd': A['d'], 'n': A['n']}
+    for k in WM:
+        if A['wm'][k][1]: o[k] = round(A['wm'][k][0] / A['wm'][k][1], 1)
     if A['rs'][1]: o['r'] = round(A['rs'][0] / A['rs'][1], 2)
     if len(A['rv']) >= 5:
         v = sorted(A['rv']); tw = sum(w for _, w in v); out = []
@@ -95,7 +103,9 @@ R = collections.defaultdict(blank)
 for a, A in K.items():
     c = kro.get(a)
     if not c: continue
-    B = R[c]; B['p'] += A['p']; B['d'] += A['d']; B['rs'][0] += A['rs'][0]; B['rs'][1] += A['rs'][1]; B['rv'] += A['rv']
+    B = R[c]; B['p'] += A['p']; B['d'] += A['d']; B['n'] += A['n']
+    for k in WM: B['wm'][k] = [B['wm'][k][0] + A['wm'][k][0], B['wm'][k][1] + A['wm'][k][1]]
+    B['rs'][0] += A['rs'][0]; B['rs'][1] += A['rs'][1]; B['rv'] += A['rv']
     B['fs'][0] += A['fs'][0]; B['fs'][1] += A['fs'][1]
     for k in N: B[k] = [x + y for x, y in zip(B[k], A[k])]
 
