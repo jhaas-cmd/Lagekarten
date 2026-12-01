@@ -1,0 +1,274 @@
+{
+ "app": "atlas-kartenstil",
+ "at": "2026-12-01T00:08:39.249Z",
+ "famVer": 18,
+ "karte": "mk",
+ "kartenname": "Mikrolage",
+ "vorlage": "mein_karto_mk",
+ "name": "GIEAG · 3 · Kartografisch (angepasst) · Mikrolage",
+ "fam": "karto",
+ "massstab": 10000,
+ "st": {
+  "font": "source",
+  "weight": 400,
+  "italic": false,
+  "caps": false,
+  "txt": true,
+  "tcol": "#2F3A33",
+  "hi": "#F0642D",
+  "ptitle": {
+   "on": true,
+   "lines": "eine",
+   "maxw": 45
+  },
+  "ppoint": {
+   "on": true
+  },
+  "ts": {
+   "big": 8,
+   "mid": 6.5,
+   "small": 5.5
+  },
+  "ct": {
+   "big": {
+    "on": true,
+    "col": "",
+    "w": "600",
+    "caps": false
+   },
+   "mid": {
+    "on": true,
+    "col": "",
+    "w": "",
+    "caps": false
+   },
+   "small": {
+    "on": true,
+    "col": "",
+    "w": "",
+    "caps": false
+   }
+  },
+  "names": {
+   "on": true,
+   "bg": true,
+   "bgCol": "#FFFFFF",
+   "bgA": "halb"
+  },
+  "rn": {
+   "on": true,
+   "minor": true,
+   "mwRef": {
+    "on": false,
+    "size": 5.5,
+    "col": ""
+   },
+   "bRef": {
+    "on": false,
+    "size": 5.5,
+    "col": ""
+   },
+   "bgA": "halb"
+  },
+  "dist": {
+   "on": true,
+   "color": "#6E747A",
+   "size": 6,
+   "w": 600,
+   "caps": true
+  },
+  "halo": {
+   "title": true,
+   "cities": true,
+   "notes": true,
+   "pois": false,
+   "legend": true
+  },
+  "focus": {
+   "on": false,
+   "r": 300,
+   "fade": 20
+  },
+  "north": {
+   "on": true,
+   "type": "atlas",
+   "pos": "br",
+   "size": 3.4,
+   "color": "#2F3A33"
+  },
+  "scalebar": {
+   "on": true
+  },
+  "cities": {
+   "on": false,
+   "min": 2000,
+   "abroad": false
+  },
+  "settle": {
+   "on": true,
+   "color": "#ECDCC2",
+   "mode": "shown",
+   "fill": "green",
+   "alpha": 100
+  },
+  "bldg": {
+   "on": true,
+   "color": "#FFFFFF",
+   "shadow": true,
+   "shAlpha": 30,
+   "alpha": 100,
+   "line": true,
+   "lineCol": "#D6D6D0"
+  },
+  "trees": {
+   "on": false,
+   "color": "#A9C59A",
+   "shadow": true
+  },
+  "mw": {
+   "on": true,
+   "color": "#C9C8C1",
+   "w": 0.6,
+   "lbl": false,
+   "mode": "both",
+   "fill": "#FFFFFF",
+   "alpha": 100
+  },
+  "road": {
+   "lbl": true,
+   "lblFont": "",
+   "lblWeight": 400,
+   "lblItalic": false,
+   "lblSize": 5.5,
+   "lblColor": "#3C4044",
+   "lblBg": true,
+   "lblBgCol": "#FFFFFF",
+   "on": true,
+   "color": "#D6D5CF",
+   "w": 0.35,
+   "mode": "both",
+   "fill": "#FFFFFF",
+   "lblAuto": true,
+   "tracks": false,
+   "alpha": 100
+  },
+  "minor": {
+   "on": true,
+   "color": "#E2E1DB",
+   "w": 0.35,
+   "mode": "both",
+   "fill": "#FFFFFF",
+   "alpha": 100
+  },
+  "rail": {
+   "on": true,
+   "color": "#A3A39C",
+   "w": 0.35,
+   "classic": false,
+   "st": true,
+   "alpha": 100
+  },
+  "border": {
+   "on": true,
+   "color": "#B8B7B0",
+   "w": 0.25,
+   "dash": "solid",
+   "alpha": 100
+  },
+  "water": {
+   "lbl": false,
+   "lblFont": "",
+   "lblWeight": 400,
+   "lblItalic": true,
+   "lblSize": 5.5,
+   "lblColor": "#4D615C",
+   "lblBg": true,
+   "lblBgCol": "#FFFFFF",
+   "on": true,
+   "color": "#6F8F88",
+   "inner": 40,
+   "lake": true,
+   "lRiver": true,
+   "lCanal": true,
+   "lStream": false,
+   "pond": false,
+   "alpha": 100
+  },
+  "wood": {
+   "on": true,
+   "mode": "green",
+   "color": "#B5C79A",
+   "alpha": 100
+  },
+  "field": {
+   "on": true,
+   "mode": "green",
+   "color": "#D7E3BF",
+   "alpha": 100,
+   "link": true
+  },
+  "veg": {
+   "on": true,
+   "preset": "pastell"
+  },
+  "park": {
+   "on": true,
+   "mode": "green",
+   "color": "#D7E3BF",
+   "alpha": 100
+  },
+  "crowns": {
+   "on": true,
+   "src": "auto",
+   "color": "#7E9A5C",
+   "alpha": 85,
+   "shadow": true,
+   "size": 100,
+   "dens": 30,
+   "vari": 35,
+   "grp": 60,
+   "forest": 100
+  },
+  "hill": {
+   "on": false,
+   "alpha": 25,
+   "tone": "grau"
+  },
+  "contour": {
+   "on": false,
+   "step": "auto",
+   "color": "#B5A58C",
+   "w": 0.1,
+   "idx": true,
+   "alpha": 100
+  },
+  "hypso": {
+   "on": false,
+   "alpha": 70
+  },
+  "photo": {
+   "on": false,
+   "src": "auto",
+   "alpha": 100,
+   "gray": 0,
+   "light": 0
+  },
+  "green": {
+   "on": true,
+   "color": "#E1EAD0",
+   "alpha": 100,
+   "thr": 50,
+   "mode": "flaeche"
+  },
+  "grid": {
+   "on": false,
+   "type": "km",
+   "size": "auto",
+   "color": "#5A5F64",
+   "w": 0.1,
+   "dash": "dashed",
+   "lbl": true,
+   "alpha": 100
+  }
+ }
+}

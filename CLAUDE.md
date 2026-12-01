@@ -357,3 +357,4 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Dossier-Makrolage: Siedlungsfläche eine Graustufe heller (`DST_MAKRO.settle.color = '#7E8388'`).
 - Starteinstellung (`STD_COMBO`, `useCombo`, `freshS`): Landkarte und Makrolage diagrammatisch, Mikrolage kartografisch – beim ersten Start und im Assistenten (Option „Standard“, `START_DEF.fam` = 'std' für alle Nutzungen). Mapping zum Start aus (`S.mapIn` Standard false, Assistent setzt aus).
 - Kartografisch: Siedlungsflächen eine Braunstufe dunkler (Landkarte #A8865E, Makro #D4B994, Mikro #F4EAD9), `FAM_VER = 18`.
+- Fahrzeiten/Routing zum Start aus (`S.zone[*].on` Standard false, Assistent schaltet aus). Mikrolage Kartografisch = Julius' Preset vom 1.12. (`daten/vorlagen/beta/karto_mikrolage.json`, vollständig als `FAMS.karto.tuned.mk`), `FAM_VER = 19`.
