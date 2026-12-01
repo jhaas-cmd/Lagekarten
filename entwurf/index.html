@@ -5405,7 +5405,8 @@ return maplibregl$1;
     gastro: { n: 'Gastronomie', u: [300, 1000], l: [800, 3000] }, hotel: { n: 'Hotel', u: [800, 2500], l: [2000, 8000] },
     uni: { n: 'Hochschule', u: [3000, 15000], l: [5000, 30000] }, forsch: { n: 'Forschungseinrichtung', u: [3000, 15000], l: [5000, 30000] }
   };
-  const urbanNow = () => !!(P.kz && P.kz.infra && P.kz.infra.urban);
+  // städtische Bewertungsschwellen: U-/Stadtbahn in der Nähe oder Großstadt (≥ 100.000 EW) im Umkreis von 25 km (Julius 1.12.: Grünwald städtisch)
+  const urbanNow = () => !!(P.kz && P.kz.infra && P.kz.infra.urban) || (P.lon != null && CITIES.some(c => c[4] >= 100000 && crow([P.lon, P.lat], [c[1], c[2]]) < 25));
   const infraD = id => { const I = P.kz && P.kz.infra && P.kz.infra.items ? P.kz.infra.items[id] : null; return I && I.d != null ? I.d : null; };
   const opvD = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'); return a == null ? b : b == null ? a : Math.min(a, b); };
   // liegt der Standort in der Großstadt selbst (Name aus dem Ziel „Zentrum …“ gegen Ort/Anschrift/Stadtvergleich)?
