@@ -5210,7 +5210,9 @@ return maplibregl$1;
     ...INFRA.filter(c => c.list).map(c => ({ g: 'wiss', n: c.n, wl: c.id, src: 'OpenStreetMap' })),
     { g: 'anb', n: 'Bahnhof', anb: 'st', src: 'OpenStreetMap · Valhalla' }, { g: 'anb', n: 'Hauptbahnhof', anb: 'hbf' },
     { g: 'anb', n: 'Autobahn-Anschlussstelle', anb: 'as' }, { g: 'anb', n: 'Verkehrsflughafen', anb: 'fh' }, { g: 'anb', n: 'Internationales Drehkreuz', anb: 'fhx', assets: ['buero', 'light', 'logistik', 'fue'] },
-    { g: 'anb', n: 'Messegelände', anb: 'messe', assets: ['buero', 'light', 'logistik', 'fue'] }, { g: 'anb', n: 'Zentrum', anb: 'zt' }, { g: 'anb', n: 'Großstadtzentrum', anb: 'zc' }
+    { g: 'anb', n: 'Messegelände', anb: 'messe', assets: ['buero', 'light', 'logistik', 'fue'] }, { g: 'anb', n: 'Zentrum', anb: 'zt' }, { g: 'anb', n: 'Großstadtzentrum', anb: 'zc' },
+    { g: 'anb', n: 'Autobahnkreuz', anb: 'kreuz', assets: ['light', 'logistik'] }, { g: 'anb', n: 'Frachtflughafen', anb: 'fhf', assets: ['logistik'] },
+    { g: 'anb', n: 'KV-Terminal Schiene', anb: 'kv', assets: ['logistik'] }, { g: 'anb', n: 'Binnenhafen', anb: 'hb', assets: ['logistik'] }, { g: 'anb', n: 'Seehafen', anb: 'hs', assets: ['logistik'] }
   ];
   // Einschätzung der Verkehrsanbindung (km Straße bzw. Fußweg): gut bis, ordentlich bis; Gewicht je Assetklasse
   const ANB = {
@@ -5316,7 +5318,10 @@ return maplibregl$1;
       : 'Berechnet am ' + new Date(P.kz.at).toLocaleDateString('de-DE') + ' für ' + radTxt(P.kz.r) + (P.kz.city && P.kz.city.name ? ' · Vergleich: ' + P.kz.city.name : '') + '.';
     renderCalc();
   }
-  $('kzAsset').querySelectorAll('button').forEach(b => b.onclick = () => { kzSet().asset = b.dataset.a; P.asset = b.dataset.a; if (b.dataset.a === 'logistik' && kzSet().r < 5000) kzSet().r = 10000; saveS(); syncKzUI(); renderKz(); if (kzOn && kzStale()) runKz(); });
+  // Nutzung wechseln: Radius und Kartenmaßstäbe der Nutzung übernehmen (START_DEF), Verkehrsziele bei Bedarf neu rechnen (Kreuze, Häfen …)
+  $('kzAsset').querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a, old = kzSet().asset; kzSet().asset = a; P.asset = a;
+    if (a !== old) { try { kzSet().r = START_DEF.radius[a][isUrban() ? 0 : 1]; } catch (e) {} try { autoScale(); } catch (e) {} }
+    saveS(); syncKzUI(); renderKz(); if (kzOn && kzStale()) runKz(); else if (kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); });
   $('kzR').onchange = () => { kzSet().r = +$('kzR').value; saveS(); syncKzUI(); repaint(); if (kzOn) runKz(); };
   // Marktmiete je Assetklasse (P.mm[asset] = {v, v2, art, d, src, t})
   const MMART = { neu: 'Neuvermietung Ø', erst: 'Neubau Erstbezug', spitze: 'Spitzenmiete', spanne: 'Marktspanne', spiegel: 'Mietspiegel' };
@@ -5384,7 +5389,7 @@ return maplibregl$1;
         if (prStale()) loadPR().catch(e => console.warn('Planungsrecht', e.message));
       } catch (e) { $('kzHint').textContent = 'Zensusdaten gerade nicht erreichbar (' + e.message + ').'; }
       $('kzGo').disabled = false; renderCalc();
-    })().finally(() => { kzBusy = null; renderCalc(); });
+    })().finally(() => { kzBusy = null; renderCalc(); if (kzOn && P.kz && (P.kz.r !== kzSet().r || P.kz.asset !== kzSet().asset || !samePt(P.kz))) setTimeout(() => runKz(), 50); });   // während der Rechnung Nutzung/Radius gewechselt → gleich neu
   }
   async function loadCity() {
     const Z = P.kz; if (!Z) return;
@@ -5504,7 +5509,7 @@ return maplibregl$1;
   // Faktoren: t = Art, n = Bezeichnung
   const SF = {
     // Vergleich mit der Raumordnungsregion (Julius 1.12.: regional vergleichen); fehlt die Region, mit dem Bundesland
-    ink: (f) => { const R = inkRaw(f.id); if (!R || R.v == null) return null; const Rg = regRef(f.id, R.jahr), ref = Rg ? Rg.v : R.land, rN = Rg ? 'Region' : 'Land';
+    ink: (f) => { const R = inkRaw(f.id, f.kreis); if (!R || R.v == null) return null; const Rg = regRef(f.id, R.jahr), ref = Rg ? Rg.v : R.land, rN = Rg ? 'Region' : 'Land';
       const p = f.mode === 'diff' ? ptsDiff(R.v, ref, f.span, f.dir) : ptsRel(R.v, ref, f.span, f.dir);
       const I = (INK.ind || {})[f.id] || {}, u = I.u && !/je|Verhältnis/.test(I.u) ? ' ' + I.u : '';
       return p == null ? null : { p, val: fmtN(R.v, I.d || 0, '', f.mode === 'diff') + u, ref: ref != null ? rN + ' ' + fmtN(ref, I.d || 0, '', f.mode === 'diff') + u : '', src: 'INKAR, ' + (R.lvl || 'Kreis') }; },
@@ -5608,7 +5613,7 @@ return maplibregl$1;
       { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }] }
     ],
     fue: [
-      { n: 'Wissen & Forschung', w: 30, f: [{ t: 'mik', id: 'uni', w: 2, n: 'Hochschule' }, { t: 'mik', id: 'forsch', w: 2, n: 'Forschungseinrichtung' }, { t: 'ink', id: 'stud', span: 1, n: 'Studierende' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT/Naturwissenschaften' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }] },
+      { n: 'Wissen & Forschung', w: 30, f: [{ t: 'mik', id: 'uni', w: 2, n: 'Hochschule' }, { t: 'mik', id: 'forsch', w: 2, n: 'Forschungseinrichtung' }, { t: 'ink', id: 'stud', span: 1, kreis: true, n: 'Studierende (Kreis)' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT/Naturwissenschaften' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }] },
       { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 2, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', w: 1.5, n: 'Flughafen' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }, { t: 'anb', key: 'as', n: 'Autobahn' }] },
       { n: 'Wirtschaft & Arbeitsmarkt', w: 20, f: [{ t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }, { t: 'ink', id: 'udl', span: 0.5, n: 'Unternehmensdienste' }, { t: 'emp', n: 'Große Arbeitgeber' }] },
       { n: 'Umfeld', w: 10, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'hotel', n: 'Hotel' }, { t: 'mik', id: 'kita', n: 'Kita' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }] },
@@ -6132,6 +6137,17 @@ return maplibregl$1;
   // Jeder Block bleibt ganz; passt er nicht mehr, beginnt er auf der nächsten Seite. „brk“ erzwingt eine neue Seite.
   // Titelfarbe je Nutzung (Julius 1.12.2026): Wohnen orange, Büro rot, Light Industrial grau, Logistik hellblau, F&E petrol
   const ACLR = { wohnen: '#F0642D', buero: '#C8382E', light: '#7A8290', logistik: '#4BA3D9', fue: '#1F8A84' };
+  // sichtbare Seiten nachprüfen: „Lage in Kürze“ verkleinern, falls Schrift/Bilder nach dem Messen mehr Platz brauchen (Seite 1 nie abschneiden)
+  // Reihenfolge: Lagetext bis 8,5 px · Titelkarte bis 58 mm Höhe (Ausschnitt mittig beschnitten, Maßstab bleibt) · Lagetext bis 7 px
+  function shrinkP1(el, over) {
+    const fz = el.querySelector('.dfazit'), im = el.querySelector('.dmap-ov img, .dmap-ov .ph'); if (!fz) return;
+    let f = parseFloat(fz.style.fontSize) || 10.5, h = parseFloat(im && im.style.height) || 74;
+    const setF = () => { fz.style.fontSize = f + 'px'; fz.style.lineHeight = '1.38'; fz.style.paddingTop = fz.style.paddingBottom = '4px'; };
+    while (over() && f > 8.5) { f -= 0.5; setF(); }
+    while (im && over() && h > 58) { h -= 2; im.style.height = h + 'mm'; im.style.objectFit = 'cover'; }
+    while (over() && f > 7) { f -= 0.5; setF(); }
+  }
+  function fitFazit(box) { if (!box) return; box.querySelectorAll('.dpin').forEach(pin => { if (!pin.clientHeight || !pin.querySelector('.dfazit')) return; shrinkP1(pin, () => pin.scrollHeight > pin.clientHeight + 1); }); }
   function paginate(box, blocks, foot) {
     let M = document.getElementById('dosMeasure');
     if (!M) { M = document.createElement('div'); M.id = 'dosMeasure'; M.className = 'kzrep dosm'; document.body.appendChild(M); }
@@ -6143,7 +6159,7 @@ return maplibregl$1;
       const el = document.createElement('div'); el.className = 'dblk' + (b.cls ? ' ' + b.cls : ''); el.innerHTML = b.h; inner.appendChild(el);
       // Seite 1: „Lage in Kürze“ nie abschneiden – Schrift schrittweise kleiner (bis 7,5 px), bis der Block auf die Seite passt
       const fz = el.querySelector('.dfazit');
-      if (fz && inner.scrollHeight > maxH + 1) { let f = 10.5; while (inner.scrollHeight > maxH + 1 && f > 7.5) { f -= 0.5; fz.style.fontSize = f + 'px'; fz.style.lineHeight = '1.38'; fz.style.paddingTop = fz.style.paddingBottom = '4px'; } b = Object.assign({}, b, { h: el.innerHTML }); }
+      if (fz && inner.scrollHeight > maxH + 1) { shrinkP1(el, () => inner.scrollHeight > maxH + 1); b = Object.assign({}, b, { h: el.innerHTML }); }
       if (inner.scrollHeight > maxH + 1 && cur.length) { inner.removeChild(el); pages.push(cur); cur = []; inner.innerHTML = ''; inner.appendChild(el); }
       cur.push(b);
     }
@@ -6353,7 +6369,8 @@ return maplibregl$1;
     else SEC.mak.push({ h: secH('', 'Makrolage', 'Lage in der Region') + dosFigHtml('mak'), brk: true });
     if (accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accA}</div><div class="tsrc">Auto über das Straßennetz (Valhalla) mit Zuschlag für üblichen Verkehr · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst geschätzt</div>` });
     // 3 Mikrolage: je Ziel Entfernung, bestes Verkehrsmittel mit Zeit und Ampel
-    const wlh = wlHtml(Z && Z.wl);
+    const GU = Z && Z.infra && Z.infra.items && Z.infra.items.gewu;
+    const wlh = asset === 'wohnen' ? wlHtml(Z && Z.wl) : /^(light|logistik)$/.test(asset) && GU ? `<p class="dnote"><b>Standortumfeld:</b> ${fmtN(GU.share * 100, 0, '%')} Gewerbe-, Industrie- und Bahnflächen im Umkreis 1 km · nächste Wohnbaufläche ${GU.dres >= 1000 ? 'über 1 km' : fmtK(GU.dres)} entfernt <span class="tsrc">OpenStreetMap, Flächennutzung</span></p>` : '';
     if (accN || wlh || (P.kz && P.kz.infra)) {
       // eigene Seite: Karte mit eingefärbten Gebäuden, Wohnlage-Board, darunter Nahversorgung (Verkehrsanbindung steht in der Makrolage)
       SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + dosFigHtml('mik') + wlh, brk: true });
@@ -6373,8 +6390,8 @@ return maplibregl$1;
     const mItems = [];
     const rcH = '';
     const sm = inkSer('amiete');
-    if (sm && !rcH && asset !== 'wohnen') mItems.push(lineChart('Angebotsmiete Wohnen (€/m²)', [{ name: 'Kreis', ser: sm.loc, col: DC.loc }, { name: LN, ser: sm.land, col: DC.land }, { name: 'DE', ser: sm.de, col: DC.de, dash: true }], { d: 0 }));
-    const bl = asset === 'wohnen' ? null : inkRaw('baul'); if (bl) mItems.push(barChart('Baulandpreise (€/m²)', [{ n: 'Kreis', v: bl.v, t: fmtN(bl.v, 0, '€/m²') }, { n: LN, v: bl.land, t: fmtN(bl.land, 0, '€/m²'), col: DC.land }, { n: 'Deutschland', v: bl.de, t: fmtN(bl.de, 0, '€/m²'), col: DC.de }]));
+    if (false && sm && !rcH && asset !== 'wohnen') mItems.push(lineChart('Angebotsmiete Wohnen (€/m²)', [{ name: 'Kreis', ser: sm.loc, col: DC.loc }, { name: LN, ser: sm.land, col: DC.land }, { name: 'DE', ser: sm.de, col: DC.de, dash: true }], { d: 0 }));
+    const bl = null; if (bl) mItems.push(barChart('Baulandpreise (€/m²)', [{ n: 'Kreis', v: bl.v, t: fmtN(bl.v, 0, '€/m²') }, { n: LN, v: bl.land, t: fmtN(bl.land, 0, '€/m²'), col: DC.land }, { n: 'Deutschland', v: bl.de, t: fmtN(bl.de, 0, '€/m²'), col: DC.de }]));
     const AO = asset === 'wohnen' && Z && Z.ink && Z.ink.ags ? anspOf(Z.ink.ags) : null, AM = anspMed();
     if (AO && AM) { const ix = (x, m, inv) => x == null || !m ? null : inv ? m / Math.max(x, 0.05) * 100 : x / m * 100;
       mItems.push(barChart('Wohnungsmarkt-Anspannung (Kreis · Bund = 100)', [
@@ -6386,7 +6403,11 @@ return maplibregl$1;
     const MB = asset === 'wohnen' ? marketBlocks({ wt: wtH, pr: prHas ? `<div class="dsub">Grundstück und Planungsrecht <small>${prSub}</small></div>` + prTab : '' }) : [];
     if (MB.length) SEC.mkt.push(...MB);
     else if (prHas) SEC.pr.push({ h: secH('04', 'Grundstück und Planungsrecht', prSub) + prTab });
-    if (!MB.length && (mItems.length || M)) SEC.mkt.push({ h: secH('05', 'Markt', 'Vergleich mit ' + LNL + ' · Deutschland informativ') + `<div class="dgrid">${mItems.join('')}</div>` + (M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>` : '') + '<div class="tsrc">Quelle: INKAR (BBSR), Angebotsmieten IDN ImmoDaten über BBSR; Angebotslücke abgeleitet (Bevölkerungszuwachs ÷ Haushaltsgröße gegen Fertigstellungen, ohne Ersatzbedarf)</div>' });
+    if (!MB.length) {   // Gewerbe: Baulandpreise als Verlauf (mit Kaufwerten und Bodenrichtwert), Marktmiete aus eigener Eingabe
+      const bc = baulChart(300), mmH = M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>`
+        : `<p class="dnote ng"><b>Marktmiete ${esc(ANAME[asset])}:</b> nicht eingetragen – für ${esc(ANAME[asset])} gibt es keine frei verfügbaren Mieten; bei Bedarf aus Maklerbericht oder RIWIS ergänzen (01 Projekt → Lagekennzahlen).</p>`;
+      if (bc || M) SEC.mkt.push({ h: secH('05', 'Markt', 'Bauland im Vergleich mit Region und Deutschland') + (bc || '') + mmH + '<div class="tsrc">Quelle: INKAR (BBSR) bis 2022 · Kaufwerte Bauland (Regionaldatenbank) · Bodenrichtwert und Marktmiete aus eigener Eingabe</div>' });
+    }
     // 6 Produkthinweis
     const zr = n => (rows.find(r => r.k.n === n) || {});
     const u18 = zr('Anteil unter 18 Jahre'), o65 = zr('Anteil ab 65 Jahre');
@@ -6668,7 +6689,8 @@ return maplibregl$1;
     box.classList.add('paged');
     const foot = 'ATLAS · ' + pname + ' · ' + ANAME[K.asset] + ' · ' + new Date(Z.at || Date.now()).toLocaleDateString('de-DE');
     box.innerHTML = '<div class="dview dv-dos"></div><div class="dview dv-anh"></div>';
-    paginate(box.querySelector('.dv-dos'), blocks.filter(b => b && !b.anh), foot);
+    paginate(box.querySelector('.dv-dos'), blocks.filter(b => b && !b.anh), foot); fitFazit(box.querySelector('.dv-dos'));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitFazit(box.querySelector('.dv-dos')));
     const ba = blocks.filter(b => b && b.anh); if (ba.length) ba[0].brk = true;
     if (ba.length) paginate(box.querySelector('.dv-anh'), ba, foot + ' · Anhang'); else box.querySelector('.dv-anh').innerHTML = '<p class="hint">Der Anhang erscheint, sobald die Kennzahlen berechnet sind.</p>';
   }
@@ -6684,6 +6706,15 @@ return maplibregl$1;
     mak: { kind: 'mi', st: DST_MAKRO, sc: 75000, w: 182, h: 72, rings: [1000, 3000], rc: '#6E747A', places: true, cap: 'Makrolage · Städte und Stadtteile' },
     mik: { kind: 'mk', st: DST_MIKRO, sc: 15000, w: 182, h: 84, rings: [250, 500], rc: '#6E747A', bld: true, map: true, cap: 'Funktionen im Umfeld · nächstgelegene Einrichtung weiß umrandet' }
   };
+  // Gewerbe: größere Ausschnitte und Maßstabskreise je Nutzung (Julius 1.12.2026); Wohnen wie oben
+  const DOSA = {
+    buero:    { ov: { sc: 30000, rings: [1000, 2000] }, mak: { sc: 100000, rings: [2000, 5000] }, mik: { sc: 25000, rings: [500, 1000] } },
+    fue:      { ov: { sc: 30000, rings: [1000, 3000] }, mak: { sc: 100000, rings: [3000, 5000] }, mik: { sc: 25000, rings: [500, 1000] } },
+    light:    { ov: { sc: 50000, rings: [2500, 5000] }, mak: { sc: 150000, rings: [5000, 10000] }, mik: { sc: 25000, rings: [500, 1000] } },
+    logistik: { ov: { sc: 100000, rings: [5000, 10000] }, mak: { sc: 250000, rings: [10000, 25000] }, mik: { sc: 50000, rings: [1000, 2500] } }
+  };
+  for (const id in DOSM) { const D = DOSM[id], base = { sc: D.sc, rings: D.rings };
+    for (const k of ['sc', 'rings']) Object.defineProperty(D, k, { get: () => { const A = DOSA[kzSet().asset]; return A && A[id] ? A[id][k] : base[k]; } }); }
   const DOSFIG = { ov: 'kzMap', mak: 'kzMap3', mik: 'kzMap2' };
   // eigene, nicht gespeicherte Vorlage je Dossier-Karte (erscheint in keiner Liste)
   const dosSid = id => { const sid = '__dos_' + id; if (!S.presets[sid]) Object.defineProperty(S.presets, sid, { value: { name: 'Dossier-Karte', base: DOSM[id].kind, fixed: true, st: dm(stDef(DOSM[id].kind), JSON.parse(JSON.stringify(DOSM[id].st))) }, enumerable: false, configurable: true }); return sid; };
@@ -6934,6 +6965,7 @@ return maplibregl$1;
         ids.forEach(id => { if (DSH[id].fail) { delete DBASE[id]; DSH[id] = { key: '' }; } dosShot(id).catch(() => {}); });
         for (let t = 0; t < 180 && !ids.every(ready); t++) await new Promise(r => setTimeout(r, 500)); } }
     let pa = $('printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
+    fitFazit($('kzRep').querySelector('.dv-dos'));
     const vw = $('kzRep').querySelector(kzView === 'anh' ? '.dv-anh' : '.dv-dos');
     pa.innerHTML = '<div class="kzrep">' + (vw || $('kzRep')).innerHTML.replace(/(id="|url\(#)(fx\d+)/g, '$1p$2') + '</div>';
     const done = () => { pa.innerHTML = ''; window.removeEventListener('afterprint', done); };
@@ -7047,9 +7079,9 @@ return maplibregl$1;
   const KW_HINT = 'weniger als 20 Transaktionen p. a.';
   // Zensus-Korrektur 2022: Bevölkerungsreihen danach nicht mit den Vorjahren vergleichbar → Entwicklungswerte nur bis 2021
   const ZBRK = { bev10: 2021 }, cutY = (o, y) => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => +k <= y)) : o;
-  function inkRaw(id) {
+  function inkRaw(id, kreisOnly) {
     const Z = P.kz; if (!INK || INK.missing || !Z || !Z.ink || !Z.ink.ags) return null;
-    const I = INK.ind[id] || {}, G = Z.ink.gem ? INKG[Z.ink.gem.slice(0, 2)] : null;
+    const I = INK.ind[id] || {}, G = !kreisOnly && Z.ink.gem ? INKG[Z.ink.gem.slice(0, 2)] : null;
     const gs = I.gem && G && G.v && G.v[id] ? G.v[id][Z.ink.gem] : null;
     let ser = gs || ((INK.v || {})[id] || {})[Z.ink.ags]; if (ser == null) return null;
     if (ZBRK[id] && typeof ser === 'object') ser = cutY(ser, ZBRK[id]);
@@ -7842,8 +7874,8 @@ return maplibregl$1;
     kzOn = true; document.body.classList.add('kzmode'); document.body.classList.toggle('kzv-anh', view === 'anh'); store.set('tab', view === 'anh' ? 'kza' : 'kz');
     const tb = view === 'anh' ? 'kza' : 'kz';
     document.querySelectorAll('.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tb)));
-    if (again) { $('stage').scrollTop = 0; return; }
-    document.querySelectorAll('.stage .panel').forEach(p => { p.hidden = p.dataset.kind !== 'kz'; });
+    if (again) { $('stage').scrollTop = 0; setTimeout(() => fitFazit($('kzRep').querySelector('.dv-dos')), 50); return; }
+    document.querySelectorAll('.stage .panel').forEach(p => { p.hidden = p.dataset.kind !== 'kz'; }); setTimeout(() => fitFazit($('kzRep').querySelector('.dv-dos')), 50);
     for (const g of groups) if (g.tabs.length) { const on = g.tabs.includes('kz'); g.gh.hidden = !on; if (on) g.set(!!groupState['map']); else g.body.hidden = true; g.gh.classList.toggle('act', on); }
     if (!document.body.classList.contains('dev') && kzSet().asset !== 'wohnen') { kzSet().asset = 'wohnen'; P.asset = 'wohnen'; saveS(); }
     syncKzUI(); renderKz();

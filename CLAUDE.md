@@ -427,3 +427,10 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Titelfarbe der Nutzung im Dossierkopf (`ACLR`): Wohnen orange #F0642D · Büro rot #C8382E · Light Industrial grau #7A8290 · Logistik hellblau #4BA3D9 · F&E petrol #1F8A84.
 - „Lage in Kürze“ auf Seite 1 wird nie abgeschnitten: `paginate` verkleinert die Schrift von `.dfazit` schrittweise (10,5 → min. 7,5 px), bis der Seite-1-Block passt (reicht für ca. 1.000 Zeichen).
 - Geführter Einstieg bleibt je Assetklasse gleich; Widmungswarnung Büro/F&E jetzt auch bei WA (`WIDM_X`).
+## Prüflauf Gewerbe-Assetklassen (1.12.2026, spät)
+- Testumgebung `/tmp/test_gw.py` (nachgestellte Dienste: Valhalla-Matrix, Overpass mit Bahnhof/Anschlussstelle/Kreuz, Zensus/INKAR echt) – alle fünf Nutzungen ohne Fehler, ohne Überlauf, ohne „undefined/NaN“.
+- Behoben: Nutzungswechsel im Lagedossier übernimmt Radius (`START_DEF.radius`) und Maßstäbe (`autoScale`); läuft gerade eine Rechnung, wird danach mit neuem Radius/Nutzung nachgerechnet (`runKz` finally); fehlende Verkehrsziele (Kreuz, Häfen …) werden beim Wechsel nachgerechnet.
+- Dossier Gewerbe: Mikrolage ohne Wohnlage-Block (Light/Logistik stattdessen Hinweis „Standortumfeld“ aus `gewu`); Markt ohne Wohnungsmieten, stattdessen Baulandverlauf (`baulChart(300)` mit Kaufwerten/Bodenrichtwert) + Marktmiete aus eigener Eingabe bzw. Hinweis „nicht frei verfügbar“; Detailtabelle Verkehrsanbindung mit Kreuz, Frachtflughafen, KV-Terminal, Binnen-/Seehafen.
+- Dossier-Karten je Nutzung (`DOSA`, Getter auf `DOSM[id].sc/rings`): Büro 1:30.000/1:100.000/1:25.000, F&E wie Büro (Kreise 1/3 km), Light 1:50.000/1:150.000/1:25.000, Logistik 1:100.000/1:250.000/1:50.000 mit passenden Maßstabskreisen.
+- F&E: Studierende auf Kreisebene (`inkRaw(id, kreisOnly)`, Faktor `kreis: true`) – Gemeindewert ist an Nicht-Hochschulorten 0.
+- Seite 1 nie abgeschnitten: `shrinkP1` (Lagetext bis 8,5 px → Titelkarte bis 58 mm Höhe, mittig beschnitten → Lagetext bis 7 px), beim Messen (`paginate`) und nach dem Anzeigen/vor dem Druck (`fitFazit`, auch nach `document.fonts.ready`).
