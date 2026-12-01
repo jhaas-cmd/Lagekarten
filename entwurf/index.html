@@ -5245,7 +5245,7 @@ return maplibregl$1;
   const evDist = (v, txt) => v == null ? '' : `<span class="ev ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'mid'}"><i></i>${txt[v + 1]}</span>`;
   const radTxt = r => r >= 1000 ? (r / 1000).toLocaleString('de-DE') + ' km' : r + ' m';
   const samePt = o => o && o.lon === P.lon && o.lat === P.lat;
-  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || Z.zv !== 5; };   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
+  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || Z.zv !== 5 || !!(Z.wl && Z.wl.none && !Z.wl.v2); };   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
     const K = kzSet();
     $('kzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === K.asset));
@@ -5450,7 +5450,7 @@ return maplibregl$1;
       return { p: ptsDiff(R.tr.p, L.p, f.span), val: (R.tr.p >= 0 ? '+' : '') + fmtN(R.tr.p, 0, '%') + ' seit ' + R.tr.y0, ref: (Rg ? 'Region ' : 'Land ') + (L.p >= 0 ? '+' : '') + fmtN(L.p, 0, '%'), src: 'INKAR, ' + R.lvl }; },
     rent: () => { const B = P.kz && P.kz.bbsr, Rg = regRef('amiete'), L = Rg ? Rg.v : landLast('amiete'); if (!B || !(B.v > 0) || !L) return null;
       const A = amLoc(+B.v), v = A ? A.v : +B.v;   // am Standort geschätzt (Lagefaktor aus dem Zensus), sonst Kreiswert
-      return { p: ptsRel(v, L, 0.3), val: fmtN(v, 2, '€/m²') + (A ? ' (Standort, geschätzt)' : ''), ref: (Rg ? 'Region ' : 'Land ') + fmtN(L, 2, '€/m²'), src: A ? 'BBSR über INKAR, Kreis × Lagefaktor Zensus' : 'BBSR über INKAR, Kreis' }; },
+      return { p: ptsRel(v, L, 0.3), val: fmtN(v, 2, '€/m²') + (A ? ' (' + (B.j ? String(B.j).slice(0, 4) + ', ' : '') + 'Standort)' : ''), ref: (Rg ? 'Region ' : 'Land ') + fmtN(L, 2, '€/m²'), src: A ? 'BBSR über INKAR, Kreis × Lagefaktor Zensus' : 'BBSR über INKAR, Kreis' }; },
     rentTr: () => { const B = P.kz && P.kz.bbsr, Rg = regTrend('amiete'), L = Rg || landTrend('amiete'); if (!B || !B.tr || !L) return null;
       return { p: ptsDiff(B.tr.p, L.p, 15), val: (B.tr.p >= 0 ? '+' : '') + fmtN(B.tr.p, 0, '%') + ' seit ' + B.tr.y0, ref: (Rg ? 'Region ' : 'Land ') + (L.p >= 0 ? '+' : '') + fmtN(L.p, 0, '%'), src: 'BBSR über INKAR, Kreis' }; },
     // Zensus im Radius gegen die Region (Werte aus regionen.json; Miete dort in €/m², sonst wie in den Kacheln)
@@ -6011,11 +6011,11 @@ return maplibregl$1;
   // Wohnlage am Standort: Einordnung in fünf Klassen, Rang im Umkreis, Merkmale
   function wlHtml(w) {
     if (!w) return '';
-    if (w.none) return `<p class="dnote ng">Wohnlage: am Projektpunkt keine bewohnten Rasterzellen (z. B. Gewerbe- oder Freifläche).</p>`;
+    if (w.none) return `<p class="dnote ng">Wohnlage: im Umkreis von 1 km keine bewohnten Rasterzellen (Zensus 2022, z. B. Gewerbe- oder Freifläche).</p>`;
     const C = ['einfach', 'mittel', 'gut', 'sehr gut', 'Spitzenlage'], k = C.indexOf(w.cls);
     const steps = C.map((c, i) => `<span class="${i === k ? 'on' : ''}" style="background:${['#C8382E', '#E39A3B', '#C99A06', '#7FB069', '#2E8B57'][i]}">${c}</span>`).join('');
     const pts = (w.parts || []).map(x => `<div class="wlp"><span>${esc(x.n)}</span><i><b style="width:${Math.round(x.p)}%"></b></i><em>${Math.round(x.p)}</em></div>`).join('');
-    return `<div class="dwl"><div class="wll"><div class="kick">Wohnlage am Standort</div><div class="wlc">${esc(w.cls)}</div><div class="wlr">besser als ${w.pct} % der Bewohner im ${esc(w.ref)}</div></div>
+    return `<div class="dwl"><div class="wll"><div class="kick">Wohnlage am Standort</div><div class="wlc">${esc(w.cls)}</div><div class="wlr">besser als ${w.pct} % der Bewohner im ${esc(w.ref)}${w.rr > 300 ? ` · am Projektpunkt keine Bewohner (Zensus 2022), Umfeld bis ${w.rr} m` : ''}</div></div>
       <div class="wlm"><div class="wls">${steps}</div><div class="wlps">${pts}</div></div></div>
       <div class="tsrc">Wohnlage-Index aus Zensus 2022 (100-m-Raster): Nettokaltmiete, Wohnfläche je Einwohner, Eigentümerquote, Einwohnerentwicklung, Leerstand · Rang je Merkmal im ${esc(w.ref)} (0–100) · Bezug Raumordnungsregion folgt</div>`;
   }
@@ -7164,20 +7164,23 @@ return maplibregl$1;
         if ((x - cx) ** 2 + (y - cy) ** 2 > R * R || !t.p || t.p[j] < 3) continue;
         const v = WL_PARTS.map(P => { const z = P.f(t, j); return z != null && isFinite(z) ? z : null; });
         raw.push({ x, y, v }); pop.set(x + ',' + y, t.p[j]); v.forEach((z, k) => { if (z != null) parts[k].push(z); });
-        if ((x - cx) ** 2 + (y - cy) ** 2 <= 300 * 300) near.push(v); } }
+        const d2 = (x - cx) ** 2 + (y - cy) ** 2; if (d2 <= 1000 * 1000) near.push([d2, v]); } }
     if (raw.length < 200) return null;
-    const sc = wlCells(raw), here = sc.filter(c => (c[0] - cx) ** 2 + (c[1] - cy) ** 2 <= 300 * 300);
-    if (!here.length) return { none: true, ref: 'Umkreis ' + R / 1000 + ' km' };
+    // Standort = bewohnte Zellen im Umkreis 300 m; auf Konversions-/Neubauflächen ohne Bewohner (Zensus 2022) weiter: 600 m, dann 1 km
+    const sc = wlCells(raw); let rr = 300, here = [];
+    for (const r of [300, 600, 1000]) { here = sc.filter(c => (c[0] - cx) ** 2 + (c[1] - cy) ** 2 <= r * r); rr = r; if (here.length) break; }
+    if (!here.length) return { none: true, v2: true, ref: 'Umkreis ' + R / 1000 + ' km' };
+    const nearV = near.filter(n => n[0] <= rr * rr).map(n => n[1]);
     const s0 = here.reduce((a, c) => a + c[2], 0) / here.length;
     // Rang nach Einwohnern: Anteil der Bewohner des Umkreises, die in einer schlechter bewerteten Zelle wohnen
     let below = 0, tot = 0; for (const c of sc) { const w = pop.get(c[0] + ',' + c[1]) || 0; tot += w; if (c[2] < s0) below += w; }
     const pct = tot ? below / tot * 100 : 50;
     const cls = ['einfach', 'mittel', 'gut', 'sehr gut', 'Spitzenlage'][Math.min(4, Math.floor(pct / 20))];
     // Merkmale am Standort: Rang je Merkmal im Umkreis
-    const pr = WL_PARTS.map((P, k) => { const vals = parts[k].sort((a, b) => a - b), xs = near.map(v => v[k]).filter(z => z != null); if (!xs.length || vals.length < 50) return null;
+    const pr = WL_PARTS.map((P, k) => { const vals = parts[k].sort((a, b) => a - b), xs = nearV.map(v => v[k]).filter(z => z != null); if (!xs.length || vals.length < 50) return null;
       const m = xs.reduce((a, b) => a + b, 0) / xs.length; let lo = 0, hi = vals.length; while (lo < hi) { const md = (lo + hi) >> 1; if (vals[md] < m) lo = md + 1; else hi = md; }
       const r = lo / vals.length * 100; return { n: P.n, p: P.neg ? 100 - r : r }; });
-    return { cls, pct: Math.round(pct), ref: 'Umkreis ' + R / 1000 + ' km', parts: pr.filter(Boolean), cells: sc.length, at: Date.now() };
+    return { cls, pct: Math.round(pct), ref: 'Umkreis ' + R / 1000 + ' km', parts: pr.filter(Boolean), cells: sc.length, rr, at: Date.now() };
   }
   // Rang je Merkmal (0–1), gewichtetes Mittel, dann über die 8 Nachbarzellen geglättet (Wohnlagen sind Flächen, keine Einzelzellen)
   function wlCells(raw) {

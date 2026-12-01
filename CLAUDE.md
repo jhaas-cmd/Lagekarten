@@ -409,3 +409,6 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Städtische Bewertungsschwellen (`urbanNow`): U-/Stadtbahn in der Nähe ODER Großstadt ≥ 100.000 EW im Umkreis 25 km (Julius: Grünwald städtisch). Maßstäbe/Radius im Assistenten (`isUrban`) unverändert.
 - Zweiter Lauf der Musterlagen (21:30): Kolbergerstr. 78 · Grünwald 75 · Neuperlach 53 („durchschnittlich“). Angebotsmiete Standort 26,68 / 21,57 / 19,70 €/m².
 - Tramhalte zählen jetzt als ÖPNV-Halt (`INFRA.ubahn` mit `railway=tram_stop`, `TILE_INF.ubahn` + `tram_stop`; Grünwald: Linie 25). `P.kz.infra.v = 2` – ältere Ergebnisse werden neu gerechnet.
+- Ländliche Musterlagen (21:40): Tegernsee (Baumgartenstraße, Spitzenlage) 75 · Leipheim (Hermann-Köhl-Str., Konversion, einfach) 48.
+- `wohnlageAt`: liegen im Umkreis 300 m keine bewohnten Zellen (Konversions-/Neubaufläche, z. B. Leipheim), weiter mit 600 m, dann 1 km (`rr`, Hinweis im Wohnlage-Block); `none` erst ohne Bewohner in 1 km. Alte `none`-Ergebnisse ohne `v2` machen die Kennzahlen veraltet (`kzStale`).
+- `SF.rent`: Wert mit Bezugsjahr („17,74 €/m² (2024, Standort)“), weil der Kernwert auf das laufende Jahr fortgeschrieben ist.
