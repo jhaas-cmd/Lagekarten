@@ -2506,7 +2506,8 @@ return maplibregl$1;
       const town = CITIES.filter(c => c[4] >= 20000).sort((a, b) => crow(here, [a[1], a[2]]) - crow(here, [b[1], b[2]]))[0];
       // Kleinstadtzentrum nur, wenn der Standort NICHT in der Großstadt selbst liegt und die Kleinstadt näher ist als die Großstadt (ländlicher Raum / Umland)
       const inCity = city && (String(P.place || '').split(',').some(x => x.trim() === city[0]) || (P.kz && P.kz.city && P.kz.city.name === city[0]) || (P.addr && Object.values(P.addr).includes(city[0])));
-      if (town && !inCity && (!city || town[0] !== city[0]) && (!city || crow(here, [town[1], town[2]]) < crow(here, [city[1], city[2]])) && crow(here, [town[1], town[2]]) < 15 && crow(here, [town[1], town[2]]) > 0.8) goals.push({ key: 'zt', label: 'Zentrum ' + town[0], at: [town[1], town[2]] });
+      const metro = city && city[4] >= 500000 && crow(here, [city[1], city[2]]) < 20;   // Speckgürtel einer Metropole (Grünwald: nicht „Zentrum Unterhaching“)
+      if (town && !inCity && !metro && (!city || town[0] !== city[0]) && (!city || crow(here, [town[1], town[2]]) < crow(here, [city[1], city[2]])) && crow(here, [town[1], town[2]]) < 15 && crow(here, [town[1], town[2]]) > 0.8) goals.push({ key: 'zt', label: 'Zentrum ' + town[0], at: [town[1], town[2]] });
       if (city) goals.push({ key: 'zc', label: 'Zentrum ' + city[0], at: [city[1], city[2]] });
       if (!goals.length) throw new Error('keine Ziele gefunden');
       $('kpiHint').textContent = 'Fahrzeiten werden berechnet …';
@@ -2534,7 +2535,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 4 }; $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 5 }; $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -5236,7 +5237,7 @@ return maplibregl$1;
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
-  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 4);   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
+  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 5);   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
   const fmtM = m => m == null ? '' : m < 60 ? Math.max(1, Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min';
   // Einschätzung nach Entfernung: 1 gut, 0 ordentlich, −1 weit
@@ -5407,6 +5408,12 @@ return maplibregl$1;
   const urbanNow = () => !!(P.kz && P.kz.infra && P.kz.infra.urban);
   const infraD = id => { const I = P.kz && P.kz.infra && P.kz.infra.items ? P.kz.infra.items[id] : null; return I && I.d != null ? I.d : null; };
   const opvD = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'); return a == null ? b : b == null ? a : Math.min(a, b); };
+  // liegt der Standort in der Großstadt selbst (Name aus dem Ziel „Zentrum …“ gegen Ort/Anschrift/Stadtvergleich)?
+  function inBigCity() { const A = (P.kpiList || []).find(x => x.key === 'zc'), nm = A && String(A.label || '').replace(/^Zentrum\s+/, ''); if (!nm) return false;
+    return String(P.place || '').split(',').some(x => x.trim() === nm) || !!(P.kz && P.kz.city && P.kz.city.name === nm) || !!(P.addr && Object.values(P.addr).includes(nm)); }
+  // Angebotsmiete auf den Standort umgelegt: Kreiswert × (Bestandsmiete im Radius ÷ Bestandsmiete im Kreis, Zensus 2022), begrenzt auf 0,7–1,4
+  function amLoc(v) { const Z = P.kz, ags = Z && Z.ink && Z.ink.ags, rr = Z && Z.res ? Z.res.r : null, K = ags && ZC.reg && ZC.reg.kreise ? ZC.reg.kreise[ags] : null, kr = K && K.r;
+    if (!(v > 0) || !(rr > 0) || !(kr > 0)) return null; const f = Math.max(0.7, Math.min(1.4, rr / 100 / kr)); return { v: v * f, f, rr: rr / 100, kr }; }
   const anbKm = key => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === key) : null; return A ? A.km : null; };
   const fmtK = v => v == null ? '–' : v >= 1000 ? (v / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km' : Math.round(v / 10) * 10 + ' m';
   // Landeswert-Trend für einen INKAR-Indikator
@@ -5441,7 +5448,8 @@ return maplibregl$1;
     trend: (f) => { const R = inkRaw(f.id), Rg = regTrend(f.id), L = Rg || landTrend(f.id); if (!R || !R.tr || !L) return null;
       return { p: ptsDiff(R.tr.p, L.p, f.span), val: (R.tr.p >= 0 ? '+' : '') + fmtN(R.tr.p, 0, '%') + ' seit ' + R.tr.y0, ref: (Rg ? 'Region ' : 'Land ') + (L.p >= 0 ? '+' : '') + fmtN(L.p, 0, '%'), src: 'INKAR, ' + R.lvl }; },
     rent: () => { const B = P.kz && P.kz.bbsr, Rg = regRef('amiete'), L = Rg ? Rg.v : landLast('amiete'); if (!B || !(B.v > 0) || !L) return null;
-      return { p: ptsRel(+B.v, L, 0.3), val: fmtN(+B.v, 2, '€/m²'), ref: (Rg ? 'Region ' : 'Land ') + fmtN(L, 2, '€/m²'), src: 'BBSR über INKAR, Kreis' }; },
+      const A = amLoc(+B.v), v = A ? A.v : +B.v;   // am Standort geschätzt (Lagefaktor aus dem Zensus), sonst Kreiswert
+      return { p: ptsRel(v, L, 0.3), val: fmtN(v, 2, '€/m²') + (A ? ' (Standort, geschätzt)' : ''), ref: (Rg ? 'Region ' : 'Land ') + fmtN(L, 2, '€/m²'), src: A ? 'BBSR über INKAR, Kreis × Lagefaktor Zensus' : 'BBSR über INKAR, Kreis' }; },
     rentTr: () => { const B = P.kz && P.kz.bbsr, Rg = regTrend('amiete'), L = Rg || landTrend('amiete'); if (!B || !B.tr || !L) return null;
       return { p: ptsDiff(B.tr.p, L.p, 15), val: (B.tr.p >= 0 ? '+' : '') + fmtN(B.tr.p, 0, '%') + ' seit ' + B.tr.y0, ref: (Rg ? 'Region ' : 'Land ') + (L.p >= 0 ? '+' : '') + fmtN(L.p, 0, '%'), src: 'BBSR über INKAR, Kreis' }; },
     // Zensus im Radius gegen die Region (Werte aus regionen.json; Miete dort in €/m², sonst wie in den Kacheln)
@@ -5458,7 +5466,8 @@ return maplibregl$1;
     wl: () => { const W = P.kz && P.kz.wl; if (!W || W.pct == null) return null;
       return { p: W.pct, val: W.cls, ref: 'besser als ' + W.pct + ' % der Bewohner im ' + W.ref, src: 'Zensus 2022, Wohnlage-Index' }; },
     // Entfernung zum Zentrum (Großstadt; außerhalb nächstes Stadtzentrum), Straßen-km
-    zent: () => { const zc = anbKm('zc'), zt = anbKm('zt'), big = zc != null && zc <= 25, km = big ? zc : zt; if (km == null) return null;
+    zent: () => { const zc = anbKm('zc'), zt = anbKm('zt'), big = zc != null && zc <= 25; if (big && !inBigCity()) return null;   // Umland einer Großstadt: zählt nicht (Villenvororte), Wohnlage entscheidet
+      const km = big ? zc : zt; if (km == null) return null;
       const [a, b] = big ? [3, 15] : [1, 8];
       return { p: ptsDist(km, a, b), val: fmtN(km, km < 10 ? 1 : 0, 'km'), ref: 'voll bis ' + a + ' km, null ab ' + b + ' km', src: 'Valhalla/OSM, Straße' }; },
     // Bevölkerungsentwicklung 2016–2021 (vor der Zensus-Korrektur 2022) gegen die Region
@@ -5492,14 +5501,14 @@ return maplibregl$1;
   const SCORE = {
     // Wohnen (Julius 1.12.2026): Vergleich mit der Raumordnungsregion; Lagequalität neu; Anspannung statt Angebotslücke; kein Leerstand, Bauland nur angezeigt
     wohnen: [
-      { n: 'Lagequalität', w: 30, f: [{ t: 'wl', w: 3, n: 'Wohnlage am Standort' }, { t: 'zreg', k: 'r', div: 100, u: '€/m²', d: 2, span: 0.3, w: 2, n: 'Bestandsmiete im Radius' },
+      { n: 'Lagequalität', w: 40, f: [{ t: 'wl', w: 3, n: 'Wohnlage am Standort' }, { t: 'zreg', k: 'r', div: 100, u: '€/m²', d: 2, span: 0.3, w: 2, n: 'Bestandsmiete im Radius' },
         { t: 'zreg', k: 's', div: 10, u: 'm²', d: 1, span: 0.15, w: 1, n: 'Wohnfläche je Einwohner' }, { t: 'zent', w: 3, n: 'Nähe zum Zentrum' },
         { t: 'erh', k: 'wd', w: 1, n: 'Nähe Wasser' }, { t: 'erh', k: 'gd', w: 0.5, n: 'Nähe Park und Grün' }] },   // Gewichte nach Marktprüfung (3 Läufe München, 1.12.)
-      { n: 'Markt', w: 15, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', n: 'Mietentwicklung' }, { t: 'ansp', w: 2, n: 'Wohnungsmarkt-Anspannung' }] },
+      { n: 'Markt', w: 10, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', n: 'Mietentwicklung' }, { t: 'ansp', w: 2, n: 'Wohnungsmarkt-Anspannung' }] },
       { n: 'Mikrolage', w: 20, f: [{ t: 'mik', id: 'nahv', w: 25, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'opv', w: 25, n: 'ÖPNV-Halt' }, { t: 'mik', id: 'kita', w: 15, n: 'Kita' }, { t: 'mik', id: 'schule', w: 15, n: 'Schule' }, { t: 'mik', id: 'arzt', w: 5, n: 'Arztpraxis' }, { t: 'mik', id: 'apo', w: 5, n: 'Apotheke' }] },
       { n: 'Nachfrage & Demografie', w: 15, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'wans', mode: 'diff', span: 8, n: 'Wanderungssaldo' }, { t: 'bevG', n: 'Bevölkerung 2016–21' },
         { t: 'zreg', k: 'a', div: 10, u: 'Jahre', d: 1, mode: 'diff', span: 4, dir: -1, n: 'Junge Altersstruktur' }, { t: 'zreg', k: 'e', div: 10, u: '%', d: 0, mode: 'diff', span: 20, n: 'Eigentümerquote' }, { t: 'bauj', w: 0.5, n: 'Altbau oder Neubau' }] },
-      { n: 'Erreichbarkeit', w: 10, f: [{ t: 'anb', key: 'zt', n: 'Zentrum' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }] },
+      { n: 'Erreichbarkeit', w: 5, f: [{ t: 'anb', key: 'zt', n: 'Zentrum' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }] },
       { n: 'Arbeitsmarkt & Kaufkraft', w: 10, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'med', span: 0.25, w: 0.5, n: 'Medianeinkommen' },
         { t: 'alq', w: 0.5, n: 'Arbeitslosenquote' }, { t: 'trend', id: 'sva', span: 10, w: 0.5, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'akad', span: 0.5, w: 0.5, n: 'Akademikeranteil' }] }
     ],
@@ -5781,9 +5790,9 @@ return maplibregl$1;
     const S1 = sa ? ser(sa.loc) : [], S2 = RG ? ser(RG.ser('amiete')) : [], S3 = sa ? ser(sa.de) : [];
     let cagr = null, y0 = null, y1 = null;
     if (S1.length >= 4) { const last = S1[S1.length - 1], first = S1.find(p => p[0] >= last[0] - 10) || S1[0]; if (last[0] > first[0]) { cagr = Math.pow(last[1] / first[1], 1 / (last[0] - first[0])) - 1; y0 = first[0]; y1 = last[0]; } }
-    const proj = cagr != null && y1 < now ? S1[S1.length - 1][1] * Math.pow(1 + cagr, now - y1) : (S1.length ? S1[S1.length - 1][1] : null);
+    const proj = cagr != null && y1 < now ? S1[S1.length - 1][1] * Math.pow(1 + cagr, now - y1) : (S1.length ? S1[S1.length - 1][1] : null), AL0 = proj ? amLoc(proj) : null;
     const pts = [{ v: Z.res.r ? Z.res.r / 100 : null, n: 'Radius', c: '#0B3C6B', r: 4.6 }, { v: RG && RG.z && RG.z.r ? RG.z.r : null, n: 'Region', c: MC.reg, r: 4 }, { v: DE.r ? DE.r / 100 : null, n: 'DE', c: '#8A97AB', r: 3.4 }];
-    const all = [...S1, ...S2, ...S3].map(p => p[1]).concat(pts.map(p => p.v), proj ? [proj] : [], spg ? [+spg.v, +spg.v2 || 0] : []).filter(v => v > 0); if (!all.length) return null;
+    const all = [...S1, ...S2, ...S3].map(p => p[1]).concat(pts.map(p => p.v), proj ? [proj] : [], AL0 ? [AL0.v] : [], spg ? [+spg.v, +spg.v2 || 0] : []).filter(v => v > 0); if (!all.length) return null;
     const xs = [...S1, ...S2, ...S3].map(p => p[0]).concat([2022, now], spg ? [spgY] : []), xa = Math.min(...xs), xb = Math.max(...xs);
     const W = 480, H = h || 236, L = 28, R = 104, T = 34, B = 22, lo = Math.max(0, Math.floor(Math.min(...all) * 0.8 / 2) * 2), hi = Math.ceil(Math.max(...all) * 1.08 / 2) * 2, [fid, defs0] = fxDef();
     // weicher, tiefer Schlagschatten unter den Linien (wie in Julius' Vorlage)
@@ -5800,6 +5809,7 @@ return maplibregl$1;
     // Messpunkte auf der Kreislinie (weiß umrandet)
     S1.forEach(p => { s += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#0B3C6B" stroke="#fff" stroke-width="1"/>`; });
     if (cagr != null && y1 < now) s += `<line x1="${X(y1)}" y1="${Y(S1[S1.length - 1][1])}" x2="${X(now)}" y2="${Y(proj)}" stroke="#0B3C6B" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="${X(now)}" cy="${Y(proj)}" r="4" fill="#fff" stroke="#0B3C6B" stroke-width="1.8" filter="url(#${fid})"/>`;
+    if (AL0) s += `<rect x="${(X(now) - 4.2).toFixed(1)}" y="${(Y(AL0.v) - 4.2).toFixed(1)}" width="8.4" height="8.4" transform="rotate(45 ${X(now)} ${Y(AL0.v)})" fill="#0B3C6B" stroke="#fff" stroke-width="1.2"/><text x="${X(now) - 9}" y="${Y(AL0.v) + 3.5}" text-anchor="end" font-size="8.5" font-weight="700" fill="#0B3C6B">Standort ${fmtN(AL0.v, 2, '')}</text>`;
     pts.filter(p => p.v).forEach(p => { s += `<circle cx="${X(2022)}" cy="${Y(p.v)}" r="${p.r}" fill="${p.c}" stroke="#fff" stroke-width="1.2" filter="url(#${fid})"/>`; });
     pts.filter(p => p.v).sort((a, b) => Y(a.v) - Y(b.v)).reduce((ly, p) => { const y = Math.max(Y(p.v) + 3, ly + 11); s += svgB(X(2022) - 8, y, 'Bestand ' + p.n + ' ' + fmtN(p.v, 1, ''), { s: 7.3, c: p.n === 'Region' ? '#3D8FCB' : p.c, a: 'end', w: 600 }); return y; }, -99);
     if (spg) { [+spg.v, +spg.v2 > +spg.v ? +spg.v2 : null].filter(Boolean).forEach(v => { s += `<rect x="${X(spgY) - 4}" y="${Y(v) - 4}" width="8" height="8" rx="1.5" fill="#fff" stroke="#255AA8" stroke-width="1.8" filter="url(#${fid})"/>`; }); }
@@ -5809,7 +5819,8 @@ return maplibregl$1;
     ends.forEach(e => { s += svgB(W - R + 6, e.y + 3, e.t, { s: 7.8, c: e.c, w: e.w }); });
     s += '</svg>';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
-    const boxes = (proj ? box(fmtN(proj, 2, ''), '€/m²', 'Angebotsmiete ' + now, esc(sa && sa.where || 'Kreis') + (cagr != null && y1 < now ? ', fortgeschrieben ab ' + y1 : '')) : '<div class="mbox none"></div>')
+    const boxes = (AL0 ? box(fmtN(AL0.v, 2, ''), '€/m²', 'Angebotsmiete ' + now + ' · Standort', 'geschätzt: ' + esc(sa && sa.where || 'Kreis') + ' ' + fmtN(proj, 2, '') + ' × Lagefaktor ' + fmtN(AL0.f, 2, ''))
+      : proj ? box(fmtN(proj, 2, ''), '€/m²', 'Angebotsmiete ' + now, esc(sa && sa.where || 'Kreis') + (cagr != null && y1 < now ? ', fortgeschrieben ab ' + y1 : '')) : '<div class="mbox none"></div>')
       + (cagr != null ? box((cagr >= 0 ? '+' : '') + fmtN(cagr * 100, 1, ''), '% p. a.', 'Mietsteigerung', 'Trend ' + y0 + '–' + y1 + ', Angebotsmiete') : '<div class="mbox none"></div>')
       + (spg ? box(fmtN(+spg.v, 2, '') + (+spg.v2 > +spg.v ? '–' + fmtN(+spg.v2, 2, '') : ''), '€/m²', 'Mietspiegel', esc((spg.src || '') + (spg.d ? ' · ' + spg.d : ''))) : '<div class="mbox none"></div>');
     return `<div class="mrent">${s}<div class="mboxes">${boxes}</div></div>`;
@@ -6338,7 +6349,7 @@ return maplibregl$1;
       <div class="sbbig">${ampel(sc.total, 'sbs0')}<div class="sbtk"><span>0</span><span>50 = Vergleichsraum</span><span>100</span></div><div class="sbcov">Datenabdeckung ${Math.round(sc.cov * 100)} %${sc.final ? '' : ' · Schema vorläufig'} · Gesamtwert = gewichtetes Mittel der Kriterien</div></div></div>
       <div class="sbm"><div class="kick">Bewertungskriterien</div>${rows}</div>
       <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
-      <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus), die Wohnungsmarkt-Anspannung gegen den Bund, Entfernungen gegen feste Schwellen; je Assetklasse immer dieselben Faktoren. Indikation, kein Gutachten.</div></div>`;
+      <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus), die Wohnungsmarkt-Anspannung gegen den Bund, Entfernungen gegen feste Schwellen. Indikation, kein Gutachten.${P.asset === 'wohnen' || !P.asset ? ' * Miete Standort = Kreis × Lagefaktor (Zensus).' : ''}</div></div>`;
   }
   // ===================== Erreichbarkeit: bestes Verkehrsmittel und Ampel =====================
   // Bewertung aus denselben Punkten wie im Scoreboard (Entfernungsschwellen)
@@ -6435,7 +6446,9 @@ return maplibregl$1;
         const last = S1[S1.length - 1], first = S1.find(p => p[0] >= last[0] - 10) || S1[0];
         const cagr = S1.length >= 4 && last[0] > first[0] ? Math.pow(last[1] / first[1], 1 / (last[0] - first[0])) - 1 : null;
         const v = cagr != null && last[0] < now ? last[1] * Math.pow(1 + cagr, now - last[0]) : last[1], RG = regionOf(), rg = RG ? kser(RG.ser('amiete')).pop() : null;
-        return kt(fmtN(v, 2, ''), '€/m²', 'Angebotsmiete ' + (cagr != null && last[0] < now ? now : last[0]), esc(sa.where || 'Kreis') + (rg ? ' · Region ' + fmtN(rg[1], 1, '') : '')); },
+        const A = amLoc(v), yy = cagr != null && last[0] < now ? now : last[0];
+        if (A) return kt(fmtN(A.v, 2, ''), '€/m²', 'Angebotsmiete ' + yy + ' · Standort*', esc(sa.where || 'Kreis') + ' ' + fmtN(v, 1, '') + (rg ? ' · Region ' + fmtN(rg[1], 1, '') : ''));
+        return kt(fmtN(v, 2, ''), '€/m²', 'Angebotsmiete ' + yy, esc(sa.where || 'Kreis') + (rg ? ' · Region ' + fmtN(rg[1], 1, '') : '')); },
       __baul: () => { const K = kwAt(); if (K) return kt(fmtN(K.v, 0, ''), '€/m²', 'Baulandpreise ' + K.y, esc(K.where || 'Kreis') + (K.reg ? ' · Region ' + fmtN(K.reg, 0, '') : '') + (K.few ? ' · ' + KW_HINT : ''));
         const sb = inkSer('baul'), B1 = sb ? kser(sb.loc) : []; if (!B1.length) return null;
         const l = B1[B1.length - 1], RG = regionOf(), rg = RG ? kser(RG.ser('baul')).pop() : null;
