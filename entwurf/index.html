@@ -6130,15 +6130,20 @@ return maplibregl$1;
 
   // ===================== Seitenaufbau: Blöcke auf A4-Seiten verteilen =====================
   // Jeder Block bleibt ganz; passt er nicht mehr, beginnt er auf der nächsten Seite. „brk“ erzwingt eine neue Seite.
+  // Titelfarbe je Nutzung (Julius 1.12.2026): Wohnen orange, Büro rot, Light Industrial grau, Logistik hellblau, F&E petrol
+  const ACLR = { wohnen: '#F0642D', buero: '#C8382E', light: '#7A8290', logistik: '#4BA3D9', fue: '#1F8A84' };
   function paginate(box, blocks, foot) {
     let M = document.getElementById('dosMeasure');
     if (!M) { M = document.createElement('div'); M.id = 'dosMeasure'; M.className = 'kzrep dosm'; document.body.appendChild(M); }
     M.innerHTML = '<div class="dpage"><div class="dpin"></div></div>';
     const inner = M.querySelector('.dpin'), maxH = inner.clientHeight || 1000, pages = []; let cur = [];
-    for (const b of blocks) {
+    for (let b of blocks) {
       if (!b || !b.h) continue;
       if (b.brk && cur.length) { pages.push(cur); cur = []; inner.innerHTML = ''; }
       const el = document.createElement('div'); el.className = 'dblk' + (b.cls ? ' ' + b.cls : ''); el.innerHTML = b.h; inner.appendChild(el);
+      // Seite 1: „Lage in Kürze“ nie abschneiden – Schrift schrittweise kleiner (bis 7,5 px), bis der Block auf die Seite passt
+      const fz = el.querySelector('.dfazit');
+      if (fz && inner.scrollHeight > maxH + 1) { let f = 10.5; while (inner.scrollHeight > maxH + 1 && f > 7.5) { f -= 0.5; fz.style.fontSize = f + 'px'; fz.style.lineHeight = '1.38'; fz.style.paddingTop = fz.style.paddingBottom = '4px'; } b = Object.assign({}, b, { h: el.innerHTML }); }
       if (inner.scrollHeight > maxH + 1 && cur.length) { inner.removeChild(el); pages.push(cur); cur = []; inner.innerHTML = ''; inner.appendChild(el); }
       cur.push(b);
     }
@@ -6158,7 +6163,8 @@ return maplibregl$1;
     ['MU', 'Urbanes Gebiet'], ['MD', 'Dorfgebiet'], ['MDW', 'Dörfliches Wohngebiet'], ['MI', 'Mischgebiet'], ['MK', 'Kerngebiet'],
     ['GE', 'Gewerbegebiet'], ['GI', 'Industriegebiet'], ['SO', 'Sondergebiet']];
   const WIDMN = Object.fromEntries(WIDM);
-  const WIDM_X = { wohnen: ['G', 'GE', 'GI'], buero: ['W', 'WR', 'WS'], fue: ['W', 'WR', 'WS'], light: ['W', 'WA', 'WR', 'WB', 'WS', 'MDW'], logistik: ['W', 'WA', 'WR', 'WB', 'WS', 'MDW', 'MU', 'MK'] };
+  const WIDM_X = { wohnen: ['G', 'GE', 'GI'], buero: ['W', 'WR', 'WS', 'WA'], fue: ['W', 'WR', 'WS', 'WA'],   // WA: Büro nur ausnahmsweise (nicht störende Gewerbebetriebe) – Warnung (Julius 1.12.)
+    light: ['W', 'WA', 'WR', 'WB', 'WS', 'MDW'], logistik: ['W', 'WA', 'WR', 'WB', 'WS', 'MDW', 'MU', 'MK'] };
   const prConflict = (code, asset) => !!code && (WIDM_X[asset] || []).includes(code);
   const bplanText = (k, nr, rk) => k === '30' ? 'qualifizierter Bebauungsplan (§ 30 BauGB)' + (nr ? ' ' + (/^nr/i.test(nr) ? nr : 'Nr. ' + nr) : '') + (rk ? ', rechtskräftig seit ' + rk : '')
     : k === '34' ? 'Innenbereich, bebaubar nach § 34 BauGB' : k === '35' ? 'Außenbereich nach § 35 BauGB' : '';
@@ -6489,7 +6495,7 @@ return maplibregl$1;
     const AD = addrLines(), street = AD.street && AD.street.toLowerCase() !== (P.name || '').trim().toLowerCase() ? AD.street : '';
     const cityN = (Z && Z.city && Z.city.name) || AD.ort || '';
     const head = `<div class="dtop"><div class="kick">Standortdossier</div><div class="dlogo2">${logo.replace(/lgc/g, 'dlc')}<span><b>ATLAS</b><small>axperon site information</small></span></div></div>
-      <div class="dhero"><h1 class="hl"><em>${ANAME[K.asset]}</em><br>${pname}${street ? `<span class="hs2">${esc(street)}</span>` : ''}</h1>
+      <div class="dhero"><h1 class="hl"><em style="color:${ACLR[K.asset] || '#F0642D'}">${ANAME[K.asset]}</em><br>${pname}${street ? `<span class="hs2">${esc(street)}</span>` : ''}</h1>
       <div class="lead"><b>${esc(AD.line || P.place || '').replace(', ', '<br>')}</b>${AD.teil ? esc(AD.teil) + ' · ' : ''}${esc(cityN)}<br><br>Strukturdaten im Radius von ${Z ? radTxt(Z.r) : '…'} um den Projektpunkt – im Vergleich mit ${Z && Z.city && Z.city.name ? esc(Z.city.name) : 'der Stadt'} und Deutschland.
       <div class="meta">${ANAME[K.asset]} · Radius ${Z ? radTxt(Z.r) : '–'} · ${new Date(Z ? Z.at : Date.now()).toLocaleDateString('de-DE')}</div></div></div>`;
     if (!Z) { box.innerHTML = head + '<p class="empty">Die Kennzahlen werden automatisch berechnet, sobald ein Projektpunkt gesetzt ist. Ausgewertet werden die Zensus-Rasterdaten 2022 im Radius um den Projektpunkt – im Vergleich mit der Stadt bzw. Gemeinde und mit Deutschland.</p>'; return; }

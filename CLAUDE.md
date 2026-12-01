@@ -424,3 +424,6 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Radius `START_DEF.radius.buero` 2/5 km. Maßstäbe je Assetklasse `START_DEF.scaleA` (Büro 1:500.000/1:100.000/1:25.000, F&E und Light 1:1 Mio./1:100.000/1:25.000, Logistik 1:2 Mio./1:250.000/1:50.000), `scalesByLage(asset)` (Assistent: `WZ.asset`, sonst `P.asset`). Maßstabsreihen erweitert: Makro bis 1:250.000 (150/200/250 Tsd.), Mikro bis 1:50.000 (30/40/50 Tsd.), `snapL` beim Laden.
 - Scoreboard: Hinweis „Wohnungsmarkt-Anspannung“ nur bei Wohnen; Kopf „Lagebewertung F&E“ (kurz, sonst Umbruch).
 - Offen: Gewerbe an Musterlagen prüfen (Julius); Büromiete wird nur gezeigt (kein Vergleichswert frei verfügbar); Koordinaten der KV-Terminals/Häfen sind Näherungen (±1–2 km).
+- Titelfarbe der Nutzung im Dossierkopf (`ACLR`): Wohnen orange #F0642D · Büro rot #C8382E · Light Industrial grau #7A8290 · Logistik hellblau #4BA3D9 · F&E petrol #1F8A84.
+- „Lage in Kürze“ auf Seite 1 wird nie abgeschnitten: `paginate` verkleinert die Schrift von `.dfazit` schrittweise (10,5 → min. 7,5 px), bis der Seite-1-Block passt (reicht für ca. 1.000 Zeichen).
+- Geführter Einstieg bleibt je Assetklasse gleich; Widmungswarnung Büro/F&E jetzt auch bei WA (`WIDM_X`).
