@@ -441,4 +441,5 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 ## Weitere Tabellen der Regionaldatenbank (2.12.2026)
 - Rohdaten gepackt in `daten/regional/quelle/<Tabellencode>_flat.csv.gz`; `python3 -I tools/regionalstatistik.py` → je Tabelle `daten/regional/<Tabellencode>.json` ({code, titel, jahre, m: {Schlüssel: Bezeichnung}, k: {AGS5: {Jahr: {Schlüssel: Wert}}}, land, de}); Geschlecht/Nationalität nur „Insgesamt“, Schlüssel = Wertmerkmal|Gliederung (z. B. `ERW032|WZ08-J`).
 - Vorhanden: 13111-07-05-4 Beschäftigte am Arbeitsort nach WZ-Abschnitten (nur 2025 – Julius lädt 2015–2025 nach; H Verkehr/Lagerei nicht einzeln, nur G-I) · 13111-09-01-4 Pendler über Kreisgrenzen 2020–2025 · 52111-01-02-4 Niederlassungen nach Beschäftigtengrößenklassen 2019–2024 · 52411-02-01-4 Unternehmensinsolvenzen 2015–2025.
+- 31111-04-01-4 Baugenehmigungen neuer Nichtwohngebäude nach Gebäudeart 2015–2024 (Gebäude, Nutzfläche in 1.000 m², Wohnungen; Büro/Verwaltung, Fabrik/Werkstatt, Warenlager, Handel, Hotels …).
 - Noch nicht in der App verwendet – Einbau je Assetklasse (zuerst Büro).
