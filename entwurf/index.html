@@ -222,7 +222,7 @@ return maplibregl$1;
   .kzrep .dpage th.g, .kzrep .dosm th.g, .kzrep .dpage th[colspan].g { font: 700 10.5px/1.25 var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; color: #14284B !important; }
   .kzrep .dpage table:not(.dpr2) th, .kzrep .dosm table:not(.dpr2) th { border-bottom: 1.3px solid #14284B !important; }
   .kzrep .dpage table:not(.dpr2) tr:last-child td, .kzrep .dosm table:not(.dpr2) tr:last-child td { border-bottom: 1.3px solid #14284B !important; }
-  .kzrep .kfig > div, .kzrep .mbox { text-align: center; } .kzrep .kfig .tv span.sm { font-size: 17px; line-height: 1.1; display: inline-block; } .kzrep .kfig .tc { overflow-wrap: anywhere; } .kzrep .dblk .kfig .tc { white-space: normal !important; text-overflow: clip !important; line-height: 1.3; } .kzrep .sbcov.low { color: #C0392B; font-weight: 600; } .kzrep .dblk .kfig .tn { letter-spacing: .07em !important; text-overflow: clip !important; } .kzrep .sboard .sbl .kick { white-space: nowrap; letter-spacing: .14em; } .kzrep .dblk .kfig .tc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .kzrep .kfig .tc .tc2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .kzrep .kfig > div, .kzrep .mbox { text-align: center; } .kzrep .kfig .tv span.sm { font-size: 17px; line-height: 1.1; display: inline-block; } .kzrep .kfig .tc { overflow-wrap: anywhere; } .kzrep .dblk .kfig .tc { white-space: normal !important; text-overflow: clip !important; line-height: 1.3; } .kzrep td.accna { color: #C0392B !important; font-weight: 600; padding: 8px 4px !important; text-align: left; } .kzrep .sbcov.low { color: #C0392B; font-weight: 600; } .kzrep .dblk .kfig .tn { letter-spacing: .07em !important; text-overflow: clip !important; } .kzrep .sboard .sbl .kick { white-space: nowrap; letter-spacing: .14em; } .kzrep .dblk .kfig .tc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .kzrep .kfig .tc .tc2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .kzrep { --ok: #2E8B57; --okb: #E3F2E8; --mid: #5A6B85; --am: #C99A06; --amb: #FBF2D3; --bad: #C8382E; --badb: #FBE5E2; --soft: #F3F5F9; }
   .kzrep .ev { gap: 6px; padding: 2px 9px 2px 7px; border-radius: 20px; font-size: 10.5px; line-height: 1.5; white-space: nowrap; background: #EEF0F3; color: #5A6B85; }
   .kzrep .ev i { width: 7px; height: 7px; border-radius: 50%; background: #AEB5BF; }
@@ -296,7 +296,8 @@ return maplibregl$1;
   .kzrep .dfazit:focus { background: #EEF3FA; }
   .kzrep table.dpr td, .kzrep table.dfac td { padding-top: 5px; padding-bottom: 5px; }
   .kzrep .sboard { display: grid; grid-template-columns: 34mm 1fr 52mm; gap: 6mm; padding-top: 10px; border-top: 1.5px solid var(--navy); }
-  .kzrep .sboard .idx { font: 900 46px/1 'Archivo', var(--font); color: var(--navy); margin-top: 6px; } .kzrep .sboard .idx small { font: 600 12px var(--font); color: var(--mid); margin-left: 3px; }
+  .kzrep .sboard .idx { font: 900 46px/1 'Archivo', var(--font); color: var(--navy); margin-top: 6px; } .kzrep .sboard .idx .spot { display: inline-block; margin-left: 8px; font: 800 30px/1 var(--font); color: #2E7D32; vertical-align: 6px; }
+  .kzrep .sboard .potn { grid-column: 1 / -1; font-size: 9px; color: #2E5E32; background: #EEF6EE; border-radius: 6px; padding: 5px 9px; margin-top: 6px; } .kzrep .sboard .potn b { color: #2E7D32; } .kzrep .sboard .idx small { font: 600 12px var(--font); color: var(--mid); margin-left: 3px; }
   .kzrep .sblab { font: 700 10px var(--font); letter-spacing: .14em; text-transform: uppercase; margin-top: 4px; } .kzrep .sbcov { font-size: 9px; color: var(--mid); margin-top: 8px; }
   .kzrep .sbr { display: grid; grid-template-columns: 38mm 1fr 8mm; align-items: center; gap: 6px; height: 19px; font-size: 10.5px; color: #2A3038; white-space: nowrap; }
   .kzrep .sbn small { color: var(--mid); font-size: 8.5px; } .kzrep .sbb { position: relative; height: 8px; background: #EEF1F5; } .kzrep .sbb i { position: absolute; left: 0; top: 0; bottom: 0; }
@@ -5720,9 +5721,9 @@ return maplibregl$1;
       { n: 'Lagequalität', w: 40, f: [{ t: 'wl', w: 3, n: 'Wohnlage am Standort' }, { t: 'zreg', k: 'r', div: 100, u: '€/m²', d: 2, span: 0.3, w: 2, n: 'Bestandsmiete im Radius' },
         { t: 'zreg', k: 's', div: 10, u: 'm²', d: 1, span: 0.15, w: 1, n: 'Wohnfläche je Einwohner' }, { t: 'zent', w: 3, n: 'Nähe zum Zentrum' },
         { t: 'erh', k: 'wd', w: 1, n: 'Nähe Wasser' }, { t: 'erh', k: 'gd', w: 0.5, n: 'Nähe Park und Grün' }] },   // Gewichte nach Marktprüfung (3 Läufe München, 1.12.)
-      { n: 'Markt', w: 10, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', n: 'Mietentwicklung' }, { t: 'ansp', w: 2, n: 'Wohnungsmarkt-Anspannung' }] },
+      { n: 'Markt', w: 10, f: [{ t: 'rent', n: 'Angebotsmiete' }, { t: 'rentTr', tr: true, n: 'Mietentwicklung' }, { t: 'ansp', w: 2, n: 'Wohnungsmarkt-Anspannung' }] },
       { n: 'Mikrolage', w: 20, f: [{ t: 'mik', id: 'nahv', w: 25, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'opv', w: 25, n: 'ÖPNV-Halt' }, { t: 'mik', id: 'kita', w: 15, n: 'Kita' }, { t: 'mik', id: 'schule', w: 15, n: 'Schule' }, { t: 'mik', id: 'arzt', w: 5, n: 'Arztpraxis' }, { t: 'mik', id: 'apo', w: 5, n: 'Apotheke' }] },
-      { n: 'Nachfrage & Demografie', w: 15, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'wans', mode: 'diff', span: 8, n: 'Wanderungssaldo' }, { t: 'bevG', n: 'Bevölkerung 2016–21' },
+      { n: 'Nachfrage & Demografie', w: 15, f: [{ t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }, { t: 'ink', id: 'wans', mode: 'diff', span: 8, n: 'Wanderungssaldo' }, { t: 'bevG', n: 'Bevölkerung 2016–21' },
         { t: 'zreg', k: 'a', div: 10, u: 'Jahre', d: 1, mode: 'diff', span: 4, dir: -1, n: 'Junge Altersstruktur' }, { t: 'zreg', k: 'e', div: 10, u: '%', d: 0, mode: 'diff', span: 20, n: 'Eigentümerquote' }, { t: 'bauj', w: 0.5, n: 'Altbau oder Neubau' }] },
       { n: 'Erreichbarkeit', w: 5, f: [{ t: 'anb', key: 'zt', n: 'Zentrum' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }] },
       { n: 'Arbeitsmarkt & Kaufkraft', w: 10, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'med', span: 0.25, w: 0.5, n: 'Medianeinkommen' },
@@ -5733,27 +5734,27 @@ return maplibregl$1;
     buero: [   // Julius 2.12. 23:32: Lage vor Kreiswerten, strengere Schwellen, Zentrum ODER Cluster, Umfeld nur noch 5 %
       { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'anbT', key: 'as', a: 5, b: 20, n: 'Autobahn' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
       { n: 'Bürolage & Zentralität', w: 35, f: [{ t: 'zclus', w: 3, n: 'Zentrum oder Cluster' }, { t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }] },
-      { n: 'Büromarkt', w: 15, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, n: 'Bürobeschäftigte' }, { t: 'grund', n: 'Gründungen wissensintensiv' }] },
-      { n: 'Wirtschaft & Arbeitsmarkt', w: 15, f: [{ t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' },
-        { t: 'ink', id: 'pend', mode: 'diff', span: 30, w: 0.5, n: 'Pendlersaldo' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }, { t: 'insol', w: 0.5, n: 'Unternehmensinsolvenzen' }] },
+      { n: 'Büromarkt', w: 15, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, tr: true, n: 'Bürobeschäftigte' }, { t: 'grund', tr: true, n: 'Gründungen wissensintensiv' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 15, f: [{ t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' },
+        { t: 'ink', id: 'pend', mode: 'diff', span: 30, w: 0.5, n: 'Pendlersaldo' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }, { t: 'insol', w: 0.5, nosw: true, n: 'Unternehmensinsolvenzen' }] },
       { n: 'Umfeld', w: 5, f: [{ t: 'mik', id: 'gastro', u: [150, 600], n: 'Gastronomie' }, { t: 'mik', id: 'nahv', u: [300, 1000], n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', u: [500, 2000], n: 'Hotel' }, { t: 'mik', id: 'kita', u: [400, 1200], n: 'Kita' }] }
     ],
     light: [
       { n: 'Erreichbarkeit', w: 40, f: [{ t: 'anb', key: 'as', w: 3, n: 'Autobahn-Anschlussstelle' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'mik', id: 'opv', n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', w: 0.5, n: 'Flughafen' }] },
-      { n: 'Wirtschaft & Arbeitsmarkt', w: 25, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 25, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }] },
       { n: 'Standortumfeld', w: 20, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
-      { n: 'Markt & Absatz', w: 15, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }] }
+      { n: 'Markt & Absatz', w: 15, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }] }
     ],
     logistik: [
       { n: 'Verkehrsinfrastruktur', w: 55, f: [{ t: 'anb', key: 'as', w: 3, n: 'Autobahn-Anschlussstelle' }, { t: 'anb', key: 'kreuz', w: 2, n: 'Autobahnkreuz' }, { t: 'anb', key: 'fhf', w: 1.5, n: 'Frachtflughafen' }, { t: 'anb', key: 'kv', w: 1.5, n: 'KV-Terminal Schiene' }, { t: 'anb', key: 'hb', n: 'Binnenhafen' }, { t: 'anb', key: 'hs', w: 0.5, n: 'Seehafen' }] },
-      { n: 'Arbeitskräfte', w: 20, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
+      { n: 'Arbeitskräfte', w: 20, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
       { n: 'Standortumfeld', w: 10, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
-      { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }] }
+      { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }] }
     ],
     fue: [
       { n: 'Wissen & Forschung', w: 30, f: [{ t: 'clus', typ: 'Wissens|Technologie', w: 1.5, n: 'Wissens- und Technologiecluster' }, { t: 'mik', id: 'uni', w: 2, n: 'Hochschule' }, { t: 'mik', id: 'forsch', w: 2, n: 'Forschungseinrichtung' }, { t: 'ink', id: 'stud', span: 1, kreis: true, n: 'Studierende (Kreis)' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT/Naturwissenschaften' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }] },
       { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 2, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', w: 1.5, n: 'Flughafen' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }, { t: 'anb', key: 'as', n: 'Autobahn' }] },
-      { n: 'Wirtschaft & Arbeitsmarkt', w: 20, f: [{ t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }, { t: 'ink', id: 'udl', span: 0.5, n: 'Unternehmensdienste' }, { t: 'emp', n: 'Große Arbeitgeber' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 20, f: [{ t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }, { t: 'ink', id: 'udl', span: 0.5, n: 'Unternehmensdienste' }, { t: 'emp', n: 'Große Arbeitgeber' }] },
       { n: 'Umfeld', w: 10, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'hotel', n: 'Hotel' }, { t: 'mik', id: 'kita', n: 'Kita' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }] },
       { n: 'Markt', w: 10, f: [{ t: 'trend', id: 'it', span: 10, n: 'Trend IT-Beschäftigte' }, { t: 'trend', id: 'udl', span: 10, n: 'Trend Unternehmensdienste' }] }
     ]
@@ -5764,7 +5765,7 @@ return maplibregl$1;
   function standortScore() {
     const asset = kzSet().asset, def = SCORE[asset] || SCORE.wohnen, themes = [], all = [];
     for (const T of def) {
-      const fs = T.f.map(f => { let r = null; try { r = SF[f.t](f); } catch (e) {} return Object.assign({ n: f.n, w: f.w || 1 }, r || {}, { ok: !!(r && r.p != null && isFinite(r.p)) }); });
+      const fs = T.f.map(f => { let r = null; try { r = SF[f.t](f); } catch (e) {} return Object.assign({ n: f.n, w: f.w || 1, nosw: !!f.nosw, tr: !!f.tr }, r || {}, { ok: !!(r && r.p != null && isFinite(r.p)) }); });
       // Julius 2.12. 23:32: gezählt wird immer vom Durchschnitt aus – fehlende Faktoren zählen 50 (neutral), Abdeckung nach Gewicht
       const ok = fs.filter(x => x.ok), sw = ok.reduce((a, x) => a + x.w, 0), aw = fs.reduce((a, x) => a + x.w, 0);
       const p = aw ? (ok.reduce((a, x) => a + x.p * x.w, 0) + (aw - sw) * 50) / aw : null;
@@ -5774,8 +5775,13 @@ return maplibregl$1;
     const tw = themes.filter(t => t.p != null).reduce((a, t) => a + t.w, 0);
     const total = tw ? Math.round(themes.filter(t => t.p != null).reduce((a, t) => a + t.p * t.w, 0) / tw) : null;
     const cov = themes.reduce((a, t) => a + t.cov * t.w, 0) / themes.reduce((a, t) => a + t.w, 0);
-    const plus = all.filter(x => x.p >= 65).sort((a, b) => b.p - a.p).slice(0, 3), minus = all.filter(x => x.p <= 35).sort((a, b) => a.p - b.p).slice(0, 3);
-    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, final: !!SCORE_FINAL[asset] };
+    const sw = all.filter(x => !x.nosw);   // Insolvenzen: bundesweite Entwicklung, keine Stärke/Schwäche des Standorts (Julius 3.12.)
+    const plus = sw.filter(x => x.p >= 65).sort((a, b) => b.p - a.p).slice(0, 3), minus = sw.filter(x => x.p <= 35).sort((a, b) => a.p - b.p).slice(0, 3);
+    // Aufwertungspotenzial (Julius 3.12.): nur bei belegter Dynamik – Cluster laut Clusterliste „wachsend“ (Prüfung ≤ 12 Monate)
+    // oder mindestens zwei Trendfaktoren deutlich über dem Vergleichsraum (≥ 75 Punkte). Sonst kein Pfeil.
+    const C = cluHere(), cg = C && C.in && C.dyn === 'wachsend' && C.stand && (Date.now() - Date.parse(C.stand)) < 365 * 864e5;
+    const trs = all.filter(x => x.tr && x.p >= 75), pot = cg || trs.length >= 2 ? { clu: cg ? C : null, tr: trs.map(x => x.n) } : null;
+    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, final: !!SCORE_FINAL[asset] };
   }
   const scoreLab = p => p == null ? '–' : p >= 70 ? 'sehr gut' : p >= 58 ? 'gut' : p >= 42 ? 'durchschnittlich' : p >= 30 ? 'unterdurchschnittlich' : 'schwach';
   const scoreCol = p => p == null ? '#C9D0DA' : p >= 58 ? '#2E7D32' : p >= 42 ? '#C9A227' : '#C0392B';
@@ -6772,6 +6778,7 @@ return maplibregl$1;
     if (th.length > 1) t += ` Am stärksten ist das Thema ${th[0].n} (${Math.round(th[0].p)}), am schwächsten ${th[th.length - 1].n} (${Math.round(th[th.length - 1].p)}).`;
     if (sc.plus.length) t += ' Positiv: ' + sc.plus.map(x => x.n).join(', ') + '.';
     if (sc.minus.length) t += ' Kritisch: ' + sc.minus.map(x => x.n).join(', ') + '.';
+    if (sc.pot) t += ' Aufwertungspotenzial: ' + (sc.pot.clu ? 'Cluster laut Clusterliste wachsend' : 'deutlich überdurchschnittlicher Trend (' + sc.pot.tr.join(', ') + ')') + '.';
     const An = sc.asset === 'wohnen' && P.kz && P.kz.ink && P.kz.ink.ags ? SF.ansp() : null;
     if (An) t += An.p >= 65 ? ' Der Wohnungsmarkt im Kreis ist deutlich angespannt: Es entstehen wenige Wohnungen je neuem Arbeitsplatz, Mieten und Mietbelastung liegen hoch.' : An.p <= 35 ? ' Der Wohnungsmarkt im Kreis ist entspannt.' : '';
     return t;
@@ -6799,15 +6806,19 @@ return maplibregl$1;
       if (mk.length > 2) SEC.mak.push({ h: `<div class="dgrid">${mk.slice(2).join('')}</div><div class="tsrc">Quelle: INKAR (BBSR); Gemeindewerte, wo vorhanden, sonst Kreis</div>` });
     }
     else SEC.mak.push({ h: secH('', 'Makrolage', 'Lage in der Region') + dosFigHtml('mak'), brk: true });
+    // Dienste ausgefallen (Julius 3.12.): leere Tabelle mit rotem Hinweis statt Weglassen – in allen Dossiers
+    const accEmpty = (t, what) => `<table class="dacc"><tr><th class="g">${t}</th><th>Entfernung</th><th>Bestes Verkehrsmittel</th><th>Bewertung</th></tr><tr><td colspan="4" class="accna">${what} konnten nicht ermittelt werden – Kartendienst (OpenStreetMap/Routing) gerade nicht erreichbar. Später neu berechnen.</td></tr></table>`;
+    if (!accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div>` });
     if (accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accA}</div><div class="tsrc">Auto über das Straßennetz (Valhalla) mit Zuschlag für üblichen Verkehr · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst geschätzt</div>` });
     SEC.mak.push(...MKT);
     // 3 Mikrolage: je Ziel Entfernung, bestes Verkehrsmittel mit Zeit und Ampel
     const GU = Z && Z.infra && Z.infra.items && Z.infra.items.gewu;
     const wlh = asset === 'wohnen' ? wlHtml(Z && Z.wl) : asset === 'buero' ? bueroLageHtml() : /^(light|logistik)$/.test(asset) && GU ? `<p class="dnote"><b>Standortumfeld:</b> ${fmtN(GU.share * 100, 0, '%')} Gewerbe-, Industrie- und Bahnflächen im Umkreis 1 km · nächste Wohnbaufläche ${GU.dres >= 1000 ? 'über 1 km' : fmtK(GU.dres)} entfernt <span class="tsrc">OpenStreetMap, Flächennutzung</span></p>` : '';
-    if (accN || wlh || (P.kz && P.kz.infra) || asset === 'buero') {
+    if (P.kz) {   // Mikrolage immer (Julius 3.12.: bei Dienstausfall leere Tabelle mit Hinweis)
       // eigene Seite: Karte mit eingefärbten Gebäuden, Wohnlage-Board, darunter Nahversorgung (Verkehrsanbindung steht in der Makrolage)
       SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + (P.kz && P.kz.infra ? dosFigHtml('mik') : '<p class="dnote ng">Einrichtungen im Umfeld werden noch ermittelt – die Mikrolage erscheint, sobald die Berechnung fertig ist.</p>') + wlh, brk: true });
       if (accN) SEC.mik.push({ h: `<div class="dmikt">${accN}</div>` + ACC_SRC });
+      else SEC.mik.push({ h: `<div class="dmikt">${accEmpty('Nahversorgung und Infrastruktur', 'Erreichbarkeiten')}</div>` });
     }
     // 4 Grundstück und Planungsrecht
     const PRA = (P.prAuto && P.prAuto.lon === P.lon && P.prAuto.lat === P.lat && P.prAuto.items) || {}, PR = Object.assign({}, PRA, Object.fromEntries(Object.entries(P.pr || {}).filter(([k, v]) => v && v.t))), B = P.brw;
@@ -6884,10 +6895,11 @@ return maplibregl$1;
     const G = sc.gated, tp = t => t.na ? null : t.p;
     const rows = sc.themes.map(t => `<div class="sbr"><span class="sbn">${esc(t.n)} <small>${String(t.w).replace('.', ',')} %</small></span>${ampel(tp(t), 'sbs1')}<span class="sbv">${tp(t) == null ? '–' : Math.round(t.p)}</span></div>`).join('');
     const li = (x, c) => `<li class="${c}"><i></i>${esc(x.n)} <span>${esc(x.val || '')}</span></li>`;
-    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small></div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total)}</div></div>
+    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small>${sc.pot && !G ? `<span class="spot" title="Aufwertungspotenzial">↗</span>` : ''}</div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total)}</div></div>
       <div class="sbbig">${ampel(G ? null : sc.total, 'sbs0')}<div class="sbtk"><span>0</span><span>50 = Vergleichsraum</span><span>100</span></div><div class="sbcov${G ? ' low' : ''}">Datenabdeckung ${Math.round(sc.cov * 100)} %${G ? ' – unter ' + Math.round(SCORE_MINCOV * 100) + ' % keine Gesamtnote; fehlende Werte zählen als Durchschnitt (50)' : ' · fehlende Werte zählen als Durchschnitt (50)'}${sc.final ? '' : ' · Schema vorläufig'}</div></div></div>
       <div class="sbm"><div class="kick">Bewertungskriterien</div>${rows}</div>
       <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
+      ${sc.pot ? `<div class="potn"><b>↗ Aufwertungspotenzial:</b> ${sc.pot.clu ? 'Cluster ' + esc(sc.pot.clu.n.split(' · ')[0]) + ' laut Clusterliste wachsend' + (sc.pot.clu.ev ? ' (' + esc(sc.pot.clu.ev) + ')' : '') + ', geprüft ' + esc(sc.pot.clu.stand) : ''}${sc.pot.clu && sc.pot.tr.length ? ' · ' : ''}${sc.pot.tr.length ? 'deutlich überdurchschnittlicher Trend bei ' + sc.pot.tr.map(esc).join(', ') : ''}. Nicht in der Punktzahl enthalten.</div>` : ''}
       <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus)${sc.asset === 'wohnen' ? ', die Wohnungsmarkt-Anspannung gegen den Bund' : ''}, Entfernungen gegen feste Schwellen. Indikation, kein Gutachten.${sc.asset === 'wohnen' ? ' * Miete Standort = Kreis × Lagefaktor (Zensus).' : ''}</div></div>`;
   }
   // ===================== Erreichbarkeit: bestes Verkehrsmittel und Ampel =====================
@@ -6922,8 +6934,11 @@ return maplibregl$1;
       const bm = a.mode === 'Fuß' && a.min <= 12 ? { m: 'zu Fuß', t: a.min } : a.rail != null && (car == null || a.rail <= car * (urb ? 1.3 : 1.1)) ? { m: a.key === 'hbf' ? 'Bahn' : 'ÖPNV', t: a.rail } : bestMode(m, car, a.rail != null ? null : pt);
       out.push({ g: 'a', tt: bm.t != null ? bm.t : a.min != null ? a.min : 999, n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: ptsDist(a.km, A.good, 2 * A.ok - A.good) });
     }
-    // Verkehrsanbindung strikt nach Reisezeit (Julius 2.12.: sonst Flughafen Frankfurt vor Messe Stuttgart), höchstens 7
-    const na = out.filter(r => r.g === 'n'), aa = out.filter(r => r.g === 'a').sort((x, y) => x.tt - y.tt).slice(0, 7);
+    // Autobahn immer aufführen (Julius 3.12.): fehlt sie (OSM-Server ausgefallen), Zeile „nicht ermittelt“ statt Weglassen
+    if (kpiOk() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push({ g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'nicht ermittelt', bm: { m: 'OSM-Dienst nicht erreichbar – später neu berechnen', t: null }, p: null });
+    // Verkehrsanbindung strikt nach Reisezeit (Julius 2.12.: sonst Flughafen Frankfurt vor Messe Stuttgart), höchstens 7 (Autobahn bleibt immer drin)
+    const na = out.filter(r => r.g === 'n'), aAll = out.filter(r => r.g === 'a').sort((x, y) => x.tt - y.tt), asR = aAll.find(r => /^Autobahn(?!kreuz)/.test(r.n));
+    let aa = aAll.slice(0, 7); if (asR && !aa.includes(asR)) aa = aa.slice(0, 6).concat(asR).sort((x, y) => x.tt - y.tt);
     return na.concat(aa);
   }
   const ACC_SRC = '<div class="tsrc">Einrichtungen: OpenStreetMap-Mitwirkende, Luftlinie · Anbindung über das Straßennetz (Valhalla, Zuschlag für üblichen Verkehr) · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst ÖPNV geschätzt · zu Fuß 4,8 km/h, Rad 15 km/h · bestes Verkehrsmittel: zu Fuß bis 12 min, sonst Rad bis 15 min, sonst ÖPNV oder Auto</div>';
