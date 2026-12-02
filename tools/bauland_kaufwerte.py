@@ -2,18 +2,40 @@
 """Kaufwerte für Bauland (Regionaldatenbank, Tabelle 61511-01-03-4) → daten/bauland/kaufwerte.json
 
 Aufruf aus dem Repo-Stamm:  python3 -I tools/bauland_kaufwerte.py
-Liest alle CSV-Dateien in daten/bauland/quelle/ (Latin-1, Semikolon, Spalten
-Jahr;AGS;Name;Merkmal;Einheit;Bauland insgesamt;baureifes Land) – auch mehrere Jahrgänge.
+Liest alle CSV-Dateien (auch .csv.gz) in daten/bauland/quelle/ (Latin-1, Semikolon, Spalten
+Jahr;AGS;Name;Merkmal;Einheit;Bauland insgesamt;baureifes Land) oder als Flat-CSV
+(Kopf statistics_code;…) – auch mehrere Jahrgänge; spätere Dateien überschreiben gleiche Jahre.
 Verwendet wird „baureifes Land“. Regionswerte (Raumordnungsregionen) = Summe Kaufsumme / Summe Fläche
 der Kreise (Zuordnung `kro` aus daten/inkar/kreise.json).
 
 Ausgabe: {quelle, lizenz, stand, jahre, k: {AGS5: {Jahr: [€/m², Fälle, Fläche 1000 m², Kaufsumme Tsd. €]}},
           land: {LL: {Jahr: €/m²}}, de: {Jahr: €/m²}, ror: {ROR: {Jahr: [€/m², Fälle]}}}
 """
-import csv, glob, json, os, re
+import csv, glob, gzip, json, os, re
 
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 MK = {'Veräußerungsfälle von Bauland': 1, 'Veräußerte Baulandfläche': 2, 'Kaufsumme': 3, 'Durchschnittlicher Kaufwert je qm': 0}
+# Flat-CSV der Regionaldatenbank (Kopf beginnt mit statistics_code): Merkmal über value_variable_code
+FK = {'BAU001': 1, 'BAU002': 2, 'BAU003': 3, 'BAU004': 0}
+
+
+def rows(txt):
+    """Liefert (Jahr, AGS, Merkmal-Index, Wert baureifes Land) aus beiden Formaten."""
+    rd = list(csv.reader(txt.splitlines(), delimiter=';'))
+    if rd and rd[0] and rd[0][0].strip().lstrip('\ufeff') == 'statistics_code':
+        h = {k: i for i, k in enumerate(rd[0])}
+        for r in rd[1:]:
+            if len(r) < len(h) or r[h['2_variable_attribute_code']] != 'BAUNW101':
+                continue
+            i = FK.get(r[h['value_variable_code']])
+            if i is None:
+                continue
+            yield r[h['time']].strip(), r[h['1_variable_attribute_code']].strip(), i, num(r[h['value']])
+        return
+    for r in rd:
+        if len(r) < 7 or not r[0].strip().isdigit() or r[3].strip() not in MK:
+            continue
+        yield r[0].strip(), r[1].strip(), MK[r[3].strip()], num(r[6])
 
 
 def num(v):
@@ -28,15 +50,12 @@ def num(v):
 
 def main():
     K, L, D, stand = {}, {}, {}, ''
-    for fn in sorted(glob.glob(os.path.join(BASE, 'daten/bauland/quelle/*.csv'))):
-        txt = open(fn, encoding='latin-1').read()
+    for fn in sorted(glob.glob(os.path.join(BASE, 'daten/bauland/quelle/*.csv')) + glob.glob(os.path.join(BASE, 'daten/bauland/quelle/*.csv.gz'))):
+        txt = (gzip.open(fn, 'rt', encoding='latin-1') if fn.endswith('.gz') else open(fn, encoding='latin-1')).read()
         m = re.search(r'Stand:\s*([0-9.]+)', txt)
         if m:
             stand = max(stand, m.group(1)[6:] + m.group(1)[3:5] + m.group(1)[:2]) if stand else m.group(1)[6:] + m.group(1)[3:5] + m.group(1)[:2]
-        for r in csv.reader(txt.splitlines(), delimiter=';'):
-            if len(r) < 7 or not r[0].strip().isdigit() or r[3].strip() not in MK:
-                continue
-            y, ags, i, v = r[0].strip(), r[1].strip(), MK[r[3].strip()], num(r[6])
+        for y, ags, i, v in rows(txt):
             if ags == 'DG':
                 tgt = D.setdefault(y, [None] * 4)
             elif len(ags) == 2:

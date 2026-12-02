@@ -5889,7 +5889,8 @@ return maplibregl$1;
     const line = (S, c, w, op, dash, f) => S.length > 1 ? `<polyline fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash ? ' stroke-dasharray="3 2.5"' : ''}${f ? ` filter="url(#${lid})"` : ''} points="${pl(S)}"/>` : '';
     s += line(S3, '#8A97AB', 1.3, 1, true) + line(S2, MC.reg, 2.2, 1, false, true) + line(S1, '#0B3C6B', 2.8, 1, false, true);
     // Messpunkte auf der Kreislinie (weiß umrandet)
-    S1.forEach(p => { s += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#0B3C6B" stroke="#fff" stroke-width="1"/>`; });
+    S1.forEach(p => { s += p[2] ? `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#fff" stroke="#0B3C6B" stroke-width="1.4"/>`
+      : `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#0B3C6B" stroke="#fff" stroke-width="1"/>`; });
     if (cagr != null && y1 < now) s += `<line x1="${X(y1)}" y1="${Y(S1[S1.length - 1][1])}" x2="${X(now)}" y2="${Y(proj)}" stroke="#0B3C6B" stroke-width="1.8" stroke-dasharray="4 3"/><circle cx="${X(now)}" cy="${Y(proj)}" r="4" fill="#fff" stroke="#0B3C6B" stroke-width="1.8" filter="url(#${fid})"/>`;
     if (AL0) s += `<rect x="${(X(now) - 4.2).toFixed(1)}" y="${(Y(AL0.v) - 4.2).toFixed(1)}" width="8.4" height="8.4" transform="rotate(45 ${X(now)} ${Y(AL0.v)})" fill="#0B3C6B" stroke="#fff" stroke-width="1.2"/><text x="${X(now) - 9}" y="${Y(AL0.v) + 3.5}" text-anchor="end" font-size="8.5" font-weight="700" fill="#0B3C6B">Standort ${fmtN(AL0.v, 2, '')}</text>`;
     pts.filter(p => p.v).forEach(p => { s += `<circle cx="${X(2022)}" cy="${Y(p.v)}" r="${p.r}" fill="${p.c}" stroke="#fff" stroke-width="1.2" filter="url(#${fid})"/>`; });
@@ -5912,37 +5913,49 @@ return maplibregl$1;
     const sb = inkSer('baul'), RG = regionOf(), B = P.brw && +P.brw.v > 0 ? P.brw : null; if (!sb && !B) return null;
     const now = new Date().getFullYear(), bY = B ? (+(String(B.d || '').match(/(19|20)\d\d/) || [now])[0]) : null;
     const ser = o => o && typeof o === 'object' ? Object.keys(o).map(Number).filter(y => y >= now - 16 && o[y] > 0).sort((a, b) => a - b).map(y => [y, +o[y]]) : [];
-    const S1 = sb ? ser(sb.loc) : [], S2 = RG ? ser(RG.ser('baul')) : [], S3 = sb ? ser(sb.de) : [];
+    // Kaufwerte der Regionaldatenbank (bis zum neuesten Jahrgang) haben Vorrang vor INKAR (endet 2022)
+    const KS = kwSer(), kser = A => A.filter(p => p[0] >= now - 16 && p[1] > 0);
+    const S1 = KS ? kser(KS.loc) : sb ? ser(sb.loc) : [], S2 = KS ? kser(KS.reg) : RG ? ser(RG.ser('baul')) : [], S3 = KS ? kser(KS.de) : sb ? ser(sb.de) : [];
+    const lw = KS ? KS.where : sb && sb.where;
     let cagr = null, y0 = null, y1 = null;
-    if (S1.length >= 4) { const last = S1[S1.length - 1], first = S1.find(p => p[0] >= last[0] - 10) || S1[0]; if (last[0] > first[0]) { cagr = Math.pow(last[1] / first[1], 1 / (last[0] - first[0])) - 1; y0 = first[0]; y1 = last[0]; } }
-    const K = kwAt(), KP = K ? [[K.v, '#0B3C6B', 4.2], [K.reg, MC.reg, 3.4], [K.de, '#8A97AB', 3]].filter(x => x[0] != null) : [];
+    if (S1.length >= 4) { const last = S1[S1.length - 1], first = S1.find(p => p[0] >= last[0] - 10) || S1[0];
+      // Kaufwerte schwanken stark von Jahr zu Jahr → Trend aus 3-Jahres-Mitteln an Anfang und Ende
+      const av = (a, b) => { const v = S1.filter(p => p[0] >= a && p[0] <= b).map(p => p[1]); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; };
+      const v0 = KS ? av(first[0], first[0] + 2) : first[1], v1 = KS ? av(last[0] - 2, last[0]) : last[1];
+      if (last[0] > first[0] && v0 > 0 && v1 > 0) { cagr = Math.pow(v1 / v0, 1 / (last[0] - first[0])) - 1; y0 = first[0]; y1 = last[0]; } }
+    const K = kwAt(), KP = K && !KS ? [[K.v, '#0B3C6B', 4.2], [K.reg, MC.reg, 3.4], [K.de, '#8A97AB', 3]].filter(x => x[0] != null) : [];
     const all = [...S1, ...S2, ...S3].map(p => p[1]).concat(B ? [+B.v] : [], KP.map(x => x[0])); if (!all.length) return null;
-    const xs = [...S1, ...S2, ...S3].map(p => p[0]).concat(bY ? [bY] : [], K ? [K.y] : []), xa = Math.min(...xs), xb = Math.max(...xs);
+    const xs = [...S1, ...S2, ...S3].map(p => p[0]).concat(bY ? [bY] : [], KP.length ? [K.y] : []), xa = Math.min(...xs), xb = Math.max(...xs);
     const W = 480, H = h || 210, L = 34, R = 104, T = 34, B0 = 22, st = all.length && Math.max(...all) > 2000 ? 1000 : Math.max(...all) > 500 ? 200 : 50;
     const hi = Math.ceil(Math.max(...all) * 1.08 / st) * st, lo = 0, [fid, defs0] = fxDef();
     const lid = 'fx' + (++FXN), defs = defs0 + `<defs><filter id="${lid}" x="-10%" y="-30%" width="120%" height="180%"><feDropShadow dx="0" dy="7" stdDeviation="4.5" flood-color="#0B3C6B" flood-opacity=".22"/></filter></defs>`;
     const X = y => L + (y - xa) / Math.max(1, xb - xa) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B0), pl = S => S.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead('Baulandpreise', '€/m² baureifes Land · Linien: INKAR bis 2022 · Ringe: Kaufwerte ' + (K ? K.y : '') + ' (Regionaldatenbank)' + (K && K.few ? ' · * ' + KW_HINT : '') + ' · Quadrat: Bodenrichtwert');
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead('Baulandpreise', KS ? '€/m² baureifes Land · Kaufwerte (Regionaldatenbank)' + (KS.few ? ' · offene Punkte: Ø 3 Jahre, ' + KW_HINT : '') + (B ? ' · Quadrat: Bodenrichtwert' : '')
+      : '€/m² baureifes Land · Linien: INKAR bis 2022 · Ringe: Kaufwerte ' + (K ? K.y : '') + ' (Regionaldatenbank)' + (K && K.few ? ' · * ' + KW_HINT : '') + ' · Quadrat: Bodenrichtwert');
     for (let v = lo; v <= hi; v += st) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EEF2F8" stroke-width=".5"/>` + svgB(L - 4, y + 3, v.toLocaleString('de-DE'), { s: 7.5, a: 'end', c: '#8AA3CC' }); }
     for (let yy = Math.ceil(xa / 2) * 2; yy <= xb; yy += 2) s += vGrid(X(yy), T - 4, Y(lo)) + svgB(X(yy), H - 7, String(yy), { s: 7.5, a: 'middle', c: '#8AA3CC', w: 600 });
     if (S1.length > 1) s += `<polygon points="${X(S1[0][0])},${Y(lo)} ${pl(S1)} ${X(S1[S1.length - 1][0])},${Y(lo)}" fill="#1272A6" fill-opacity=".10"/>`;
-    const line = (S, c, w, op, dash, f) => S.length > 1 ? `<polyline fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash ? ' stroke-dasharray="3 2.5"' : ''}${f ? ` filter="url(#${lid})"` : ''} points="${pl(S)}"/>` : '';
+    // Lücken (Jahr fehlt oder geheim gehalten) unterbrechen die Linie
+    const segs = S => S.reduce((a, p) => { const l = a[a.length - 1]; if (l && p[0] - l[l.length - 1][0] === 1) l.push(p); else a.push([p]); return a; }, []);
+    const line = (S, ...a) => segs(S).map(g => line1(g, ...a)).join('');
+    const line1 = (S, c, w, op, dash, f) => S.length > 1 ? `<polyline fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${dash ? ' stroke-dasharray="3 2.5"' : ''}${f ? ` filter="url(#${lid})"` : ''} points="${pl(S)}"/>` : '';
     s += line(S3, '#8A97AB', 1.3, 1, true) + line(S2, MC.reg, 2.2, 1, false, true) + line(S1, '#0B3C6B', 2.8, 1, false, true);
-    S1.forEach(p => { s += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#0B3C6B" stroke="#fff" stroke-width="1"/>`; });
+    S1.forEach(p => { s += p[2] ? `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#fff" stroke="#0B3C6B" stroke-width="1.4"/>`
+      : `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" fill="#0B3C6B" stroke="#fff" stroke-width="1"/>`; });
     // Kaufwerte des neuesten Jahrgangs (Regionaldatenbank) als eigene Punkte: Ring = Rohwert, nicht Teil der INKAR-Linie
-    if (K) { KP.forEach(([v, c, r]) => { s += `<circle cx="${X(K.y).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${r}" fill="#fff" stroke="${c}" stroke-width="2"/>`; });
+    if (KP.length) { KP.forEach(([v, c, r]) => { s += `<circle cx="${X(K.y).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${r}" fill="#fff" stroke="${c}" stroke-width="2"/>`; });
       s += svgB(X(K.y), Y(K.v) - 8, 'Kaufwerte ' + K.y + (K.few ? '*' : ''), { s: 7.2, c: '#0B3C6B', a: 'middle', w: 700 }); }
     if (B) s += `<rect x="${X(bY) - 4.5}" y="${Y(+B.v) - 4.5}" width="9" height="9" rx="1.5" fill="#fff" stroke="#F0642D" stroke-width="2" filter="url(#${fid})"/>` + svgB(X(bY) - 8, Y(+B.v) + 3, 'BRW ' + fmtN(+B.v, 0, ''), { s: 7.5, c: '#F0642D', a: 'end', w: 700 });
-    const ends = [[S1, sb && sb.where ? cut(sb.where, 12) : 'Kreis', '#0B3C6B', 700], [S2, 'Region ' + (RG ? cut(RG.name, 12) : ''), '#3D8FCB', 600], [S3, 'Deutschland', '#8A97AB', 400]].filter(e => e[0].length)
+    const ends = [[S1, lw ? cut(lw, 12) : 'Kreis', '#0B3C6B', 700], [S2, 'Region ' + (RG ? cut(RG.name, 12) : ''), '#3D8FCB', 600], [S3, 'Deutschland', '#8A97AB', 400]].filter(e => e[0].length)
       .map(e => ({ y: Y(e[0][e[0].length - 1][1]), t: e[1] + ' ' + fmtN(e[0][e[0].length - 1][1], 0, ''), c: e[2], w: e[3] })).sort((a, b) => a.y - b.y);
     for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 10) ends[k].y = ends[k - 1].y + 10;
     ends.forEach(e => { s += svgB(W - R + 6, e.y + 3, e.t, { s: 7.8, c: e.c, w: e.w }); });
     s += '</svg>';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     const lst = S1.length ? S1[S1.length - 1] : null;
-    const boxes = (K ? box(fmtN(K.v, 0, ''), '€/m²', 'Baulandpreis ' + K.y, esc(K.where || 'Kreis') + ' · Kaufwerte' + (K.few ? ' · ' + KW_HINT : ''))
+    const boxes = (K ? box(fmtN(K.v, 0, ''), '€/m²', 'Baulandpreis ' + K.y, esc(K.where || 'Kreis') + ' · Kaufwerte' + (K.few ? ' · ' + kwFew(K) : ''))
         : lst ? box(fmtN(lst[1], 0, ''), '€/m²', 'Baulandpreis ' + lst[0], esc(sb.where || 'Kreis') + ' · Kaufwerte (INKAR)') : '<div class="mbox none"></div>')
-      + (cagr != null ? box((cagr >= 0 ? '+' : '') + fmtN(cagr * 100, 1, ''), '% p. a.', 'Preissteigerung', 'Trend ' + y0 + '–' + y1) : '<div class="mbox none"></div>')
+      + (cagr != null ? box((cagr >= 0 ? '+' : '') + fmtN(cagr * 100, 1, ''), '% p. a.', 'Preissteigerung', 'Trend ' + y0 + '–' + y1 + (KS ? ', Ø je 3 Jahre' : '')) : '<div class="mbox none"></div>')
       + (B ? box(fmtN(+B.v, 0, ''), '€/m²', 'Bodenrichtwert', esc((B.src || 'BORIS') + (B.d ? ' · ' + B.d : ''))) : '<div class="mbox none"></div>');
     return `<div class="mrent">${s}<div class="mboxes">${boxes}</div></div>`;
   }
@@ -6553,7 +6566,7 @@ return maplibregl$1;
         const A = amLoc(v), yy = cagr != null && last[0] < now ? now : last[0];
         if (A) return kt(fmtN(A.v, 2, ''), '€/m²', 'Angebotsmiete ' + yy + ' · Standort*', esc(sa.where || 'Kreis') + ' ' + fmtN(v, 1, '') + (rg ? ' · Region ' + fmtN(rg[1], 1, '') : ''));
         return kt(fmtN(v, 2, ''), '€/m²', 'Angebotsmiete ' + yy, esc(sa.where || 'Kreis') + (rg ? ' · Region ' + fmtN(rg[1], 1, '') : '')); },
-      __baul: () => { const K = kwAt(); if (K) return kt(fmtN(K.v, 0, ''), '€/m²', 'Baulandpreise ' + K.y, esc(K.where || 'Kreis') + (K.reg ? ' · Region ' + fmtN(K.reg, 0, '') : '') + (K.few ? ' · ' + KW_HINT : ''));
+      __baul: () => { const K = kwAt(); if (K) return kt(fmtN(K.v, 0, ''), '€/m²', 'Baulandpreise ' + K.y, esc(K.where || 'Kreis') + (K.reg ? ' · Region ' + fmtN(K.reg, 0, '') : '') + (K.few ? ' · ' + kwFew(K) : ''));
         const sb = inkSer('baul'), B1 = sb ? kser(sb.loc) : []; if (!B1.length) return null;
         const l = B1[B1.length - 1], RG = regionOf(), rg = RG ? kser(RG.ser('baul')).pop() : null;
         return kt(fmtN(l[1], 0, ''), '€/m²', 'Baulandpreise ' + l[0], esc(sb.where || 'Kreis') + (rg ? ' · Region ' + fmtN(rg[1], 0, '') : '')); },
@@ -7061,22 +7074,39 @@ return maplibregl$1;
   }
   const inkName = n => String(n || '').replace(/,\s*(Stadt|Landeshauptstadt|Universitätsstadt|Hansestadt|Wissenschaftsstadt|Kreisstadt|Große Kreisstadt|Markt|M|St)\.?$/i, '');
   // Wert für den Projektort: Gemeinde, wenn INKAR ihn dort führt, sonst Kreis; Vergleich Land (und Bund) im selben Jahr
-  // Kaufwerte für Bauland (Regionaldatenbank, Rohwerte je Kreis, neuester Jahrgang; nicht an die INKAR-Reihe anhängen – INKAR rechnet anders)
+  // Kaufwerte für Bauland (Regionaldatenbank 61511, Rohwerte je Kreis ab 2010; ersetzt im Diagramm die INKAR-Reihe – nicht mischen, INKAR rechnet anders)
   let KW = null;
   async function kwData() {
     if (KW) return KW;
     try { const r = await fetch(ZBASE.replace(/zensus\/$/, 'bauland/') + 'kaufwerte.json'); KW = r.ok ? await r.json() : { missing: true }; } catch (e) { KW = { missing: true }; }
     return KW;
   }
-  const KW_MIN = 20;                      // unter 20 Verkäufen im Jahr: Hinweis
+  const KW_MIN = 20;                      // unter 20 Verkäufen im Jahr: 3-Jahres-Mittel (Kaufsumme ÷ Fläche) + Hinweis
+  // Wert eines Kreisjahres; bei < 20 Fällen gepoolt über das Jahr und die zwei Vorjahre
+  function kwVal(ys, y) {
+    const e = ys[y]; if (!e || e[0] == null) return null;
+    if (e[1] == null || e[1] >= KW_MIN) return { v: e[0], n: e[1], few: false };
+    let su = 0, fl = 0, n = 0, y0 = +y;
+    for (let k = +y - 2; k <= +y; k++) { const f = ys[k]; if (f && f[2] > 0 && f[3] > 0) { su += f[3]; fl += f[2]; n += f[1] || 0; y0 = Math.min(y0, k); } }
+    return fl ? { v: su / fl, n: e[1], few: true, y0 } : { v: e[0], n: e[1], few: true };
+  }
+  // Zeitreihen Kreis/Region/Deutschland (Regionaldatenbank 61511, ab 2010); null ohne Kreisdaten
+  function kwSer() {
+    const Z = P.kz; if (!KW || KW.missing || !Z || !Z.ink || !Z.ink.ags) return null;
+    const ys = KW.k[Z.ink.ags]; if (!ys) return null;
+    const RG = regionOf(), rr = RG && KW.ror[RG.code] || {};
+    const loc = Object.keys(ys).sort().map(y => { const w = kwVal(ys, y); return w ? [+y, w.v, w.few] : null; }).filter(Boolean);
+    return { loc, reg: Object.keys(rr).sort().map(y => [+y, rr[y][0]]), de: Object.keys(KW.de || {}).sort().map(y => [+y, KW.de[y]]),
+      where: inkName((INK && INK.n || {})[Z.ink.ags] || Z.ink.kreis), few: loc.some(p => p[2]) };
+  }
   function kwAt() {
     const Z = P.kz; if (!KW || KW.missing || !Z || !Z.ink || !Z.ink.ags) return null;
     const ys = KW.k[Z.ink.ags]; if (!ys) return null;
     const y = Object.keys(ys).filter(k => ys[k][0] != null).sort().pop(); if (!y) return null;
-    const RG = regionOf(), rr = RG && KW.ror[RG.code] ? KW.ror[RG.code][y] : null, n = ys[y][1];
-    return { y: +y, v: ys[y][0], n, few: n != null && n < KW_MIN, reg: rr ? rr[0] : null, land: (KW.land[Z.ink.ags.slice(0, 2)] || {})[y], de: KW.de[y], where: inkName((INK && INK.n || {})[Z.ink.ags] || Z.ink.kreis) };
+    const RG = regionOf(), rr = RG && KW.ror[RG.code] ? KW.ror[RG.code][y] : null, w = kwVal(ys, y);
+    return { y: +y, v: w.v, n: w.n, few: w.few, y0: w.y0, reg: rr ? rr[0] : null, land: (KW.land[Z.ink.ags.slice(0, 2)] || {})[y], de: KW.de[y], where: inkName((INK && INK.n || {})[Z.ink.ags] || Z.ink.kreis) };
   }
-  const KW_HINT = 'weniger als 20 Transaktionen p. a.';
+  const KW_HINT = 'weniger als 20 Transaktionen p. a.', kwFew = K => K && K.few ? (K.y0 && K.y0 < K.y ? 'Ø ' + K.y0 + '–' + K.y + ', ' : '') + KW_HINT : '';
   // Zensus-Korrektur 2022: Bevölkerungsreihen danach nicht mit den Vorjahren vergleichbar → Entwicklungswerte nur bis 2021
   const ZBRK = { bev10: 2021 }, cutY = (o, y) => o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([k]) => +k <= y)) : o;
   function inkRaw(id, kreisOnly) {
