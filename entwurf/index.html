@@ -262,10 +262,10 @@ return maplibregl$1;
   .kzrep .dmak table.dacc td { padding-top: 1px; padding-bottom: 1px; line-height: 1.25; } .kzrep .dmikt.dmak table.dacc td.nm, .kzrep .dmikt.dmak table.dacc td.v { font-size: 8.5px; } .kzrep .dmikt.dmak table.dacc td.nm small { font-size: 7.5px; } .kzrep .dmak table.dacc td { padding-top: 0; padding-bottom: 0; line-height: 1.2; } .kzrep .dmak + .tsrc { font-size: 7.5px; margin-bottom: 0; } .kzrep .dmak table.dacc th { font-size: 8px; padding-top: 1px; padding-bottom: 2px; } .kzrep .dmak table.dacc .bm { font-size: 9px; } .kzrep .dmak table.dacc .ev { font-size: 8.5px; padding: 0 6px 0 5px; } .kzrep .dmak table.dacc { margin-bottom: 1mm; }
   /* Lagedossier (5 Seiten) und Anhang als getrennte Reiter */
   body:not(.kzv-anh) #kzRep .dv-anh, body.kzv-anh #kzRep .dv-dos { display: none; }
-  /* Beta: aufwendige Funktionen nur im Entwicklermodus; andere Assetklassen als Wohnen „in Arbeit“ */
+  /* Beta: aufwendige Funktionen nur im Entwicklermodus; Assetklassen außer Wohnen und Büro (2.12.) „in Arbeit“ */
   body:not(.dev) .devonly { display: none !important; }
-  body:not(.dev) #kzAsset button:not([data-a="wohnen"]), body:not(.dev) #wzAsset button:not([data-v="wohnen"]) { opacity: .42; pointer-events: none; }
-  body:not(.dev) #wzAsset button:not([data-v="wohnen"]) b::after, body:not(.dev) #kzAsset button:not([data-a="wohnen"])::after { content: ' · in Arbeit'; font-weight: 400; font-size: .85em; }
+  body:not(.dev) #kzAsset button:not([data-a="wohnen"]):not([data-a="buero"]), body:not(.dev) #wzAsset button:not([data-v="wohnen"]):not([data-v="buero"]) { opacity: .42; pointer-events: none; }
+  body:not(.dev) #wzAsset button:not([data-v="wohnen"]):not([data-v="buero"]) b::after, body:not(.dev) #kzAsset button:not([data-a="wohnen"]):not([data-a="buero"])::after { content: ' · in Arbeit'; font-weight: 400; font-size: .85em; }
   .kzrep .dfz1 { margin-top: 4mm; } .kzrep .dfz1 .kick small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mid); margin-left: 6px; } .kzrep .dfz1 .dfazit { font-size: 10.5px; line-height: 1.5; padding: 6px 10px; margin-top: 4px; }
   /* Seite Markt: drei gleich hohe Drittel */
   .kzrep .dblk.mp4 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr 1fr; }
@@ -8092,7 +8092,7 @@ return maplibregl$1;
     if (again) { $('stage').scrollTop = 0; setTimeout(() => fitFazit($('kzRep').querySelector('.dv-dos')), 50); return; }
     document.querySelectorAll('.stage .panel').forEach(p => { p.hidden = p.dataset.kind !== 'kz'; }); setTimeout(() => fitFazit($('kzRep').querySelector('.dv-dos')), 50);
     for (const g of groups) if (g.tabs.length) { const on = g.tabs.includes('kz'); g.gh.hidden = !on; if (on) g.set(!!groupState['map']); else g.body.hidden = true; g.gh.classList.toggle('act', on); }
-    if (!document.body.classList.contains('dev') && kzSet().asset !== 'wohnen') { kzSet().asset = 'wohnen'; P.asset = 'wohnen'; saveS(); }
+    if (!document.body.classList.contains('dev') && !['wohnen', 'buero'].includes(kzSet().asset)) { kzSet().asset = 'wohnen'; P.asset = 'wohnen'; saveS(); }   // freigegeben: Wohnen, Büro
     syncKzUI(); renderKz();
     if (kzStale()) runKz();
     else if (P.kz && infraStale() && !busyOn('Infrastruktur')) loadInfra().catch(() => {});
