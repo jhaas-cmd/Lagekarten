@@ -485,3 +485,9 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Mikrolage Büro: Karte · Kacheln · Lageprofil (`profilTable`, Tabelle wie „Wer sitzt im Umfeld?“: Cluster (am Standort, sonst nächstes – `cluHere`: Großstadt ≤ 5 km, sonst ≤ 20 km), Branchen, Prägend (Anker), Zielmieter, Umfeld, Wirtschaftsprofil Kreis) · Wer sitzt im Umfeld?
 - `bfChart`: Beschriftung der Bedarfslinie im Diagramm bei 2018 (weißer Grund), nicht mehr über der Legende.
 - Markt-Seiten (`.mp4`): Zeilen als Flex-Spalten mit `overflow: hidden`, Diagramme skalieren in ihr Drittel (vorher überlappten sie).
+## Dossierkopf, Verkehrsanbindung, Büroflächen (2.12.2026, 22:50)
+- Titel links: Assetklasse · Projekttitel · Straße (`hs2`); ohne eigenen Titel (`ownT`: Name leer/„Projekt“/gleich Straße) Straße · Stadt; zweite Zeile immer vorhanden (gleiche Höhe). Rechts: Anschrift fett (Straße / PLZ Ort), darunter Stadtteil (Stadt nur, wenn nicht schon in der Anschrift – vorher doppelt), Linie, Strukturdaten-Satz (`.lrad`), Parameter + Datum.
+- Verkehrsanbindung (`accRows`): strikt nach Reisezeit (`tt` = bestes Verkehrsmittel, sonst Pkw-Minuten), höchstens 7. Arbeitgebertabelle höchstens 7 (eigene bis 5).
+- `paginate`: Blöcke mit `fit: true` verkleinern ihre Diagramme (bis 60 px hoch), statt umzubrechen – Makrolage Büro (Beschäftigte am AO, Wirtschaftsstruktur).
+- `bfChart`: Vergleichsflächen grau (DE #E4E7EB, Land #C9CED6), beide Säulenarten mit Schlagschatten.
+- Kernwert-Kacheln: Zahl und Einheit ohne Umbruch (geschützte Leerzeichen), Beschriftung enger gesperrt; Kernwert Wohnen heißt „Miete Standort 2026*“.
