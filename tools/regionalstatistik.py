@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tabellen der Regionaldatenbank Deutschland (Flat-CSV) → daten/regional/<Tabelle>.json
 
-Aufruf aus dem Repo-Stamm:  python3 -I tools/regionalstatistik.py
+Aufruf aus dem Repo-Stamm:  python3 -I tools/regionalstatistik.py [weitere Quelldateien …]
+(sehr große Quellen – z. B. 33111-02-01-5, 21 MB gepackt – liegen nicht im Repo und werden als Argument übergeben)
 Liest alle Dateien daten/regional/quelle/<Tabellencode>_flat.csv[.gz] (Latin-1, Semikolon, Kopf statistics_code;…).
 Mehrere Dateien derselben Tabelle (z. B. verschiedene Jahre) werden zusammengeführt.
 
@@ -9,15 +10,18 @@ Merkmale: Untergliederungen nach Geschlecht und Nationalität werden verworfen (
 alle übrigen Gliederungen (Wirtschaftszweig, Größenklasse, Verfahrensart …) bilden zusammen mit dem
 Wertmerkmal den Schlüssel, z. B. „ERW032|WZ08-J“. Leere Gliederung („Insgesamt“) erscheint nicht im Schlüssel.
 
-Ausgabe: {code, titel, stand, jahre, m: {Schlüssel: Bezeichnung}, k: {AGS5: {Jahr: {Schlüssel: Wert}}}, g: {AGS8: …} (nur Gemeindetabellen),
+Ausgabe: {code, titel, stand, jahre, m: {Schlüssel: Bezeichnung}, k: {AGS5: {Jahr: {Schlüssel: Wert}}}, gl: [Länder] – Gemeindewerte {AGS8: {Jahr: …}} in <Tabelle>/<LL>.json,
           land: {LL: {…}}, de: {Jahr: {…}}}
 Werte: „-“ = 0, „.“/„x“/„…“ (geheim/unbekannt) = fehlt.
 """
-import csv, glob, gzip, io, json, os, re
+import csv, glob, gzip, io, json, os, re, sys
 
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(BASE, 'daten/regional/quelle')
 DROP = {'GES', 'NAT'}                    # nur „Insgesamt“ behalten
+# Gemeindewerte verkleinern: nur diese Merkmale und Jahre (Fläche ändert sich langsam)
+GKEEP = {'33111-02-01-5': ({'FLC005A', 'FLC005A|ADVN09-1', 'FLC005A|ADVN09-11', 'FLC005A|ADVN09-12', 'FLC005A|ADVN09-16',
+                            'FLC005A|ADVN09-18', 'FLC005A|ADVN09-184'}, {'2016', '2019', '2022'})}
 
 
 def num(v):
@@ -35,7 +39,7 @@ def num(v):
 
 def main():
     tabs = {}
-    files = sorted(glob.glob(os.path.join(SRC, '*_flat.csv')) + glob.glob(os.path.join(SRC, '*_flat.csv.gz')))
+    files = sorted(glob.glob(os.path.join(SRC, '*_flat.csv')) + glob.glob(os.path.join(SRC, '*_flat.csv.gz'))) + sys.argv[1:]
     for fn in files:
         code = re.match(r'(\d{5}-\d\d-\d\d-\d)', os.path.basename(fn)).group(1)
         raw = gzip.open(fn, 'rb').read() if fn.endswith('.gz') else open(fn, 'rb').read()
@@ -79,9 +83,18 @@ def main():
             del T['g']
         T['quelle'] = 'Statistische Ämter des Bundes und der Länder, Regionaldatenbank Deutschland, Tabelle ' + code
         T['lizenz'] = 'Datenlizenz Deutschland – Namensnennung – Version 2.0'
+        G = T.pop('g', None)
+        if G and code in GKEEP:
+            ks, ys = GKEEP[code]
+            G = {a: {y: {k: v for k, v in d.items() if k in ks and v} for y, d in yv.items() if y in ys} for a, yv in G.items()}
+        if G:                            # Gemeindewerte je Bundesland in eigene Dateien: daten/regional/<code>/<LL>.json
+            T['gl'] = sorted({a[:2] for a in G})
+            os.makedirs(os.path.join(BASE, 'daten/regional', code), exist_ok=True)
+            for ll in T['gl']:
+                json.dump({a: v for a, v in G.items() if a[:2] == ll}, open(os.path.join(BASE, 'daten/regional', code, ll + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         out = os.path.join(BASE, 'daten/regional', code + '.json')
         json.dump(T, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-        print(code, T['titel'][:50], '·', len(T['k']), 'Kreise ·', len(T.get('g', {})), 'Gemeinden ·', len(T['m']), 'Merkmale · Jahre', T['jahre'], '·', os.path.getsize(out) // 1024, 'KB')
+        print(code, T['titel'][:50], '·', len(T['k']), 'Kreise ·', len(G or {}), 'Gemeinden ·', len(T['m']), 'Merkmale · Jahre', T['jahre'], '·', os.path.getsize(out) // 1024, 'KB')
 
 
 if __name__ == '__main__':
