@@ -494,3 +494,7 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 ## Musterlagen Büro, Berlin (2.12.2026, 23:25)
 - Julius' Büro-Dossiers: Works Karlsruhe 83 · Hammerschmidt Aschheim 75 · May Office Stuttgart-Feuerbach 72 · Adlershof Berlin 71 (Datenabdeckung 31 %) · OHA Works Oberhaching 63 · Kist+Escherich Dresden-Lockwitz 45. Gewichtung wird diskutiert (noch nichts geändert).
 - Berlin: Regionalatlas liefert teils Bezirke statt Kreis 11000 → INKAR/Regionaldaten fehlten. `berlinFix` in `kreisAt` und bei der Gemeinde (11000 / 11000000, Bezirk in `bezirk`).
+## Bewertung Büro neu, Mindestabdeckung (2.12.2026, 23:32)
+- Julius: Umfeld runter, Erreichbarkeit strenger, Kreiswerte weniger Gewicht, Stuttgart-Überangebot bleibt (Bilanz gegen Bund), Cluster ersetzt Zentrum, keine Note bei schlechter Datenlage.
+- `SCORE.buero`: Erreichbarkeit 30 (`anbT` = Reisezeit schnellstes Verkehrsmittel: Hbf voll ≤ 20/null ≥ 45 min, Flughafen 25/60, Autobahn 5/20, Großstadtzentrum 15/40; ÖPNV-Halt 250/1000 m) · Bürolage & Zentralität 35 (`zclus` ×3 = Zentrum ODER Cluster, das Bessere; Cluster höchstens 40 + Erreichbarkeit, wenn ÖPNV/Hbf < 40 Pkt.) · Büromarkt 15 · Wirtschaft 15 · Umfeld 5 (strengere Schwellen über `f.u`/`f.l` in `SF.mik`).
+- Alle Assetklassen: fehlende Faktoren und Themen zählen 50 (neutral, Anzeige „–“), Datenabdeckung nach Gewicht; unter `SCORE_MINCOV` = 80 % keine Gesamtnote („–“, „vorläufig“, roter Hinweis, Lagetext ohne Punktzahl, `sc.gated`).

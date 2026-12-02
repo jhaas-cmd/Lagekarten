@@ -222,7 +222,7 @@ return maplibregl$1;
   .kzrep .dpage th.g, .kzrep .dosm th.g, .kzrep .dpage th[colspan].g { font: 700 10.5px/1.25 var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; color: #14284B !important; }
   .kzrep .dpage table:not(.dpr2) th, .kzrep .dosm table:not(.dpr2) th { border-bottom: 1.3px solid #14284B !important; }
   .kzrep .dpage table:not(.dpr2) tr:last-child td, .kzrep .dosm table:not(.dpr2) tr:last-child td { border-bottom: 1.3px solid #14284B !important; }
-  .kzrep .kfig > div, .kzrep .mbox { text-align: center; } .kzrep .kfig .tv span.sm { font-size: 17px; line-height: 1.1; display: inline-block; } .kzrep .kfig .tc { overflow-wrap: anywhere; } .kzrep .dblk .kfig .tc { white-space: normal !important; text-overflow: clip !important; line-height: 1.3; } .kzrep .dblk .kfig .tn { letter-spacing: .07em !important; text-overflow: clip !important; } .kzrep .sboard .sbl .kick { white-space: nowrap; letter-spacing: .14em; } .kzrep .dblk .kfig .tc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .kzrep .kfig .tc .tc2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .kzrep .kfig > div, .kzrep .mbox { text-align: center; } .kzrep .kfig .tv span.sm { font-size: 17px; line-height: 1.1; display: inline-block; } .kzrep .kfig .tc { overflow-wrap: anywhere; } .kzrep .dblk .kfig .tc { white-space: normal !important; text-overflow: clip !important; line-height: 1.3; } .kzrep .sbcov.low { color: #C0392B; font-weight: 600; } .kzrep .dblk .kfig .tn { letter-spacing: .07em !important; text-overflow: clip !important; } .kzrep .sboard .sbl .kick { white-space: nowrap; letter-spacing: .14em; } .kzrep .dblk .kfig .tc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .kzrep .kfig .tc .tc2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .kzrep { --ok: #2E8B57; --okb: #E3F2E8; --mid: #5A6B85; --am: #C99A06; --amb: #FBF2D3; --bad: #C8382E; --badb: #FBE5E2; --soft: #F3F5F9; }
   .kzrep .ev { gap: 6px; padding: 2px 9px 2px 7px; border-radius: 20px; font-size: 10.5px; line-height: 1.5; white-space: nowrap; background: #EEF0F3; color: #5A6B85; }
   .kzrep .ev i { width: 7px; height: 7px; border-radius: 50%; background: #AEB5BF; }
@@ -5652,7 +5652,7 @@ return maplibregl$1;
         ref: 'Bund ' + fmtN(M.r, 2, '') + ' · ' + fmtN(M.bel, 0, '%') + ' · +' + fmtN(M.mt, 1, '€'), src: 'INKAR, Kreis (abgeleitet)' }; },
     zen: (f) => { const r = (kzRowsCache || []).find(x => x.k.n === f.zn); if (!r || r.v == null || r.de == null) return null;
       return { p: f.mode === 'diff' ? ptsDiff(r.v, r.de, f.span, f.dir) : ptsRel(r.v, r.de, f.span, f.dir), val: fmtN(r.v, r.k.d, r.k.u, r.k.sign), ref: 'Deutschland ' + fmtN(r.de, r.k.d, r.k.u, r.k.sign), src: 'Zensus 2022, Radius' }; },
-    mik: (f) => { const M = MIK[f.id], d = f.id === 'opv' ? opvD() : infraD(f.id); if (d == null) return null; const [a, b] = urbanNow() ? M.u : M.l;
+    mik: (f) => { const M = MIK[f.id], d = f.id === 'opv' ? opvD() : infraD(f.id); if (d == null) return null; const [a, b] = f.u ? (urbanNow() ? f.u : (f.l || f.u.map(x => x * 2))) : urbanNow() ? M.u : M.l;   // f.u/f.l: strengere Schwellen je Assetklasse (Büro 2.12.)
       return { p: ptsDist(d, a, b), val: fmtK(d), ref: 'voll bis ' + fmtK(a) + ', null ab ' + fmtK(b), src: 'OpenStreetMap, Luftlinie' }; },
     // Gewerbe-Faktoren (1.12.2026): Einwohner im Umkreis (log. Skala), Urbanität (Gastronomie je km²), große Arbeitgeber, Gewerbe-Umfeld, Abstand Wohnen
     pop: (f) => { const X = P.kz && P.kz[f.k], v = X && X.p; if (!(v > 0)) return null; const p = 100 * Math.max(0, Math.min(1, Math.log(v / f.lo) / Math.log(f.hi / f.lo)));
@@ -5695,6 +5695,16 @@ return maplibregl$1;
       return { p: ptsDiff(A.insR, M.insR, 4, -1), val: fmtN(A.insR, 1, '') + ' je 1.000 Unternehmen', ref: 'Bund ' + fmtN(M.insR, 1, ''), src: 'Regionaldatenbank, Kreis' }; },
     heb: () => { const H = hebOf(); if (!H) return null; const ref = H.reg != null ? H.reg : H.land; if (ref == null) return null;
       return { p: ptsDiff(H.v, ref, 100, -1), val: fmtN(H.v, 0, '%') + ' (' + H.y + ')', ref: (H.reg != null ? 'Region Ø ' : 'Land Ø ') + fmtN(ref, 0, '%'), src: 'Regionaldatenbank, Gemeinde' }; },
+    // Büro (Julius 2.12. 23:32): Reisezeit statt Kilometer – schnellstes Verkehrsmittel (Auto mit Verkehrszuschlag oder Bahn nach Fahrplan)
+    anbT: (f) => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === f.key) : null; if (!A) return null;
+      const t = [A.min, A.rail].filter(v => v != null && isFinite(v)); if (!t.length) return null; const m = Math.min(...t);
+      return { p: ptsDist(m, f.a, f.b), val: Math.round(m) + ' min' + (A.rail != null && A.rail <= m ? ' Bahn' : ''), ref: 'voll bis ' + f.a + ' min, null ab ' + f.b + ' min', src: 'Valhalla (Auto mit Verkehr) / Fahrplan' }; },
+    // Zentrum ODER Cluster – das Bessere zählt; ein Cluster zählt voll nur, wenn die Erreichbarkeit einigermaßen stimmt (Julius 2.12. 23:32)
+    zclus: () => { const z = SF.zent({ any: true }), c = SF.clus({}), zp = z && z.p != null ? z.p : null; let cp = c && c.p != null ? c.p : null;
+      if (cp != null) { const r = [SF.mik({ id: 'opv', u: [250, 1000], l: [500, 2000] }), SF.anbT({ key: 'hbf', a: 20, b: 45 })].filter(x => x && x.p != null).map(x => x.p);
+        const reach = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 50; if (reach < 40) cp = Math.min(cp, 40 + reach); }
+      if (zp == null && cp == null) return null; const useC = cp != null && (zp == null || cp > zp);
+      return { p: Math.max(zp == null ? 0 : zp, cp == null ? 0 : cp), val: useC ? c.val : z.val, ref: 'Zentrum oder Cluster, das Bessere zählt (' + (useC ? 'Cluster' : 'Zentrum') + ')', src: useC ? c.src : z.src }; },
     anb: (f) => { const km = anbKm(f.key), A = ANB[f.key]; if (km == null || !A) return null;
       return { p: ptsDist(km, A.good, 2 * A.ok - A.good), val: fmtN(km, km < 10 ? 1 : 0, 'km'), ref: 'voll bis ' + A.good + ' km', src: 'Valhalla/OSM, Straße' }; },
     gap: () => { const G = supplyGap(); if (!G) return null;
@@ -5718,13 +5728,13 @@ return maplibregl$1;
     ],
     // Gewerbe (Julius 1.12.2026): Erreichbarkeit und Zentralität stärker; Arbeitslosenquote und Lohnniveau ohne Einfluss
     // Büro (Julius 2.12.2026): Erreichbarkeit 30 · Bürolage & Zentralität 25 · Büromarkt 20 · Wirtschaft 15 (Hebesatz klein) · Umfeld 10 – Nachjustieren an Musterlagen
-    buero: [
-      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'hbf', w: 2, n: 'Hauptbahnhof' }, { t: 'anb', key: 'fh', w: 1.5, n: 'Flughafen' }, { t: 'anb', key: 'as', n: 'Autobahn' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }] },
-      { n: 'Bürolage & Zentralität', w: 25, f: [{ t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'zent', any: true, w: 1.5, n: 'Nähe zum Zentrum' }, { t: 'clus', w: 1.5, n: 'Bürolage / Cluster' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }] },
-      { n: 'Büromarkt', w: 20, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, n: 'Bürobeschäftigte' }, { t: 'grund', n: 'Gründungen wissensintensiv' }] },
+    buero: [   // Julius 2.12. 23:32: Lage vor Kreiswerten, strengere Schwellen, Zentrum ODER Cluster, Umfeld nur noch 5 %
+      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'anbT', key: 'as', a: 5, b: 20, n: 'Autobahn' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
+      { n: 'Bürolage & Zentralität', w: 35, f: [{ t: 'zclus', w: 3, n: 'Zentrum oder Cluster' }, { t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }] },
+      { n: 'Büromarkt', w: 15, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, n: 'Bürobeschäftigte' }, { t: 'grund', n: 'Gründungen wissensintensiv' }] },
       { n: 'Wirtschaft & Arbeitsmarkt', w: 15, f: [{ t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' },
         { t: 'ink', id: 'pend', mode: 'diff', span: 30, w: 0.5, n: 'Pendlersaldo' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }, { t: 'insol', w: 0.5, n: 'Unternehmensinsolvenzen' }] },
-      { n: 'Umfeld', w: 10, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', n: 'Hotel' }, { t: 'mik', id: 'kita', n: 'Kita' }] }
+      { n: 'Umfeld', w: 5, f: [{ t: 'mik', id: 'gastro', u: [150, 600], n: 'Gastronomie' }, { t: 'mik', id: 'nahv', u: [300, 1000], n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', u: [500, 2000], n: 'Hotel' }, { t: 'mik', id: 'kita', u: [400, 1200], n: 'Kita' }] }
     ],
     light: [
       { n: 'Erreichbarkeit', w: 40, f: [{ t: 'anb', key: 'as', w: 3, n: 'Autobahn-Anschlussstelle' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'mik', id: 'opv', n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', w: 0.5, n: 'Flughafen' }] },
@@ -5748,20 +5758,22 @@ return maplibregl$1;
   };
   const SCORE_FINAL = { wohnen: true, buero: true, fue: true, light: true, logistik: true };   // Gewerbe abgestimmt 1.12.2026 (noch ungetestet an Musterlagen)            // abgestimmte Schemata; übrige vorläufig
   let kzRowsCache = null;
+  const SCORE_MINCOV = 0.8;   // unter 80 % Datenabdeckung keine Gesamtnote (Julius 2.12.)
   function standortScore() {
     const asset = kzSet().asset, def = SCORE[asset] || SCORE.wohnen, themes = [], all = [];
     for (const T of def) {
       const fs = T.f.map(f => { let r = null; try { r = SF[f.t](f); } catch (e) {} return Object.assign({ n: f.n, w: f.w || 1 }, r || {}, { ok: !!(r && r.p != null && isFinite(r.p)) }); });
-      const ok = fs.filter(x => x.ok), sw = ok.reduce((a, x) => a + x.w, 0);
-      const p = sw ? ok.reduce((a, x) => a + x.p * x.w, 0) / sw : null;
-      themes.push({ n: T.n, w: T.w, p, fs, cov: fs.length ? ok.length / fs.length : 0 });
+      // Julius 2.12. 23:32: gezählt wird immer vom Durchschnitt aus – fehlende Faktoren zählen 50 (neutral), Abdeckung nach Gewicht
+      const ok = fs.filter(x => x.ok), sw = ok.reduce((a, x) => a + x.w, 0), aw = fs.reduce((a, x) => a + x.w, 0);
+      const p = aw ? (ok.reduce((a, x) => a + x.p * x.w, 0) + (aw - sw) * 50) / aw : null;
+      themes.push({ n: T.n, w: T.w, p: sw ? p : 50, na: !sw, fs, cov: aw ? sw / aw : 0 });
       ok.forEach(x => all.push(Object.assign({ th: T.n }, x)));
     }
     const tw = themes.filter(t => t.p != null).reduce((a, t) => a + t.w, 0);
     const total = tw ? Math.round(themes.filter(t => t.p != null).reduce((a, t) => a + t.p * t.w, 0) / tw) : null;
     const cov = themes.reduce((a, t) => a + t.cov * t.w, 0) / themes.reduce((a, t) => a + t.w, 0);
     const plus = all.filter(x => x.p >= 65).sort((a, b) => b.p - a.p).slice(0, 3), minus = all.filter(x => x.p <= 35).sort((a, b) => a.p - b.p).slice(0, 3);
-    return { asset, themes, total, cov, plus, minus, final: !!SCORE_FINAL[asset] };
+    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, final: !!SCORE_FINAL[asset] };
   }
   const scoreLab = p => p == null ? '–' : p >= 70 ? 'sehr gut' : p >= 58 ? 'gut' : p >= 42 ? 'durchschnittlich' : p >= 30 ? 'unterdurchschnittlich' : 'schwach';
   const scoreCol = p => p == null ? '#C9D0DA' : p >= 58 ? '#2E7D32' : p >= 42 ? '#C9A227' : '#C0392B';
@@ -6749,7 +6761,8 @@ return maplibregl$1;
   function fazitAuto(sc) {
     if (!sc || sc.total == null) return '';
     const A = ANAME[sc.asset], th = sc.themes.filter(t => t.p != null).sort((a, b) => b.p - a.p);
-    let t = `Für ${A} erreicht der Standort ${sc.total} von 100 Punkten (${scoreLab(sc.total)}).`;
+    let t = sc.gated ? `Für ${A} ist noch keine Gesamtnote möglich: Die Datenabdeckung liegt bei ${Math.round(sc.cov * 100)} % (nötig sind ${Math.round(SCORE_MINCOV * 100)} %) – Kennzahlen neu berechnen.`
+      : `Für ${A} erreicht der Standort ${sc.total} von 100 Punkten (${scoreLab(sc.total)}).`;
     if (th.length > 1) t += ` Am stärksten ist das Thema ${th[0].n} (${Math.round(th[0].p)}), am schwächsten ${th[th.length - 1].n} (${Math.round(th[th.length - 1].p)}).`;
     if (sc.plus.length) t += ' Positiv: ' + sc.plus.map(x => x.n).join(', ') + '.';
     if (sc.minus.length) t += ' Kritisch: ' + sc.minus.map(x => x.n).join(', ') + '.';
@@ -6862,10 +6875,11 @@ return maplibregl$1;
   const ampel = (p, cls) => `<span class="${cls}"><b style="left:${p == null ? 50 : Math.max(0, Math.min(100, Math.round(p)))}%"${p == null ? ' class="na"' : ''}></b></span>`;
   function scoreHtml(sc) {
     if (!sc || sc.total == null) return '';
-    const rows = sc.themes.map(t => `<div class="sbr"><span class="sbn">${esc(t.n)} <small>${String(t.w).replace('.', ',')} %</small></span>${ampel(t.p, 'sbs1')}<span class="sbv">${t.p == null ? '–' : Math.round(t.p)}</span></div>`).join('');
+    const G = sc.gated, tp = t => t.na ? null : t.p;
+    const rows = sc.themes.map(t => `<div class="sbr"><span class="sbn">${esc(t.n)} <small>${String(t.w).replace('.', ',')} %</small></span>${ampel(tp(t), 'sbs1')}<span class="sbv">${tp(t) == null ? '–' : Math.round(t.p)}</span></div>`).join('');
     const li = (x, c) => `<li class="${c}"><i></i>${esc(x.n)} <span>${esc(x.val || '')}</span></li>`;
-    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${sc.total}<small>/ 100</small></div><div class="sblab" style="color:${scoreCol(sc.total)}">${scoreLab(sc.total)}</div></div>
-      <div class="sbbig">${ampel(sc.total, 'sbs0')}<div class="sbtk"><span>0</span><span>50 = Vergleichsraum</span><span>100</span></div><div class="sbcov">Datenabdeckung ${Math.round(sc.cov * 100)} %${sc.final ? '' : ' · Schema vorläufig'} · Gesamtwert = gewichtetes Mittel der Kriterien</div></div></div>
+    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small></div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total)}</div></div>
+      <div class="sbbig">${ampel(G ? null : sc.total, 'sbs0')}<div class="sbtk"><span>0</span><span>50 = Vergleichsraum</span><span>100</span></div><div class="sbcov${G ? ' low' : ''}">Datenabdeckung ${Math.round(sc.cov * 100)} %${G ? ' – unter ' + Math.round(SCORE_MINCOV * 100) + ' % keine Gesamtnote; fehlende Werte zählen als Durchschnitt (50)' : ' · fehlende Werte zählen als Durchschnitt (50)'}${sc.final ? '' : ' · Schema vorläufig'}</div></div></div>
       <div class="sbm"><div class="kick">Bewertungskriterien</div>${rows}</div>
       <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
       <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus)${sc.asset === 'wohnen' ? ', die Wohnungsmarkt-Anspannung gegen den Bund' : ''}, Entfernungen gegen feste Schwellen. Indikation, kein Gutachten.${sc.asset === 'wohnen' ? ' * Miete Standort = Kreis × Lagefaktor (Zensus).' : ''}</div></div>`;
