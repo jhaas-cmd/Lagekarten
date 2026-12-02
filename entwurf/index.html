@@ -340,7 +340,7 @@ return maplibregl$1;
   .kzrep .mrent + .mrent { margin-top: 7mm; padding-top: 5mm; border-top: 1px solid #E3E9F2; } .kzrep .mrent .mboxes { padding-top: 9mm; }
   .kzrep .demp, .kzrep .dumf { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 2mm; } .kzrep .demp th, .kzrep .dumf th { text-align: left; font-weight: 600; color: #8AA3CC; font-size: 8px; padding: 0 4px 3px; border-bottom: 1px solid #DCE4F0; }
   .kzrep .demp th.g, .kzrep .dumf th.g { color: #14284B; font-size: 10px; font-weight: 700; } .kzrep .demp td, .kzrep .dumf td { padding: 2.2px 4px; border-bottom: 1px solid #EEF2F8; vertical-align: middle; } .kzrep .demp td.v, .kzrep .dumf td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep .gpt.own { background: #255AA8; } .kzrep .gpt { display: inline-block; font-size: 7px; font-weight: 700; color: #fff; background: #C8382E; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep .umfp { font-size: 9.5px; color: #14284B; margin: 2.5mm 0 0; } .kzrep .umfp small { color: #6A7486; } .kzrep .gpt.own { background: #255AA8; } .kzrep .gpt { display: inline-block; font-size: 7px; font-weight: 700; color: #fff; background: #C8382E; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
   .kzrep .dumf td.nm small { display: block; color: #8A97AB; font-size: 7.5px; } .kzrep .dumf td.no { width: 5mm; } .kzrep .dumf td.no i { display: inline-block; width: 13px; height: 13px; line-height: 13px; border-radius: 50%; background: #14284B; color: #fff; font-style: normal; font-size: 7.5px; font-weight: 700; text-align: center; }
   .kzrep .mtiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 0 0 5mm; } .kzrep .mtiles .mbox .mv { font-size: 18px; }
   .kzrep .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 0 0 3mm; } .kzrep .mgrid svg { width: 100%; height: auto; }
@@ -5037,9 +5037,9 @@ return maplibregl$1;
           for (const e of e2) { if (e.type === 'count') { const c = miss[j++], ds = buf.map(x => { const p = x.center || x; return { d: crow(here, [p.lon, p.lat]) * 1000, nm: (x.tags || {})['name:de'] || (x.tags || {}).name || '', p: [p.lon, p.lat] }; }).filter(x => x.d <= c.far * 1.15 + 50).sort((a, b) => a.d - b.d);
               if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, at: ds[0].p, pts: [] }; else { T[c.id].far = c.far; delete T[c.id].unk; } buf = []; } else buf.push(e); } } catch (e) {}
       }
-      if (T.bdens) { const o = await officeCount(); T.bdens.n = o ? o.n : null; T.bdens.list = o ? o.list : null; }
+      if (T.bdens) { const o = await officeCount(); T.bdens.n = o ? o.n : null; T.bdens.list = o ? o.list : null; T.bdens.ty = o ? o.ty : null; }
       if (P.kz !== Z) return;
-      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', v: 5, urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
+      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', v: 6, urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
       renderKz(); snap(); return;
     }
     // 3) keine Kacheldaten: wie bisher alles über Overpass
@@ -5087,8 +5087,8 @@ return maplibregl$1;
     if (P.kz !== Z) return;
     if (bad) { console.warn('Infrastruktur: ' + bad + ' Treffer außerhalb des Umkreises verworfen – Zwischenspeicher wird geleert'); DBC.set('ovp:' + q, { t: 0, v: [] }); OVQ.delete(q); }
     if (!out.erhol) out.erhol = { n: 0, d: null, unk: 2500 };
-    { const o = await officeCount(); out.bdens = { n: o ? o.n : null, list: o ? o.list : null }; }
-    Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, v: 5, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
+    { const o = await officeCount(); out.bdens = { n: o ? o.n : null, list: o ? o.list : null, ty: o ? o.ty : null }; }
+    Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, v: 6, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
     renderKz(); snap();
   }
   // Ersatz ohne Overpass: Einrichtungen aus den Vektorkacheln (OpenFreeMap, Zoom 14) im Umkreis bis 2,5 km
@@ -5108,11 +5108,11 @@ return maplibregl$1;
   async function officeCount() {
     const L = `${P.lat.toFixed(5)},${P.lon.toFixed(5)}`, here = [P.lon, P.lat];
     try { const e = await overpassQ(`[out:json][timeout:30];nwr["office"](around:1000,${L});out tags center qt;`);
-      let n = 0; const all = [];
+      let n = 0; const all = [], ty = {};
       for (const x of e) { const p = x.center || x; if (p.lat == null) continue; const d = crow(here, [p.lon, p.lat]) * 1000; if (d <= 500) n++;
-        const t = x.tags || {}, nm = t['name:de'] || t.name || ''; if (nm) all.push({ nm, t: OFF_T[t.office] || 'Büro', top: OFF_TOP.test(t.office || '') ? 1 : 0, d: Math.round(d), at: [+p.lon.toFixed(5), +p.lat.toFixed(5)] }); }
+        const t = x.tags || {}; if (t.office) ty[t.office] = (ty[t.office] || 0) + 1; const nm = t['name:de'] || t.name || ''; if (nm) all.push({ nm, t: OFF_T[t.office] || 'Büro', top: OFF_TOP.test(t.office || '') ? 1 : 0, d: Math.round(d), at: [+p.lon.toFixed(5), +p.lat.toFixed(5)] }); }
       all.sort((a, b) => a.d - b.d); const seen = new Set(), list = all.filter(o => { const k = o.nm.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-      return { n, list: list.filter(o => o.top).slice(0, 25).concat(list.filter(o => !o.top).slice(0, 15)) };
+      return { n, ty, list: list.filter(o => o.top).slice(0, 25).concat(list.filter(o => !o.top).slice(0, 15)) };
     } catch (err) { return null; } }
   const ERH = { park: 'Park', wood: 'Wald', forest: 'Wald', grass: 'Wiese', meadow: 'Wiese', farmland: 'Feld', wetland: 'Feuchtgebiet', river: 'Fluss', lake: 'See', nature_reserve: 'Naturschutzgebiet' };
   function naherholung(map, RR) {
@@ -5226,12 +5226,13 @@ return maplibregl$1;
         return { n: b.itemLabel.value, emp: Math.round(+b.emp.value), d: Math.round(+b.d.value * 1000), ind: b.ind ? b.ind.value : '', at: m ? [+(+m[1]).toFixed(5), +(+m[2]).toFixed(5)] : null }; })
         .filter(e => !/^Q\d+$/.test(e.n));
     };
-    let R = Math.max(EMP_R, Z.r) / 1000, list;
+    const here = [P.lon, P.lat], cityIn = (n, km) => CITIES.some(c => c[4] >= n && crow(here, [c[1], c[2]]) < km);
+    let R = (cityIn(500000, 20) ? 10000 : cityIn(100000, 15) ? 15000 : EMP_R) / 1000, list;   // Julius 2.12.: in Metropolen enger, sonst immer dieselben Konzerne
     try { list = await ask2(R); } catch (e) { try { list = await ask(R); } catch (e1) { try { R = 10; list = await ask(R); } catch (e2) {} } }
-    if (P.kz === Z) Z.emp = list ? { v: 3, at: Date.now(), lon: P.lon, lat: P.lat, r: R * 1000, list } : { v: 3, err: 'Wikidata gerade nicht erreichbar', lon: P.lon, lat: P.lat };
+    if (P.kz === Z) Z.emp = list ? { v: 4, at: Date.now(), lon: P.lon, lat: P.lat, r: R * 1000, list } : { v: 4, err: 'Wikidata gerade nicht erreichbar', lon: P.lon, lat: P.lat };
     renderKz(); snap();
   }
-  const empStale = () => { const E = P.kz && P.kz.emp; return !E || !samePt(E) || E.v !== 3; };
+  const empStale = () => { const E = P.kz && P.kz.emp; return !E || !samePt(E) || E.v !== 4; };
   const bShare = (s, from, to) => { const t = s.b.reduce((a, v) => a + v, 0); return t ? s.b.slice(from, to).reduce((a, v) => a + v, 0) / t * 100 : null; };
   // Kennzahlen: Gruppe, Rechenregel, ob Summe (dann kein Vergleich), Assetklassen-Reihenfolge
   const KZK = [
@@ -5384,7 +5385,7 @@ return maplibregl$1;
   };
   const ANAME = { wohnen: 'Wohnen', buero: 'Büro', light: 'Light Industrial', logistik: 'Logistik', fue: 'Forschung & Entwicklung' };
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
-  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 5 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
+  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 6 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 6)
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
@@ -6224,9 +6225,17 @@ return maplibregl$1;
     const own = eaList().filter(e => e.at && e.d <= 1500).map(e => ({ nm: e.n, t: e.ind || 'eigene Angabe', d: e.d, at: e.at, big: 1 }));
     const big = own.concat(E.filter(e => e.d <= 1500 && e.at && !e.hq && !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n) && !own.some(o => o.nm.toLowerCase() === e.n.toLowerCase())).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 })));
     const seen = new Set(big.map(e => e.nm.toLowerCase())), rest = ((B && B.list) || []).filter(o => !seen.has(o.nm.toLowerCase()));
-    const sel = big.concat(rest.filter(o => o.top), rest.filter(o => !o.top)).slice(0, max).sort((a, b) => a.d - b.d);
+    let nk = 0; const cap = o => o.t !== 'Konsulat' || ++nk <= 2;          // Konsulate verdrängen sonst die Unternehmen (Bogenhausen)
+    const sel = big.concat(rest.filter(o => o.top && o.t !== 'Konsulat'), rest.filter(o => o.t === 'Konsulat'), rest.filter(o => !o.top)).filter(cap).slice(0, max).sort((a, b) => a.d - b.d);
     return sel.map((o, i) => Object.assign({ no: i + 1 }, o));
   }
+  // Häufungen im Umfeld aus den Bürotypen (OSM office=*, Umkreis 1 km): Schwellen je Profil
+  const UMF_PROF = [[['diplomatic'], 5, 'Diplomaten- und Konsulatsviertel', 'Konsulate'], [['financial', 'insurance'], 15, 'Finanz- und Versicherungsstandort', 'Finanzen/Versicherungen'],
+    [['lawyer', 'tax_advisor', 'accountant', 'notary'], 25, 'Kanzlei- und Beraterstandort', 'Kanzleien/Steuerberatung'], [['it', 'telecommunication'], 12, 'IT- und Tech-Standort', 'IT/Telekommunikation'],
+    [['research', 'educational_institution'], 5, 'Forschungs- und Wissensstandort', 'Forschung/Bildung'], [['government'], 10, 'Verwaltungs- und Behördenstandort', 'Behörden'],
+    [['advertising_agency', 'newspaper'], 8, 'Medien- und Agenturstandort', 'Medien/Agenturen'], [['coworking'], 3, 'Start-up- und Coworking-Standort', 'Coworking']];
+  function umfProfile() { const ty = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.bdens && P.kz.infra.items.bdens.ty; if (!ty) return [];
+    return UMF_PROF.map(([ks, min, nm, lb]) => ({ n: ks.reduce((a, k) => a + (ty[k] || 0), 0), min, nm, lb })).filter(x => x.n >= x.min).sort((a, b) => b.n / b.min - a.n / a.min); }
   // Mikrolage Büro: Bürolage-Kacheln und Liste „Wer sitzt im Umfeld?“ (Nummern wie in der Karte)
   function bueroLageHtml() {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
@@ -6242,7 +6251,9 @@ return maplibregl$1;
       let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
       tab = `<table class="dumf"><tr><th colspan="6" class="g">Wer sitzt im Umfeld? · Unternehmen und Büros bis 1 km</th></tr>${rows}</table><div class="tsrc">OpenStreetMap-Mitwirkende (office=*) und Wikidata · Auswahl, keine vollständige Mieterliste · Luftlinie · Nummern wie in der Karte</div>`; }
     else tab = '<p class="dnote ng">Im Umkreis 1 km sind in OpenStreetMap keine benannten Büros verzeichnet.</p>';
-    return `<div class="mtiles">${tiles}</div>` + tab;
+    const PF = umfProfile();
+    const prof = PF.length ? `<p class="umfp"><b>Profil im Umfeld:</b> ${PF.map(x => esc(x.nm) + ` <small>(${x.n} ${esc(x.lb)} bis 1 km)</small>`).join(' · ')}</p>` : '';
+    return `<div class="mtiles">${tiles}</div>` + prof + tab;
   }
   // ---- Büro (2.12.2026): Büromarkt und Wirtschaft aus der Regionaldatenbank ----
   // Summe einer Tabelle über alle Kreise der Raumordnungsregion (je Jahr und Schlüssel)
