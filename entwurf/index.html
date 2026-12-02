@@ -6254,17 +6254,28 @@ return maplibregl$1;
   function bfChart(h) {
     const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || !A.fert) return null;
     const ys = [...new Set(Object.keys(A.fert).concat(Object.keys(A.gen || {})))].map(Number).sort((a, b) => a - b); if (ys.length < 3) return null;
-    const need = A.dem != null ? A.dem / 5 : null, all = ys.flatMap(y => [A.fert[y] || 0, (A.gen || {})[y] || 0]).concat(need > 0 ? [need] : []);
+    const need = A.dem != null ? A.dem / 5 : null;
+    // Vergleich (Julius 2.12.): Neubau des Landes und Deutschlands, umgerechnet auf die Größe des Kreises (gleicher Neubau je Bürobeschäftigtem)
+    const Fx = rgT('fert'), Bx = rgT('besch'), fk = 'FLC016|GEBNW1002', LL = String(P.kz.ink.ags).slice(0, 2);
+    const cmpS = (fd, bd) => { if (!fd || !bd || !A.bb1) return null; const by = bd[A.y1] || bd[rgLastY(bd)], bb = by ? bbOf(by) : null; if (!bb) return null;
+      const o = {}; ys.forEach(y => { const v = (fd[y] || {})[fk]; if (v != null) o[y] = v * 1000 * A.bb1 / bb; }); return Object.keys(o).length >= 3 ? o : null; };
+    const cL = Fx && Bx ? cmpS((Fx.land || {})[LL], (Bx.land || {})[LL]) : null, cD = Fx && Bx ? cmpS(Fx.de, Bx.de) : null;
+    const all = ys.flatMap(y => [A.fert[y] || 0, (A.gen || {})[y] || 0, (cL || {})[y] || 0, (cD || {})[y] || 0]).concat(need > 0 ? [need] : []);
     const W = 480, H = h || 210, L = 40, R = 104, T = 34, B0 = 22, mx = Math.max(...all) * 1.12 || 1, st = mx > 400000 ? 100000 : mx > 150000 ? 50000 : mx > 40000 ? 10000 : 5000, hi = Math.ceil(mx / st) * st;
     const bw = (W - L - R) / ys.length, X = y => L + (y - ys[0]) * bw, Y = v => T + (1 - v / hi) * (H - T - B0), [fid, defs] = fxDef();
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead('Büroflächen · Neubau und Bedarf', 'Nutzfläche neuer Bürogebäude in Tsd. m² je Jahr (Kreis) · Bedarf = zusätzliche Bürobeschäftigte × ' + M2_AP + ' m² · Regionaldatenbank');
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead('Büroflächen · Neubau und Bedarf', 'Tsd. m² Nutzfläche je Jahr · Kreis; Land und DE auf Kreisgröße umgerechnet · Bedarf = Zuwachs Bürobeschäftigte × ' + M2_AP + ' m²');
     for (let v = 0; v <= hi; v += st) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EEF2F8" stroke-width=".5"/>` + svgB(L - 4, y + 3, (v / 1000).toLocaleString('de-DE'), { s: 7.5, a: 'end', c: '#8AA3CC' }); }
     ys.forEach(y => { const g = (A.gen || {})[y], f = A.fert[y], x = X(y);
       if (g != null) s += `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${Y(g).toFixed(1)}" width="${(bw * 0.36).toFixed(1)}" height="${(Y(0) - Y(g)).toFixed(1)}" fill="${MC.regF}"/>`;
       if (f != null) s += `<rect x="${(x + bw * 0.46).toFixed(1)}" y="${Y(f).toFixed(1)}" width="${(bw * 0.4).toFixed(1)}" height="${(Y(0) - Y(f)).toFixed(1)}" fill="${MC.rad}" filter="url(#${fid})"/>`;
       if (y % 2 === 0 || ys.length < 9) s += svgB(x + bw / 2, H - 7, String(y), { s: 7.5, a: 'middle', c: '#8AA3CC', w: 600 }); });
+    const stepL = (o, col, dash) => { let d = ''; ys.forEach(y => { if (o[y] == null) return; const x = X(y), v = Y(o[y]); d += (d ? 'L' : 'M') + x.toFixed(1) + ' ' + v.toFixed(1) + 'L' + (x + bw).toFixed(1) + ' ' + v.toFixed(1); });
+      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6"${dash ? ' stroke-dasharray="3 2.5"' : ''}/>`; };
+    if (cL) s += stepL(cL, MC.reg); if (cD) s += stepL(cD, MC.de, true);
     if (need > 0) { const y = Y(need), x0 = X(A.y0), x1 = X(Math.min(A.y1, ys[ys.length - 1] + 1)); s += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#F0642D" stroke-width="1.8" stroke-dasharray="4 3"/>` + svgB(x1 + 4, y + 3, 'Bedarf ' + fmtN(need / 1000, 0, 'Tsd. m²') + ' p. a.', { s: 7.6, c: '#F0642D', w: 700 }); }
-    const lx = W - R + 6; s += `<rect x="${lx}" y="${T + 34}" width="9" height="9" fill="${MC.rad}"/>` + svgB(lx + 13, T + 42, 'fertiggestellt', { s: 7.6 }) + `<rect x="${lx}" y="${T + 48}" width="9" height="9" fill="${MC.regF}"/>` + svgB(lx + 13, T + 56, 'genehmigt', { s: 7.6 });
+    const lx = W - R + 6; s += `<rect x="${lx}" y="${T + 34}" width="9" height="9" fill="${MC.rad}"/>` + svgB(lx + 13, T + 42, 'fertiggestellt', { s: 7.6 }) + `<rect x="${lx}" y="${T + 48}" width="9" height="9" fill="${MC.regF}"/>` + svgB(lx + 13, T + 56, 'genehmigt', { s: 7.6 })
+      + (cL ? `<line x1="${lx}" x2="${lx + 9}" y1="${T + 66.5}" y2="${T + 66.5}" stroke="${MC.reg}" stroke-width="1.6"/>` + svgB(lx + 13, T + 69, landK ? 'Land ' + landK(LL) : 'Land', { s: 7.6 }) : '')
+      + (cD ? `<line x1="${lx}" x2="${lx + 9}" y1="${T + 78.5}" y2="${T + 78.5}" stroke="${MC.de}" stroke-width="1.6" stroke-dasharray="3 2.5"/>` + svgB(lx + 13, T + 81, 'Deutschland', { s: 7.6 }) : '');
     s += '</svg>';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     const r = A.dem > 0 && A.sup != null ? A.sup / A.dem : null, M = rgMed();
