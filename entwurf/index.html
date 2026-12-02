@@ -340,7 +340,7 @@ return maplibregl$1;
   .kzrep .mrent + .mrent { margin-top: 7mm; padding-top: 5mm; border-top: 1px solid #E3E9F2; } .kzrep .mrent .mboxes { padding-top: 9mm; }
   .kzrep .demp, .kzrep .dumf { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 2mm; } .kzrep .demp th, .kzrep .dumf th { text-align: left; font-weight: 600; color: #8AA3CC; font-size: 8px; padding: 0 4px 3px; border-bottom: 1px solid #DCE4F0; }
   .kzrep .demp th.g, .kzrep .dumf th.g { color: #14284B; font-size: 10px; font-weight: 700; } .kzrep .demp td, .kzrep .dumf td { padding: 2.2px 4px; border-bottom: 1px solid #EEF2F8; vertical-align: middle; } .kzrep .demp td.v, .kzrep .dumf td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep .gpt { display: inline-block; font-size: 7px; font-weight: 700; color: #fff; background: #C8382E; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep .gpt.own { background: #255AA8; } .kzrep .gpt { display: inline-block; font-size: 7px; font-weight: 700; color: #fff; background: #C8382E; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
   .kzrep .dumf td.nm small { display: block; color: #8A97AB; font-size: 7.5px; } .kzrep .dumf td.no { width: 5mm; } .kzrep .dumf td.no i { display: inline-block; width: 13px; height: 13px; line-height: 13px; border-radius: 50%; background: #14284B; color: #fff; font-style: normal; font-size: 7.5px; font-weight: 700; text-align: center; }
   .kzrep .mtiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 0 0 5mm; } .kzrep .mtiles .mbox .mv { font-size: 18px; }
   .kzrep .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 0 0 3mm; } .kzrep .mgrid svg { width: 100%; height: auto; }
@@ -528,6 +528,9 @@ return maplibregl$1;
   .wiz .wz-sum dd { margin: 0; color: #1A1F26; } .wiz .wz-sum dd small { color: #5A6B85; }
   .wiz .wz-busy { font-size: 11px; color: #255AA8; background: #EEF3FA; border-radius: 8px; padding: 7px 10px; margin: 0 0 10px; } .wiz .wz-busy:empty { display: none; }
   .wiz .wz-step > button { margin: 4px 0 10px; }
+  .eabox .ealist { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; } .eabox .ealist div { display: flex; gap: 6px; align-items: baseline; font-size: 12px; padding: 4px 6px; background: #F4F7FC; border-radius: 6px; }
+  .eabox .ealist div b { flex: 1; font-weight: 600; } .eabox .ealist div small { color: #6A7486; } .eabox .ealist div button { border: 0; background: none; cursor: pointer; color: #8A97AB; font-size: 14px; padding: 0 2px; }
+  body:not(.kza-buero) #kzEa { display: none; } #wzDots i.wzd9 { display: none; } #wzDots.d9 i.wzd9 { display: inline-block; }
   .wiz #wzBrwNA.on { border-color: #14284B; background: #EEF2F8; color: #14284B; font-weight: 600; } .wiz #wzBrwNA.on::before { content: '✓ '; color: #F0642D; }
   .wiz .wz-warn { font-size: 12px; color: #B3261E; background: #FCEDEC; border-radius: 8px; padding: 7px 10px; margin: 0; }
   .kzrep .prx { color: #C0392B; font-weight: 600; }
@@ -671,6 +674,11 @@ return maplibregl$1;
           <label class="f">Quelle<input type="text" id="mmS" placeholder="z. B. BNP Paribas RE, Marktbericht Q3/2026"></label>
           <label class="f">oder Freitext<input type="text" id="mmT" placeholder="z. B. Marktmiete wird über Makler eingeholt"></label>
           <p class="hint">Gilt nur für die oben gewählte Assetklasse – je Assetklasse ein eigener Wert. Für Wohnen zeigt ATLAS zusätzlich die Zensus-Bestandsmiete (alle laufenden Verträge, daher niedriger als der Markt). Frei abrufbare Marktmieten für Büro, Light Industrial und Logistik gibt es nicht; Quelle bitte angeben.</p></div>
+        <div class="tier eabox" id="kzEa"><b>Arbeitgeber ergänzen</b>
+          <div class="row"><label class="f">Unternehmen / Institution<input type="text" class="eaN" placeholder="z. B. dm-drogerie markt Zentrale"></label></div>
+          <div class="row"><label class="f">Branche<input type="text" class="eaI" placeholder="z. B. Handel"></label><label class="f">Beschäftigte<input type="number" class="eaE" min="0" step="100" placeholder="optional"></label><button class="eaAdd">Hinzufügen</button></div>
+          <div class="ealist"></div>
+          <p class="hint">Eigene Einträge (z. B. Niederlassungen, Start-ups, Behörden) stehen vorn in der Tabelle „Große Arbeitgeber“ der Makrolage; Einträge bis 1,5 km auch in „Wer sitzt im Umfeld?“. Standort über die Ortssuche.</p></div>
         <div class="tier"><b>Bodenrichtwert</b>
           <div class="row"><label class="f">€/m²<input type="number" id="brwV" min="0" step="10"></label><label class="f">Stichtag<input type="text" id="brwD" placeholder="01.01.2026"></label></div>
           <div class="row"><label class="f">Nutzung<select id="brwA"><option value="W">Wohnen</option><option value="M">gemischt</option><option value="G">Gewerbe</option><option value="S">Sonstiges</option></select></label>
@@ -731,7 +739,7 @@ return maplibregl$1;
     <div class="statusbar" id="status" aria-live="polite"></div>
     <div class="modebar" id="modeBar" hidden><span id="modeTxt"></span><button id="modeEnd">Beenden (Esc)</button></div>
     <div class="startcard wiz" id="startCard" hidden role="dialog" aria-label="Projekteinstieg">
-      <div class="wz-head"><span class="kick">Projekteinstieg</span><div class="wz-dots" id="wzDots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="wz-x" id="gsLater" title="Später – ohne Assistent weiter">×</button></div>
+      <div class="wz-head"><span class="kick">Projekteinstieg</span><div class="wz-dots" id="wzDots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="wzd9"></i></div><button class="wz-x" id="gsLater" title="Später – ohne Assistent weiter">×</button></div>
       <div class="wz-step" data-step="1">
         <h3>Wo liegt <em>das Projekt?</em></h3>
         <p>Adresse, Ort oder Koordinaten – ein Google-Maps-Link funktioniert auch.</p>
@@ -805,6 +813,14 @@ return maplibregl$1;
           <option value="34">§ 34 Innenbereich – bebaubar nach § 34 BauGB</option>
           <option value="35">§ 35 Außenbereich – Außenbereich nach § 35 BauGB</option></select></label>
         <div class="row" id="wzPrBx" hidden><label class="f">Nummer B-Plan<input type="text" id="wzPrBn" placeholder="z. B. Nr. 1234"></label><label class="f">Rechtskraft seit<input type="text" id="wzPrBd" placeholder="TT.MM.JJJJ"></label></div>
+      </div>
+      <div class="wz-step" data-step="9" hidden>
+        <h3>Arbeitgeber <em>ergänzen</em></h3>
+        <p class="wz-busy wzb2"></p>
+        <p>ATLAS findet große Arbeitgeber über Wikidata – Niederlassungen, Start-ups und Institutionen fehlen dort oft. Trag hier ein, wer im Umfeld wichtig ist; ATLAS sucht den Standort und setzt die Einträge vorn in die Tabelle der Makrolage und, wenn sie nah liegen, in „Wer sitzt im Umfeld?“. Freiwillig.</p>
+        <div class="eabox" id="wzEa"><div class="row"><label class="f">Unternehmen / Institution<input type="text" class="eaN" placeholder="z. B. dm-drogerie markt Zentrale"></label></div>
+          <div class="row"><label class="f">Branche<input type="text" class="eaI" placeholder="z. B. Handel"></label><label class="f">Beschäftigte<input type="number" class="eaE" min="0" step="100" placeholder="optional"></label><button class="eaAdd">Hinzufügen</button></div>
+          <div class="ealist"></div></div>
       </div>
       <div class="wz-foot"><button id="wzBack">Zurück</button><span class="spacer"></span><button id="wzNext" class="primary">Weiter</button></div>
     </div>
@@ -5370,7 +5386,7 @@ return maplibregl$1;
   const samePt = o => o && o.lon === P.lon && o.lat === P.lat;
   const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || (K.asset === 'logistik' && !Z.r50) || Z.zv !== 5 || !!(Z.wl && Z.wl.none && !Z.wl.v2); };   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
-    const K = kzSet();
+    const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero'); try { eaRender(); } catch (e) {}
     $('kzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === K.asset));
     $('kzR').value = String(K.r); $('kzShowR').checked = !!K.showR;
     try { mmSync(); brwLabel(); } catch (e) {}
@@ -6138,21 +6154,49 @@ return maplibregl$1;
     if (cK || cW) out.push({ h: `<div class="mgrid">${cK}${cW}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis, auf die Standortlinie übertragen)</div>` });
     return out;
   }
+  // Eigene Arbeitgeber (freiwillig, Projekteinstieg Schritt 9 und Lagedossier): Standort über die Ortssuche „<Name> <Ort>“ (bis 40 km)
+  const eaList = () => (Array.isArray(P.empAdd) ? P.empAdd : []).filter(e => e && e.n);
+  function eaRender() {
+    const L = eaList();
+    document.querySelectorAll('.eabox .ealist').forEach(box => { box.innerHTML = L.map((e, i) => `<div><b>${esc(e.n)}</b><small>${esc([e.ind, e.emp ? fmtN(e.emp, 0, 'Besch.') : '', e.d != null ? fmtK(e.d) : e.nf ? 'Standort nicht gefunden' : 'Standort wird gesucht …'].filter(Boolean).join(' · '))}</small><button data-ea="${i}" title="Entfernen">×</button></div>`).join(''); });
+  }
+  async function eaLocate(e) {
+    const here = [P.lon, P.lat], ort = (typeof wzOrt === 'function' && wzOrt()) || '';
+    for (const q of [e.n + ' ' + ort, e.n]) {
+      try { const js = await nomJson('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=de,at,ch&accept-language=de&q=' + encodeURIComponent(q.trim()), 30);
+        const hit = (js || []).map(r => ({ r, d: crow(here, [+r.lon, +r.lat]) })).filter(x => x.d < 40).sort((a, b) => a.d - b.d)[0];
+        if (hit) { e.at = [+(+hit.r.lon).toFixed(5), +(+hit.r.lat).toFixed(5)]; e.d = Math.round(hit.d * 1000); delete e.nf; return; } } catch (err) {}
+    }
+    e.nf = true;
+  }
+  async function eaAdd(box) {
+    const n = box.querySelector('.eaN').value.trim(); if (!n) return;
+    const e = { n, ind: box.querySelector('.eaI').value.trim(), emp: +box.querySelector('.eaE').value || null };
+    P.empAdd = eaList().concat([e]); ['.eaN', '.eaI', '.eaE'].forEach(c => box.querySelector(c).value = ''); eaRender(); snap();
+    await eaLocate(e); eaRender(); renderKz(); snap();
+  }
+  document.querySelectorAll('.eabox').forEach(box => {
+    box.querySelector('.eaAdd').onclick = () => eaAdd(box);
+    box.querySelector('.eaN').onkeydown = ev => { if (ev.key === 'Enter') eaAdd(box); };
+    box.querySelector('.ealist').onclick = ev => { const b = ev.target.closest('[data-ea]'); if (!b) return; const L = eaList(); L.splice(+b.dataset.ea, 1); P.empAdd = L; eaRender(); renderKz(); snap(); };
+  });
   // Große Arbeitgeber (Makrolage Büro): Global Player zuerst (ab EMP_GP Beschäftigten), sonst die größten Arbeitgeber; Branche, Beschäftigte, Entfernung
   function empTable() {
-    const E = P.kz && P.kz.emp && samePt(P.kz.emp) ? P.kz.emp : null, R = E && E.r ? Math.round(E.r / 1000) : 25;
-    if (!E) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
-    if (E.err) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
-    const L = (E.list || []).slice(0, 8); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
+    const E = P.kz && P.kz.emp && samePt(P.kz.emp) ? P.kz.emp : null, R = E && E.r ? Math.round(E.r / 1000) : 25, own = eaList().slice(0, 6);
+    if (!E && !own.length) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
+    if (E && E.err && !own.length) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
+    const seen = own.map(e => e.n.toLowerCase().slice(0, 8));
+    const L = own.map(e => Object.assign({ own: true }, e)).concat(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))).slice(0, Math.max(3, 9 - own.length))); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
     const gp = L.filter(e => e.emp >= EMP_GP).length;
-    const tr = e => `<tr${e.emp >= EMP_GP ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${e.emp >= EMP_GP ? ' <span class="gpt">Global Player</span>' : ''}</td><td class="c">${esc(cut(e.ind || '–', 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${fmtK(e.d)}</td></tr>`;
+    const tr = e => `<tr${e.emp >= EMP_GP ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${e.emp >= EMP_GP ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}</td><td class="c">${esc(cut(e.ind || '–', 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
     return `<table class="demp"><tr><th class="g">${gp ? 'Global Player und große Arbeitgeber' : 'Große Arbeitgeber'} im Umkreis ${R} km</th><th>Branche</th><th>Beschäftigte*</th><th>Entfernung</th></tr>${L.map(tr).join('')}</table>`
       + `<div class="tsrc">Quelle: Wikidata · *Unternehmen insgesamt, nicht am Standort · ab 500 Beschäftigten, dazu bedeutende Institutionen · Sitz = Entfernung zur Gemeindemitte · Global Player ab ${fmtN(EMP_GP, 0, '')} · Luftlinie</div>`;
   }
   // „Wer sitzt im Umfeld?“: große Arbeitgeber bis 1,5 km zuerst, dann Unternehmen (IT, Finanzen, Beratung …), dann übrige Büros; nach Entfernung nummeriert
   function umfeldList(max = 12) {
     const I = P.kz && P.kz.infra && P.kz.infra.items, B = I && I.bdens, E = P.kz && P.kz.emp && samePt(P.kz.emp) && P.kz.emp.list || [];
-    const big = E.filter(e => e.d <= 1500 && e.at && !e.hq).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 }));
+    const own = eaList().filter(e => e.at && e.d <= 1500).map(e => ({ nm: e.n, t: e.ind || 'eigene Angabe', d: e.d, at: e.at, big: 1 }));
+    const big = own.concat(E.filter(e => e.d <= 1500 && e.at && !e.hq && !own.some(o => o.nm.toLowerCase() === e.n.toLowerCase())).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 })));
     const seen = new Set(big.map(e => e.nm.toLowerCase())), rest = ((B && B.list) || []).filter(o => !seen.has(o.nm.toLowerCase()));
     const sel = big.concat(rest.filter(o => o.top), rest.filter(o => !o.top)).slice(0, max).sort((a, b) => a.d - b.d);
     return sel.map((o, i) => Object.assign({ no: i + 1 }, o));
@@ -6966,7 +7010,7 @@ return maplibregl$1;
   const SHOT_SC = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000];
   const DSH = { ov: { key: '' }, mak: { key: '' }, mik: { key: '' } }, DBASE = {};
   const dosBaseKey = id => [P.lon, P.lat, id, DOSM[id].sc, JSON.stringify(DOSM[id].st).length, P.region || '', 2].concat(id === 'mik' ? [kzSet().asset, (P.kz && P.kz.infra || {}).at || 0, MAPCATS.map(c => S.map[c.id].color).join(), S.cluster.r] : []).join('|');
-  const dosKey = id => { const I = P.kz && P.kz.infra; return dosBaseKey(id) + '|' + esc(P.name || '') + (id === 'mik' ? '|' + (I ? I.at : 0) + '|' + kzSet().asset + (kzSet().asset === 'buero' && P.kz.emp ? '|' + (P.kz.emp.at || 0) : '') : ''); };
+  const dosKey = id => { const I = P.kz && P.kz.infra; return dosBaseKey(id) + '|' + esc(P.name || '') + (id === 'mik' ? '|' + (I ? I.at : 0) + '|' + kzSet().asset + (kzSet().asset === 'buero' ? '|' + (P.kz.emp ? P.kz.emp.at || 0 : 0) + '|' + eaList().map(e => e.n + (e.d || '')).join(',') : '') : ''); };
   function dosFigHtml(id) {
     const D = DOSM[id], X = DSH[id], ok = X.key === dosKey(id);
     if (!ok && P.kz) setTimeout(() => dosShot(id).catch(() => {}), 30);
@@ -8393,13 +8437,14 @@ return maplibregl$1;
   }
   function wzShow() {
     document.querySelectorAll('#startCard .wz-step').forEach(x => x.hidden = +x.dataset.step !== WZ.step);
+    $('wzDots').classList.toggle('d9', wzLast() === 9);
     document.querySelectorAll('#wzDots i').forEach((d, i) => { d.className = i + 1 < WZ.step ? 'on' : i + 1 === WZ.step ? 'cur' : ''; });
     $('wzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === WZ.asset));
     $('wzUse').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === WZ.use));
     $('wzBack').style.visibility = WZ.step > 1 && WZ.step !== 5 ? 'visible' : 'hidden';
     const ok = WZ.step === 1 ? WZ.placed : WZ.step === 2 ? !!WZ.asset : WZ.step === 3 ? !!WZ.use : true;
     $('wzNext').disabled = !ok; $('wzNext').style.visibility = WZ.step === 5 ? 'hidden' : 'visible';
-    $('wzNext').textContent = WZ.step === 4 ? 'Projekt anlegen' : WZ.step === 8 ? (WZ.use === 'dossier' ? 'Fertig – zum Dossier' : 'Fertig') : WZ.step >= 6 ? 'Weiter' : 'Weiter';
+    $('wzNext').textContent = WZ.step === 4 ? 'Projekt anlegen' : WZ.step === wzLast() ? (WZ.use === 'dossier' ? 'Fertig – zum Dossier' : 'Fertig') : WZ.step >= 6 ? 'Weiter' : 'Weiter';
     if (WZ.step >= 5) wzFill();
     if (WZ.step === 3) {
       const f = START_DEF.fam[WZ.asset] || '';
@@ -8430,7 +8475,8 @@ return maplibregl$1;
   $('wzUse').querySelectorAll('button').forEach(b => b.onclick = () => { WZ.use = b.dataset.v; wzShow(); });
   $('gsFam').onchange = () => { $('gsFam').dataset.touched = '1'; wzShow(); };
   $('wzBack').onclick = () => { if (WZ.step > 1) { WZ.step--; wzShow(); } };
-  $('wzNext').onclick = () => { if ($('wzNext').disabled) return; if (WZ.step < 4 || (WZ.step >= 6 && WZ.step < 8)) { WZ.step++; wzShow(); } else if (WZ.step === 4) wzFinish(); else wzClose(); };
+  const wzLast = () => (P.asset || WZ.asset) === 'buero' ? 9 : 8;
+  $('wzNext').onclick = () => { if ($('wzNext').disabled) return; if (WZ.step < 4 || (WZ.step >= 6 && WZ.step < wzLast())) { WZ.step++; wzShow(); } else if (WZ.step === 4) wzFinish(); else wzClose(); };
   // ---- geführte Ergänzung nach dem Anlegen (läuft, während die Kennzahlen im Hintergrund rechnen)
   let wzBusyT = 0;
   const wzOrt = () => addrLines().ort || (P.kz && P.kz.city && P.kz.city.name) || '';
@@ -8450,6 +8496,7 @@ return maplibregl$1;
         : 'Für ' + ANAME[A] + ' gibt es keine frei abrufbaren Marktmieten. Die Suche findet Marktberichte der Makler (z. B. BNP, JLL, Colliers) für ' + (ort || 'den Standort') + '.';
       $('wzMmOpen').textContent = w ? 'Mietspiegel ' + (ort || '') + ' suchen' : 'Marktbericht suchen';
       $('wzMmV').value = M.v || ''; $('wzMmV2').value = M.v2 || ''; $('wzMmD').value = M.d || ''; $('wzMmS').value = M.src || (w && ort ? 'Mietspiegel ' + ort : ''); }
+    if (WZ.step === 9) eaRender();
     if (WZ.step === 8) { const PA = (P.prAuto && P.prAuto.items) || {}, ks = Object.keys(PA).filter(k => PA[k] && PA[k].t);
       $('wzPrAuto').innerHTML = ks.length ? ks.map(k => `<dt>${esc((PR_ITEMS.find(x => x[0] === k) || [k, k])[1])}</dt><dd>${esc(PA[k].t)}</dd>`).join('') : '';
       $('wzPrTxt').textContent = ks.length ? 'Diese Angaben hat ATLAS automatisch abgefragt. Ergänze, was fehlt – Einträge hier haben Vorrang.' : 'Für diesen Ort gibt es (noch) keinen angebundenen Planungsrecht-Dienst. Die Suche führt zu Geoportal bzw. Bebauungsplänen der Gemeinde.';
