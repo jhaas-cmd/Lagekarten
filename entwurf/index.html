@@ -5406,7 +5406,8 @@ return maplibregl$1;
   const evDist = (v, txt) => v == null ? '' : `<span class="ev ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'mid'}"><i></i>${txt[v + 1]}</span>`;
   const radTxt = r => r >= 1000 ? (r / 1000).toLocaleString('de-DE') + ' km' : r + ' m';
   const samePt = o => o && o.lon === P.lon && o.lat === P.lat;
-  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || (K.asset === 'logistik' && !Z.r50) || Z.zv !== 5 || !!(Z.wl && Z.wl.none && !Z.wl.v2); };   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
+  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || (K.asset === 'logistik' && !Z.r50) || Z.zv !== 5 || !!(Z.wl && Z.wl.none && !Z.wl.v2) || berlinOld(); };
+  const berlinOld = () => { const I = P.kz && P.kz.ink; return !!(I && /^11(?!000)/.test(String(I.ags || ''))); };   // alter Berlin-Bezirk statt Kreis 11000 → neu rechnen   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
     const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero'); try { eaRender(); } catch (e) {}
     $('kzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === K.asset));
@@ -5483,7 +5484,7 @@ return maplibregl$1;
         if (!kpiOk()) later.push(computeKpi().then(() => renderKz()));
         if (!P.kz.ra || opt.ra) later.push(loadRA().then(() => { renderKz(); snap(); }));
         if (!P.kz.bbsr || P.kz.bbsr.err || P.kz.bbsr.missing || !samePt(P.kz.bbsr)) later.push(loadBBSR().then(() => { renderKz(); snap(); }));
-        if (!P.kz.ink || P.kz.ink.err || !samePt(P.kz.ink) || !INK || !('gem' in P.kz.ink) || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))) later.push(loadInkar().then(() => { renderKz(); snap(); }));
+        if (!P.kz.ink || P.kz.ink.err || berlinOld() || !samePt(P.kz.ink) || !INK || !('gem' in P.kz.ink) || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))) later.push(loadInkar().then(() => { renderKz(); snap(); }));
         await Promise.all(later);
         if (prStale()) loadPR().catch(e => console.warn('Planungsrecht', e.message));
       } catch (e) { $('kzHint').textContent = 'Zensusdaten gerade nicht erreichbar (' + e.message + ').'; }
@@ -7478,7 +7479,8 @@ return maplibregl$1;
   // Berlin: der Regionalatlas liefert teils Bezirke (11001–11012) – INKAR und Regionaldatenbank führen Berlin als einen Kreis 11000 (Julius' Adlershof, 2.12.)
   const berlinFix = (K, typ) => { const g = String(K && K.ags || '').replace(/\D/g, ''); if (!/^11/.test(g) || g.startsWith('11000')) return K;
     return Object.assign({}, K, { ags: typ === 3 ? '11000' : '11000000', gen: 'Berlin', bezirk: K.gen }); };
-  const kreisAt = async (lon, lat) => berlinFix(await admAt(lon, lat, 3), 3);
+  const inBerlin = (lon, lat) => lon > 13.08 && lon < 13.77 && lat > 52.33 && lat < 52.68 && crow([lon, lat], [13.405, 52.52]) < 26;   // Rückfall, wenn der Regionalatlas nicht antwortet
+  const kreisAt = async (lon, lat) => { try { return berlinFix(await admAt(lon, lat, 3), 3); } catch (e) { if (inBerlin(lon, lat)) return { ags: '11000', gen: 'Berlin' }; throw e; } };
   // Verwaltungseinheit am Punkt: typ 3 = Kreis, typ 5 = Gemeinde
   async function admAt(lon, lat, typ) {
     const key = (typ === 3 ? 'kreis:' : 'adm' + typ + ':') + lon.toFixed(3) + ',' + lat.toFixed(3), hit = await DBC.get(key); if (hit) return hit.v;
@@ -7645,7 +7647,7 @@ return maplibregl$1;
     try { const K = await kreisAt(P.lon, P.lat); Z.ink = { ags: K.ags.padStart(5, '0').slice(0, 5), kreis: K.gen, lon: P.lon, lat: P.lat, gem: null }; }
     catch (e) { Z.ink = { err: 'Kreis nicht ermittelbar' }; return; }
     try {                                              // Gemeinde (AGS 8-stellig; Regionalschlüssel 12-stellig wird umgerechnet)
-      const Gm = berlinFix(await admAt(P.lon, P.lat, 5), 5); let g = String(Gm.ags || '').replace(/\D/g, '');
+      const Gm = await admAt(P.lon, P.lat, 5).then(g => berlinFix(g, 5)).catch(e => { if (inBerlin(P.lon, P.lat)) return { ags: '11000000', gen: 'Berlin' }; throw e; }); let g = String(Gm.ags || '').replace(/\D/g, '');
       if (g.length === 12) g = g.slice(0, 5) + g.slice(9); g = g.padStart(8, '0');
       if (g.slice(0, 5) === Z.ink.ags) { Z.ink.gem = g; Z.ink.gemN = Gm.gen; await inkGem(g.slice(0, 2)); }
     } catch (e) { console.warn('INKAR Gemeinde', e.message); }
