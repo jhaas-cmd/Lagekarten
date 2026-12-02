@@ -491,3 +491,6 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - `paginate`: Blöcke mit `fit: true` verkleinern ihre Diagramme (bis 60 px hoch), statt umzubrechen – Makrolage Büro (Beschäftigte am AO, Wirtschaftsstruktur).
 - `bfChart`: Vergleichsflächen grau (DE #E4E7EB, Land #C9CED6), beide Säulenarten mit Schlagschatten.
 - Kernwert-Kacheln: Zahl und Einheit ohne Umbruch (geschützte Leerzeichen), Beschriftung enger gesperrt; Kernwert Wohnen heißt „Miete Standort 2026*“.
+## Musterlagen Büro, Berlin (2.12.2026, 23:25)
+- Julius' Büro-Dossiers: Works Karlsruhe 83 · Hammerschmidt Aschheim 75 · May Office Stuttgart-Feuerbach 72 · Adlershof Berlin 71 (Datenabdeckung 31 %) · OHA Works Oberhaching 63 · Kist+Escherich Dresden-Lockwitz 45. Gewichtung wird diskutiert (noch nichts geändert).
+- Berlin: Regionalatlas liefert teils Bezirke statt Kreis 11000 → INKAR/Regionaldaten fehlten. `berlinFix` in `kreisAt` und bei der Gemeinde (11000 / 11000000, Bezirk in `bezirk`).

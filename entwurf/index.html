@@ -7461,7 +7461,10 @@ return maplibregl$1;
     return BBSR;
   }
   // Kreis am Projektpunkt (Kreisschlüssel) aus den amtlichen Grenzen des Regionalatlas, gemerkt
-  const kreisAt = (lon, lat) => admAt(lon, lat, 3);
+  // Berlin: der Regionalatlas liefert teils Bezirke (11001–11012) – INKAR und Regionaldatenbank führen Berlin als einen Kreis 11000 (Julius' Adlershof, 2.12.)
+  const berlinFix = (K, typ) => { const g = String(K && K.ags || '').replace(/\D/g, ''); if (!/^11/.test(g) || g.startsWith('11000')) return K;
+    return Object.assign({}, K, { ags: typ === 3 ? '11000' : '11000000', gen: 'Berlin', bezirk: K.gen }); };
+  const kreisAt = async (lon, lat) => berlinFix(await admAt(lon, lat, 3), 3);
   // Verwaltungseinheit am Punkt: typ 3 = Kreis, typ 5 = Gemeinde
   async function admAt(lon, lat, typ) {
     const key = (typ === 3 ? 'kreis:' : 'adm' + typ + ':') + lon.toFixed(3) + ',' + lat.toFixed(3), hit = await DBC.get(key); if (hit) return hit.v;
@@ -7628,7 +7631,7 @@ return maplibregl$1;
     try { const K = await kreisAt(P.lon, P.lat); Z.ink = { ags: K.ags.padStart(5, '0').slice(0, 5), kreis: K.gen, lon: P.lon, lat: P.lat, gem: null }; }
     catch (e) { Z.ink = { err: 'Kreis nicht ermittelbar' }; return; }
     try {                                              // Gemeinde (AGS 8-stellig; Regionalschlüssel 12-stellig wird umgerechnet)
-      const Gm = await admAt(P.lon, P.lat, 5); let g = String(Gm.ags || '').replace(/\D/g, '');
+      const Gm = berlinFix(await admAt(P.lon, P.lat, 5), 5); let g = String(Gm.ags || '').replace(/\D/g, '');
       if (g.length === 12) g = g.slice(0, 5) + g.slice(9); g = g.padStart(8, '0');
       if (g.slice(0, 5) === Z.ink.ags) { Z.ink.gem = g; Z.ink.gemN = Gm.gen; await inkGem(g.slice(0, 2)); }
     } catch (e) { console.warn('INKAR Gemeinde', e.message); }
