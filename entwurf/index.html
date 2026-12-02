@@ -2522,7 +2522,7 @@ return maplibregl$1;
       const city = CITIES.filter(c => c[4] >= 100000).sort((a, b) => crow(here, [a[1], a[2]]) - crow(here, [b[1], b[2]]))[0];
       const CA = city ? city[2].toFixed(5) + ',' + city[1].toFixed(5) : A;
       try { els = await overpassQ('[out:json][timeout:60];' +
-        `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:60000,${A});out body;` +
+        `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:25000,${A});out body;` +
         (city ? `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:6000,${CA});out body;` : '') +
         `node["railway"~"^(station|halt)$"](around:8000,${A});out body;` +
         `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"="motorway"];out body;` +
@@ -2868,8 +2868,12 @@ return maplibregl$1;
                    'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
   // Overpass: Server gestaffelt parallel (nächster startet nach 2,5 s oder sofort bei Fehler), schnellste Antwort gewinnt;
   // gleiche Abfragen laufen nur einmal, Ergebnisse bleiben 20 Minuten im Speicher; der zuletzt schnellste Server kommt zuerst
-  const OVQ = new Map(); let ovBest = 0;
-  const OVCOOL = {};                        // Server → gesperrt bis (Zeitpunkt), nach 429 oder Fehlerseite
+  // zuletzt erfolgreicher Server und Sperren werden 30 min über das Neuladen hinaus gemerkt (Befund Julius 2.12.: nur mail.ru antwortete,
+  // die übrigen Server blieben 30 s stumm – ohne Merken wartete jede Abfrage erneut auf sie)
+  const OVMEM = (() => { try { const m = JSON.parse(localStorage.getItem('atlas-ovmem') || 'null'); return m && Date.now() - m.t < 30 * 60e3 ? m : null; } catch (e) { return null; } })();
+  const OVQ = new Map(); let ovBest = OVMEM ? OVMEM.best : 0;
+  const OVCOOL = OVMEM ? OVMEM.cool || {} : {};   // Server → gesperrt bis (Zeitpunkt), nach 429, Fehlerseite oder ausbleibender Antwort
+  const ovSave = () => { try { localStorage.setItem('atlas-ovmem', JSON.stringify({ t: Date.now(), best: ovBest, cool: OVCOOL })); } catch (e) {} };
   let ovChain = Promise.resolve();          // Abfragen nacheinander statt gleichzeitig (Overpass erlaubt je Nutzer nur wenige gleichzeitige)
   function overpassQ(q, ok) {
     const hit = OVQ.get(q);
@@ -2890,15 +2894,16 @@ return maplibregl$1;
       const launch = () => {
         clearTimeout(timer); if (done || next >= order.length) { if (!open && !done) rej(last || new Error('kein Server erreichbar')); return; }
         const i = order[next++], url = MIRRORS[i], ctl = new AbortController(); ctls.push(ctl); open++;
-        const to = setTimeout(() => ctl.abort(), 45000);
-        timer = setTimeout(launch, 7000);         // nächster Server erst nach 7 s ohne Antwort (schont die Server)
+        let silent = true;                         // Server hat noch gar nicht geantwortet (keine Kopfzeilen)
+        let to = setTimeout(() => { if (silent) { OVCOOL[i] = Date.now() + 10 * 60e3; ovSave(); ctl.abort(); } else to = setTimeout(() => ctl.abort(), 20000); }, 25000);   // stumm nach 25 s → 10 min gesperrt, sonst bis 45 s
+        timer = setTimeout(launch, i === ovBest ? 12000 : 7000);   // nächster Server nach 7 s ohne Antwort, beim zuletzt erfolgreichen nach 12 s
         fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
-          .then(async r => {
-            if (!r.ok) { if (r.status === 429 || r.status >= 500) OVCOOL[i] = Date.now() + 180e3; throw new Error(url + ' ' + r.status); }
+          .then(async r => { silent = false;
+            if (!r.ok) { if (r.status === 429 || r.status >= 500) { OVCOOL[i] = Date.now() + 180e3; ovSave(); } throw new Error(url + ' ' + r.status); }
             let js; try { js = await r.json(); } catch (e) { OVCOOL[i] = Date.now() + 180e3; throw new Error(url + ' liefert keine Daten'); }
             if (js.remark && /timed out|out of memory|rate_limited/i.test(js.remark)) throw new Error(js.remark);
             if (ok && !ok(js.elements || [])) throw new Error(url + ' ohne Ergebnis');
-            if (done) return; done = true; ovBest = i; clearTimeout(timer); ctls.forEach(c => c !== ctl && c.abort()); res(js.elements || []);
+            if (done) return; done = true; ovBest = i; delete OVCOOL[i]; ovSave(); clearTimeout(timer); ctls.forEach(c => c !== ctl && c.abort()); res(js.elements || []);
           })
           .catch(e => { if (!done && e.name !== 'AbortError') last = e; else if (!done) last = last || new Error('Zeitüberschreitung'); })
           .finally(() => { clearTimeout(to); open--; if (!done) { if (next < order.length) launch(); else if (!open) rej(last || new Error('kein Server erreichbar')); } });
@@ -6187,15 +6192,29 @@ return maplibregl$1;
     box.querySelector('.eaN').onkeydown = ev => { if (ev.key === 'Enter') eaAdd(box); };
     box.querySelector('.ealist').onclick = ev => { const b = ev.target.closest('[data-ea]'); if (!b) return; const L = eaList(); L.splice(+b.dataset.ea, 1); P.empAdd = L; eaRender(); renderKz(); snap(); };
   });
+  // Einordnung der Arbeitgeber (Julius 2.12.): 0 Unternehmen · 1 Hochschulen und Forschung · 2 Ministerien, Behörden, Kliniken, Wohlfahrt; Hotels und Dachorganisationen raus
+  const EMP_HOTEL = /\bhotel|hostel|\bresort\b/i, EMP_DACH = /^(Fraunhofer-Gesellschaft|Max-Planck-Gesellschaft|Helmholtz-Gemeinschaft|Leibniz-Gemeinschaft)/i;
+  const EMP_SCI = /universit|hochschule|institut|max-planck|fraunhofer|helmholtz|leibniz|forschung|akademie der wissenschaften|\b(TUM|LMU|KIT|RWTH)\b|deutsches zentrum für luft/i;
+  const EMP_PUB = /ministerium|\bamt\b|ämter|behörde|polizei|gericht|staatsanwalt|bundesanwalt|regierung|landeshauptstadt|stadtverwaltung|landratsamt|bundeswehr|bundesagentur|rentenversicherung|caritas|diakon|rotes kreuz|\bbrk\b|\bawo\b|arbeiterwohlfahrt|paritätisch|klinik|krankenhaus|erzdiözese|bistum|landeskirche/i;
+  const empGrp = e => EMP_SCI.test(e.n + ' ' + (e.ind || '')) ? 1 : EMP_PUB.test(e.n + ' ' + (e.ind || '')) ? 2 : 0;
+  // Rang = Bedeutung (log. Beschäftigte bzw. Bekanntheit) abzüglich Entfernung (−1 je 4 km) → in der Nähe gewinnt, die Liste ändert sich mit dem Standort
+  const empKey = e => Math.log10(Math.max(e.rk || e.emp || 500, 500)) - (e.d || 0) / 4000;
+  function empPick(list, n) {
+    const L = (list || []).filter(e => !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n)).map(e => Object.assign({ g: empGrp(e) }, e)).sort((a, b) => empKey(b) - empKey(a));
+    const quota = [Math.ceil(n * 0.65), Math.max(1, Math.round(n * 0.25)), 1], out = [];
+    for (let g = 0; g < 3; g++) out.push(...L.filter(e => e.g === g).slice(0, quota[g]));
+    for (const e of L) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); }
+    return out.slice(0, n).sort((a, b) => a.g - b.g || empKey(b) - empKey(a));
+  }
   // Große Arbeitgeber (Makrolage Büro): Global Player zuerst (ab EMP_GP Beschäftigten), sonst die größten Arbeitgeber; Branche, Beschäftigte, Entfernung
   function empTable() {
     const E = P.kz && P.kz.emp && samePt(P.kz.emp) ? P.kz.emp : null, R = E && E.r ? Math.round(E.r / 1000) : 25, own = eaList().slice(0, 6);
     if (!E && !own.length) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
     if (E && E.err && !own.length) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
     const seen = own.map(e => e.n.toLowerCase().slice(0, 8));
-    const L = own.map(e => Object.assign({ own: true }, e)).concat(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))).slice(0, Math.max(3, 9 - own.length))); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
-    const gp = L.filter(e => e.emp >= EMP_GP).length;
-    const tr = e => `<tr${e.emp >= EMP_GP ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${e.emp >= EMP_GP ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}</td><td class="c">${esc(cut(e.ind || '–', 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
+    const L = own.map(e => Object.assign({ own: true }, e)).concat(empPick(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))), Math.max(3, 9 - own.length))); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
+    const isGP = e => !e.own && e.g === 0 && e.emp >= EMP_GP, gp = L.filter(isGP).length;
+    const tr = e => `<tr${isGP(e) ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${isGP(e) ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}</td><td class="c">${esc(cut(e.ind || (e.g === 1 ? 'Hochschule, Forschung' : e.g === 2 ? 'öffentlich, gemeinnützig' : '–'), 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
     return `<table class="demp"><tr><th class="g">${gp ? 'Global Player und große Arbeitgeber' : 'Große Arbeitgeber'} im Umkreis ${R} km</th><th>Branche</th><th>Beschäftigte*</th><th>Entfernung</th></tr>${L.map(tr).join('')}</table>`
       + `<div class="tsrc">Quelle: Wikidata · *Unternehmen insgesamt, nicht am Standort · ab 500 Beschäftigten, dazu bedeutende Institutionen · Sitz = Entfernung zur Gemeindemitte · Global Player ab ${fmtN(EMP_GP, 0, '')} · Luftlinie</div>`;
   }
@@ -6203,7 +6222,7 @@ return maplibregl$1;
   function umfeldList(max = 12) {
     const I = P.kz && P.kz.infra && P.kz.infra.items, B = I && I.bdens, E = P.kz && P.kz.emp && samePt(P.kz.emp) && P.kz.emp.list || [];
     const own = eaList().filter(e => e.at && e.d <= 1500).map(e => ({ nm: e.n, t: e.ind || 'eigene Angabe', d: e.d, at: e.at, big: 1 }));
-    const big = own.concat(E.filter(e => e.d <= 1500 && e.at && !e.hq && !own.some(o => o.nm.toLowerCase() === e.n.toLowerCase())).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 })));
+    const big = own.concat(E.filter(e => e.d <= 1500 && e.at && !e.hq && !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n) && !own.some(o => o.nm.toLowerCase() === e.n.toLowerCase())).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 })));
     const seen = new Set(big.map(e => e.nm.toLowerCase())), rest = ((B && B.list) || []).filter(o => !seen.has(o.nm.toLowerCase()));
     const sel = big.concat(rest.filter(o => o.top), rest.filter(o => !o.top)).slice(0, max).sort((a, b) => a.d - b.d);
     return sel.map((o, i) => Object.assign({ no: i + 1 }, o));
