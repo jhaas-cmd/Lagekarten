@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ATLAS · axperon site information</title>
+<title>ATLAS · axperon site analysis</title>
 <!-- Webschriften mit allen Schnitten, damit Karten auf jedem Rechner gleich aussehen -->
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><link rel="preconnect" href="https://overpass-api.de" crossorigin><link rel="preconnect" href="https://valhalla1.openstreetmap.de" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -570,7 +570,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site information</span></div><b class="draft">ENTWURF</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft">ENTWURF</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekt öffnen"><b id="plName"></b><small id="plSub"></small></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -6240,12 +6240,26 @@ return maplibregl$1;
   function wiProfil(ags) { const B = rgT('besch'); if (!B || !B.k[ags]) return [];
     const y = rgLastY(B.k[ags]), k = B.k[ags][y], d = B.de[y]; if (!k || !d) return [];
     return WP_SEC.map(([c, n]) => ({ n, q: (k[c] / k['ERW032|INSGESAMT']) / (d[c] / d['ERW032|INSGESAMT']) })).filter(x => isFinite(x.q) && x.q >= 1.4).sort((a, b) => b.q - a.q).slice(0, 3); }
+  // Vorschlag Zielmieter (Julius 2.12.: ATLAS schlägt die Zielbranche vor): Branchen aus der Lage (Cluster, in dem der Punkt liegt ×3, nahe ×1,5 abnehmend),
+  // dem Umfeld (Bürotypen ×2) und dem Wirtschaftsprofil des Kreises (Standortquotient − 1)
+  const ZB = [['Finanzen & Versicherungen', /finanz|bank|versicher|börse|aufsicht/i], ['IT & Tech', /\bIT\b|tech|software|\bKI\b|telekom|halbleiter|mikroelektronik|e-commerce|photonik|optik/i],
+    ['Life Science & Medizin', /life science|biotech|medizin|pharma/i], ['Beratung & Recht', /beratung|recht|justiz|kanzlei|unternehmensdienst|verbände/i], ['Medien & Kreativwirtschaft', /medien|werbung|\bTV\b|streaming|start-up|coworking|agentur/i],
+    ['Industrie & Engineering', /automotive|engineering|ingenieur|produktion|industrie|antrieb|elektro|energie/i], ['Luft- und Raumfahrt', /luft|raumfahrt|verteidigung/i]];
+  function zielMieter() {
+    const sc = {}, add = (txt, w) => ZB.forEach(([n, re]) => { if (re.test(txt)) sc[n] = (sc[n] || 0) + w; });
+    cluNear(10).forEach(c => { const x = c.d - c.r; if (x <= 0) add(c.br, 3); else if (x <= 4) add(c.br, 1.5 * (1 - x / 4)); });
+    umfProfile().forEach(p => add(p.nm, 2));
+    const ags = P.kz && P.kz.ink && P.kz.ink.ags; if (ags) wiProfil(ags).forEach(w => add(w.n === 'Unternehmensdienste' ? 'Beratung' : w.n === 'IT/Kommunikation' ? 'IT' : w.n, w.q - 1));
+    return Object.entries(sc).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n);
+  }
   function profilHtml(full) {
     const L = cluNear(full ? 15 : 8), inC = L.filter(c => c.in), near = L.filter(c => !c.in).slice(0, full ? 4 : 2), PF = umfProfile(), ags = P.kz && P.kz.ink && P.kz.ink.ags, W = ags ? wiProfil(ags) : [];
     const parts = [];
     if (inC.length) parts.push('<b>Lage:</b> ' + inC.map(c => esc(c.n) + ` <small>(${esc(c.typ)} · ${esc(c.br)})</small>`).join(' · '));
     if (PF.length) parts.push('<b>Umfeld:</b> ' + PF.slice(0, 2).map(x => esc(x.nm)).join(' · '));
     if (near.length) parts.push('<b>' + (inC.length ? 'Weitere Lagen' : 'Bürolagen und Cluster') + ' in der Nähe:</b> ' + near.map(c => esc(c.n) + ` <small>${fmtN(c.d, 1, 'km')}${full ? ' · ' + esc(c.br) : ''}</small>`).join(' · '));
+    const ZM = kzSet().asset === 'buero' || kzSet().asset === 'fue' ? zielMieter() : [];
+    if (ZM.length) parts.unshift('<b>Passende Zielmieter (Vorschlag):</b> ' + ZM.map(esc).join(' · '));
     if (W.length) parts.push('<b>Wirtschaftsprofil ' + (full ? 'des Kreises' : 'Kreis') + ':</b> ' + W.map(x => esc(x.n) + ' ×' + fmtN(x.q, 1, '')).join(' · ') + (full ? ' <small>(Anteil an den Beschäftigten gegenüber Deutschland)</small>' : ''));
     return parts.length ? `<div class="sprof${full ? ' full' : ''}"><div class="kick">Standortprofil</div>${parts.map(p => `<p>${p}</p>`).join('')}</div>` : '';
   }
@@ -6860,7 +6874,7 @@ return maplibregl$1;
     const pname = esc((P.name || 'Projekt').replace(/\n/g, ' '));
     const AD = addrLines(), street = AD.street && AD.street.toLowerCase() !== (P.name || '').trim().toLowerCase() ? AD.street : '';
     const cityN = (Z && Z.city && Z.city.name) || AD.ort || '';
-    const head = `<div class="dtop"><div class="kick">Standortdossier</div><div class="dlogo2">${logo.replace(/lgc/g, 'dlc')}<span><b>ATLAS</b><small>axperon site information</small></span></div></div>
+    const head = `<div class="dtop"><div class="dlogo2">${logo.replace(/lgc/g, 'dlc')}<span><b>ATLAS</b><small>axperon site analysis</small></span></div><div class="kick">Standortdossier</div></div>
       <div class="dhero"><h1 class="hl"><em style="color:${ACLR[K.asset] || '#F0642D'}">${ANAME[K.asset]}</em><br>${pname}${street ? `<span class="hs2">${esc(street)}</span>` : ''}</h1>
       <div class="lead"><b>${esc(AD.line || P.place || '').replace(', ', '<br>')}</b>${AD.teil ? esc(AD.teil) + ' · ' : ''}${esc(cityN)}<br><br>Strukturdaten im Radius von ${Z ? radTxt(Z.r) : '…'} um den Projektpunkt – im Vergleich mit ${Z && Z.city && Z.city.name ? esc(Z.city.name) : 'der Stadt'} und Deutschland.
       <div class="meta">${ANAME[K.asset]} · Radius ${Z ? radTxt(Z.r) : '–'} · ${new Date(Z ? Z.at : Date.now()).toLocaleDateString('de-DE')}</div></div></div>`;
@@ -7028,7 +7042,7 @@ return maplibregl$1;
     if (extN) html += `<div class="more">${showExt ? '' : extN + ' weitere Kennzahlen (Kaufkraft, Pendler, Bodenrichtwert …) sind nicht frei abrufbar.'}<button data-act="ext">${showExt ? 'nicht verfügbare ausblenden' : 'anzeigen'}</button></div>`;
     if (C && C.err) html += `<div class="more">Stadtvergleich gerade nicht möglich (${esc(C.err)}). <button data-act="city">erneut versuchen</button></div>`;
     html += `<div class="foot">Einschätzung: Radius im Vergleich zu ${esc(cName || 'der Stadt bzw. Gemeinde')} (Gemeinde- und Kreiswerte im Vergleich zum Land); grün = für ${ANAME[K.asset]} günstig, gelb = ordentlich, rot = ungünstig, grau = neutral oder etwa gleich. Quelle: Statistische Ämter des Bundes und der Länder, Zensus 2022 und 2011, Ergebnisse im 100-m-Gitter (Datenlizenz Deutschland – Namensnennung 2.0); Regionalatlas Deutschland; Gemeindegrenze © OpenStreetMap-Mitwirkende. Mittelwerte gewichtet (Miete nach Wohnungen, Altersangaben nach Einwohnern, Haushaltsgröße und Eigentümerquote nach Haushalten). Einzelne Rasterzellen sind aus Datenschutzgründen ohne Wert. Bestandsmieten, Stichtag 15.05.2022.</div>`;
-    const dfootIgnored = `<div class="dfoot"><span>ATLAS · axperon site information</span><span>${pname}</span></div>`;
+    const dfootIgnored = `<div class="dfoot"><span>ATLAS · axperon site analysis</span><span>${pname}</span></div>`;
     // Seiten: 01 Übersicht · Grundstück · Markt · Mikrolage · Makrolage · Fazit · Anhang (Faktoren, Detailtabellen)
     const tbl = html.split(/(?=<table>)|(?=<div class="more">)|(?=<div class="foot">)/).filter(x => x.trim());
     const anh = scoreTable(SCx);
