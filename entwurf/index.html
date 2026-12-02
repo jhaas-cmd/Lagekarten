@@ -340,7 +340,8 @@ return maplibregl$1;
   .kzrep .mrent + .mrent { margin-top: 7mm; padding-top: 5mm; border-top: 1px solid #E3E9F2; } .kzrep .mrent .mboxes { padding-top: 9mm; }
   .kzrep .demp, .kzrep .dumf { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 2mm; } .kzrep .demp th, .kzrep .dumf th { text-align: left; font-weight: 600; color: #8AA3CC; font-size: 8px; padding: 0 4px 3px; border-bottom: 1px solid #DCE4F0; }
   .kzrep .demp th.g, .kzrep .dumf th.g { color: #14284B; font-size: 10px; font-weight: 700; } .kzrep .demp td, .kzrep .dumf td { padding: 2.2px 4px; border-bottom: 1px solid #EEF2F8; vertical-align: middle; } .kzrep .demp td.v, .kzrep .dumf td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep .umfp { font-size: 9.5px; color: #14284B; margin: 2.5mm 0 0; } .kzrep .umfp small { color: #6A7486; } .kzrep .gpt.own { background: #255AA8; } .kzrep .gpt { display: inline-block; font-size: 7px; font-weight: 700; color: #fff; background: #C8382E; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep .sprof { margin: 3mm 0 1mm; padding: 6px 10px; background: #F4F7FC; border-radius: 6px; } .kzrep .sprof .kick { margin-bottom: 2px; } .kzrep .sprof p { font-size: 9.5px; line-height: 1.45; margin: 1px 0; color: #14284B; } .kzrep .sprof small { color: #6A7486; }
+  .kzrep .umfp { font-size: 9.5px; color: #14284B; margin: 2.5mm 0 0; } .kzrep .umfp small { color: #6A7486; } .kzrep .gpt.own { background: #255AA8; } .kzrep .gpt { display: inline-block; font-size: 7px; font-weight: 700; color: #fff; background: #C8382E; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
   .kzrep .dumf td.nm small { display: block; color: #8A97AB; font-size: 7.5px; } .kzrep .dumf td.no { width: 5mm; } .kzrep .dumf td.no i { display: inline-block; width: 13px; height: 13px; line-height: 13px; border-radius: 50%; background: #14284B; color: #fff; font-style: normal; font-size: 7.5px; font-weight: 700; text-align: center; }
   .kzrep .mtiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 0 0 5mm; } .kzrep .mtiles .mbox .mv { font-size: 18px; }
   .kzrep .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin: 0 0 3mm; } .kzrep .mgrid svg { width: 100%; height: auto; }
@@ -5652,6 +5653,10 @@ return maplibregl$1;
       const d = I.n1 != null ? I.n1 / Math.PI : I.n / (Math.PI * (R / 1000) ** 2),   // Kacheln: Umkreis 1 km (unabhängig vom Radius)
         p = 100 * Math.max(0, Math.min(1, Math.log(Math.max(d, 0.1) / 2) / Math.log(60 / 2)));
       return { p, val: fmtN(d, d < 10 ? 1 : 0, 'je km²'), ref: 'null bis 2, voll ab 60 je km²', src: I.n1 != null ? 'OpenStreetMap, Gastronomie im Umkreis 1 km' : 'OpenStreetMap, Gastronomie im Radius' }; },
+    clus: (f = {}) => { if (!CLU || !CLU.cl) return null; const L = cluNear(20, f.typ ? new RegExp(f.typ) : null);
+      if (!L.length) return { p: 0, val: 'keine bekannte Lage im Umkreis 20 km', ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' };
+      const b = L.map(c => ({ c, p: cluP(c) })).sort((a, b) => b.p - a.p)[0];
+      return { p: b.p, val: cut(b.c.n.split(' · ')[0], 22) + (b.c.in ? '' : ' ' + fmtN(b.c.d, 1, 'km')), ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' }; },
     emp: () => { const E = P.kz && P.kz.emp; if (!E || !E.list) return null; const n = E.list.filter(e => e.d <= 10000 && e.emp >= 500).length;
       return { p: Math.min(100, n * 5), val: n + ' im Umkreis 10 km', ref: 'voll ab 20 (je ≥ 500 Beschäftigte)', src: 'Wikidata' }; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
@@ -5707,7 +5712,7 @@ return maplibregl$1;
     // Büro (Julius 2.12.2026): Erreichbarkeit 30 · Bürolage & Zentralität 25 · Büromarkt 20 · Wirtschaft 15 (Hebesatz klein) · Umfeld 10 – Nachjustieren an Musterlagen
     buero: [
       { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'hbf', w: 2, n: 'Hauptbahnhof' }, { t: 'anb', key: 'fh', w: 1.5, n: 'Flughafen' }, { t: 'anb', key: 'as', n: 'Autobahn' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }] },
-      { n: 'Bürolage & Zentralität', w: 25, f: [{ t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'zent', any: true, w: 1.5, n: 'Nähe zum Zentrum' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }] },
+      { n: 'Bürolage & Zentralität', w: 25, f: [{ t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'zent', any: true, w: 1.5, n: 'Nähe zum Zentrum' }, { t: 'clus', w: 1.5, n: 'Bürolage / Cluster' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }] },
       { n: 'Büromarkt', w: 20, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, n: 'Bürobeschäftigte' }, { t: 'grund', n: 'Gründungen wissensintensiv' }] },
       { n: 'Wirtschaft & Arbeitsmarkt', w: 15, f: [{ t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' },
         { t: 'ink', id: 'pend', mode: 'diff', span: 30, w: 0.5, n: 'Pendlersaldo' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }, { t: 'insol', w: 0.5, n: 'Unternehmensinsolvenzen' }] },
@@ -5726,7 +5731,7 @@ return maplibregl$1;
       { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, n: 'Bevölkerungsprognose 2030' }] }
     ],
     fue: [
-      { n: 'Wissen & Forschung', w: 30, f: [{ t: 'mik', id: 'uni', w: 2, n: 'Hochschule' }, { t: 'mik', id: 'forsch', w: 2, n: 'Forschungseinrichtung' }, { t: 'ink', id: 'stud', span: 1, kreis: true, n: 'Studierende (Kreis)' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT/Naturwissenschaften' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }] },
+      { n: 'Wissen & Forschung', w: 30, f: [{ t: 'clus', typ: 'Wissens|Technologie', w: 1.5, n: 'Wissens- und Technologiecluster' }, { t: 'mik', id: 'uni', w: 2, n: 'Hochschule' }, { t: 'mik', id: 'forsch', w: 2, n: 'Forschungseinrichtung' }, { t: 'ink', id: 'stud', span: 1, kreis: true, n: 'Studierende (Kreis)' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT/Naturwissenschaften' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }] },
       { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 2, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', w: 1.5, n: 'Flughafen' }, { t: 'anb', key: 'hbf', n: 'Hauptbahnhof' }, { t: 'anb', key: 'as', n: 'Autobahn' }] },
       { n: 'Wirtschaft & Arbeitsmarkt', w: 20, f: [{ t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }, { t: 'ink', id: 'udl', span: 0.5, n: 'Unternehmensdienste' }, { t: 'emp', n: 'Große Arbeitgeber' }] },
       { n: 'Umfeld', w: 10, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'hotel', n: 'Hotel' }, { t: 'mik', id: 'kita', n: 'Kita' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }] },
@@ -6159,7 +6164,8 @@ return maplibregl$1;
       const cS2 = ss ? tsChart('Beschäftigte am Arbeitsort', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte · INKAR', ss.loc, rs('sva'), ss.de, { idx: true, d: 0, locN, h: 112 }) : '';
       const cW2 = valBars('Wirtschaftsstruktur', 'Anteil an den Beschäftigten am Arbeitsort · INKAR', W, { h: 112 });
       const et = empTable(); if (et) o2.push({ h: et });
-      if (cS2 || cW2) o2.push({ h: `<div class="mgrid">${cS2}${cW2}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true });
+      const sp = profilHtml(true); if (sp) o2.push({ h: sp });
+      if (false && (cS2 || cW2)) o2.push({ h: `<div class="mgrid">${cS2}${cW2}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true });
       return o2;
     }
     const out = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true }];
@@ -6228,6 +6234,20 @@ return maplibregl$1;
     let nk = 0; const cap = o => o.t !== 'Konsulat' || ++nk <= 2;          // Konsulate verdrängen sonst die Unternehmen (Bogenhausen)
     const sel = big.concat(rest.filter(o => o.top && o.t !== 'Konsulat'), rest.filter(o => o.t === 'Konsulat'), rest.filter(o => !o.top)).filter(cap).slice(0, max).sort((a, b) => a.d - b.d);
     return sel.map((o, i) => Object.assign({ no: i + 1 }, o));
+  }
+  // Wirtschaftsprofil des Kreises: Branchen, die gegenüber dem Bund überdurchschnittlich vertreten sind (Standortquotient ≥ 1,4)
+  const WP_SEC = [['ERW032|WZ08-K', 'Finanzen'], ['ERW032|WZ08-J', 'IT/Kommunikation'], ['ERW032|WZ08-M-01', 'Unternehmensdienste'], ['ERW032|WZ08-C', 'Industrie'], ['ERW032|WZ08-L', 'Immobilien']];
+  function wiProfil(ags) { const B = rgT('besch'); if (!B || !B.k[ags]) return [];
+    const y = rgLastY(B.k[ags]), k = B.k[ags][y], d = B.de[y]; if (!k || !d) return [];
+    return WP_SEC.map(([c, n]) => ({ n, q: (k[c] / k['ERW032|INSGESAMT']) / (d[c] / d['ERW032|INSGESAMT']) })).filter(x => isFinite(x.q) && x.q >= 1.4).sort((a, b) => b.q - a.q).slice(0, 3); }
+  function profilHtml(full) {
+    const L = cluNear(full ? 15 : 8), inC = L.filter(c => c.in), near = L.filter(c => !c.in).slice(0, full ? 4 : 2), PF = umfProfile(), ags = P.kz && P.kz.ink && P.kz.ink.ags, W = ags ? wiProfil(ags) : [];
+    const parts = [];
+    if (inC.length) parts.push('<b>Lage:</b> ' + inC.map(c => esc(c.n) + ` <small>(${esc(c.typ)} · ${esc(c.br)})</small>`).join(' · '));
+    if (PF.length) parts.push('<b>Umfeld:</b> ' + PF.slice(0, 2).map(x => esc(x.nm)).join(' · '));
+    if (near.length) parts.push('<b>' + (inC.length ? 'Weitere Lagen' : 'Bürolagen und Cluster') + ' in der Nähe:</b> ' + near.map(c => esc(c.n) + ` <small>${fmtN(c.d, 1, 'km')}${full ? ' · ' + esc(c.br) : ''}</small>`).join(' · '));
+    if (W.length) parts.push('<b>Wirtschaftsprofil ' + (full ? 'des Kreises' : 'Kreis') + ':</b> ' + W.map(x => esc(x.n) + ' ×' + fmtN(x.q, 1, '')).join(' · ') + (full ? ' <small>(Anteil an den Beschäftigten gegenüber Deutschland)</small>' : ''));
+    return parts.length ? `<div class="sprof${full ? ' full' : ''}"><div class="kick">Standortprofil</div>${parts.map(p => `<p>${p}</p>`).join('')}</div>` : '';
   }
   // Häufungen im Umfeld aus den Bürotypen (OSM office=*, Umkreis 1 km): Schwellen je Profil
   const UMF_PROF = [[['diplomatic'], 5, 'Diplomaten- und Konsulatsviertel', 'Konsulate'], [['financial', 'insurance'], 15, 'Finanz- und Versicherungsstandort', 'Finanzen/Versicherungen'],
@@ -6829,6 +6849,7 @@ return maplibregl$1;
   function renderKz() {
     // INKAR-Daten (Kreise, Gemeinden) nach dem Neuladen der Seite nachholen – sonst fehlen Makrolage-Kacheln und -Diagramme
     if (KW === null && !renderKz.kwP) renderKz.kwP = kwData().then(() => { renderKz.kwP = null; renderKz(); });
+    if (!CLU && !cluData.busy) { cluData.busy = true; cluData(); }
     if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
     if (P.kz && P.kz.ink && P.kz.ink.ags && !renderKz.inkP && (!INK || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))))
       renderKz.inkP = inkData().then(d => d.missing ? null : P.kz.ink.gem ? inkGem(P.kz.ink.gem.slice(0, 2)) : null).then(() => { renderKz.inkP = null; renderKz(); }).catch(() => { renderKz.inkP = null; });
@@ -6910,7 +6931,7 @@ return maplibregl$1;
       return `<div><div class="tv">${fmtN(r.v, r.k.d, '', r.k.sign)}<small>${r.k.u || ''}</small></div><div class="tn">${esc(short(r.k.n))}</div><div class="tc">${r.um != null ? esc(cName || 'Stadt') + ' ' + fmtN(r.um, r.k.d, r.k.u, r.k.sign) : r.de != null ? 'Deutschland ' + fmtN(r.de, r.k.d, r.k.u, r.k.sign) : ''}</div></div>`;
     }).filter(Boolean).slice(0, 4);
     if (tiles.length) html += `<div class="kfig" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>`;
-    const page1 = html + mapHtml; html = '';
+    const page1 = html + mapHtml + (['buero', 'fue'].includes(kzSet().asset) ? profilHtml(false) : ''); html = '';
     // Tabellen je Gruppe (Anhang)
     const showExt = !!K.showExt, extN = rows.filter(r => r.ext).length;
     let cur = '';
@@ -7399,6 +7420,16 @@ return maplibregl$1;
   // Wert für den Projektort: Gemeinde, wenn INKAR ihn dort führt, sonst Kreis; Vergleich Land (und Bund) im selben Jahr
   // Kaufwerte für Bauland (Regionaldatenbank 61511, Rohwerte je Kreis ab 2010; ersetzt im Diagramm die INKAR-Reihe – nicht mischen, INKAR rechnet anders)
   let KW = null;
+  // Bürolagen und Cluster (daten/cluster.json, Liste von Julius geprüft 2.12.2026): {cl: [{n, ort, typ, br, lat, lon, r (km), ok}]}
+  let CLU = null;
+  async function cluData() { if (CLU) return CLU;
+    try { const r = await fetch(ZBASE.replace(/zensus\/$/, '') + 'cluster.json'); CLU = r.ok ? await r.json() : { cl: [] }; } catch (e) { CLU = { cl: [] }; }
+    renderKz(); return CLU; }
+  // Cluster mit Entfernung (km, Luftlinie zur Mitte) und Lage: drin (≤ Radius) oder nah
+  function cluNear(maxKm = 15, re) { if (!CLU || !CLU.cl || P.lon == null) return []; const here = [P.lon, P.lat];
+    return CLU.cl.filter(c => !re || re.test(c.typ)).map(c => { const d = crow(here, [c.lon, c.lat]); return Object.assign({ d, in: d <= c.r }, c); }).filter(c => c.d <= maxKm).sort((a, b) => (a.d - a.r) - (b.d - b.r)); }
+  // Punkte: in der Lage 100, bis 4 km außerhalb linear auf 20, bis 10 km auf 0
+  const cluP = c => { const x = c.d - c.r; return x <= 0 ? 100 : x <= 4 ? 100 - x / 4 * 80 : x <= 10 ? 20 - (x - 4) / 6 * 20 : 0; };
   async function kwData() {
     if (KW) return KW;
     try { const r = await fetch(ZBASE.replace(/zensus\/$/, 'bauland/') + 'kaufwerte.json'); KW = r.ok ? await r.json() : { missing: true }; } catch (e) { KW = { missing: true }; }
