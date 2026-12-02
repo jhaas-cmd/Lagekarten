@@ -216,7 +216,12 @@ return maplibregl$1;
   .kzrep th { font: 500 8.5px/1.2 var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--mid); text-align: right; padding: 22px 6px 6px; border-bottom: 1.5px solid var(--navy); }
   .kzrep th.g { text-align: left; color: var(--navy); font-weight: 700; width: 34%; }
   .kzrep td { padding: 6px 6px; border-bottom: 1px solid var(--rule); } .kzrep td.v { color: #11161C; } .kzrep td.vs, .kzrep td.c { color: #4A525C; }
-  .kzrep .tsrc { font-size: 8.5px; letter-spacing: .08em; color: #8A93A0; text-align: right; margin-bottom: 4px; }
+  .kzrep .tsrc { font-size: 7.3px; letter-spacing: 0; color: #5A6B85; text-align: left; margin: 2px 0 4px; } /* wie Untertitel der Diagramme, immer unterhalb */
+  .kzrep .dpage .dsub, .kzrep .dosm .dsub { font: 700 10.5px/1.25 var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; color: #14284B !important; border-bottom: 1.3px solid #14284B; } .kzrep .dpage .dsub small, .kzrep .dosm .dsub small { font: 400 7.3px var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; color: #5A6B85 !important; margin-left: 6px; }
+  .kzrep .dpage th.g, .kzrep .dosm th.g, .kzrep .dpage th[colspan].g { font: 700 10.5px/1.25 var(--font) !important; letter-spacing: 0 !important; text-transform: none !important; color: #14284B !important; }
+  .kzrep .dpage table:not(.dpr2) th, .kzrep .dosm table:not(.dpr2) th { border-bottom: 1.3px solid #14284B !important; }
+  .kzrep .dpage table:not(.dpr2) tr:last-child td, .kzrep .dosm table:not(.dpr2) tr:last-child td { border-bottom: 1.3px solid #14284B !important; }
+  .kzrep .kfig > div, .kzrep .mbox { text-align: center; } .kzrep .kfig .tv span.sm { font-size: 17px; line-height: 1.1; display: inline-block; } .kzrep .kfig .tc { overflow-wrap: anywhere; } .kzrep .dblk .kfig .tc { white-space: normal !important; text-overflow: clip !important; line-height: 1.3; } .kzrep .dblk .kfig .tc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .kzrep .kfig .tc .tc2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .kzrep { --ok: #2E8B57; --okb: #E3F2E8; --mid: #5A6B85; --am: #C99A06; --amb: #FBF2D3; --bad: #C8382E; --badb: #FBE5E2; --soft: #F3F5F9; }
   .kzrep .ev { gap: 6px; padding: 2px 9px 2px 7px; border-radius: 20px; font-size: 10.5px; line-height: 1.5; white-space: nowrap; background: #EEF0F3; color: #5A6B85; }
   .kzrep .ev i { width: 7px; height: 7px; border-radius: 50%; background: #AEB5BF; }
@@ -269,9 +274,10 @@ return maplibregl$1;
   .kzrep .dfz1 { margin-top: 4mm; } .kzrep .dfz1 .kick small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mid); margin-left: 6px; } .kzrep .dfz1 .dfazit { font-size: 10.5px; line-height: 1.5; padding: 6px 10px; margin-top: 4px; }
   /* Seite Markt: drei gleich hohe Drittel */
   .kzrep .dblk.mp4 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr 1fr; } .kzrep .dblk.mp4.mp4b { grid-template-rows: auto auto 1fr 1fr 1fr 1fr; } .kzrep .mp4b .mrent .mboxes { padding: 5mm 0 2mm; gap: 2.2mm; } .kzrep .mp4b .mbox { padding: 6px 11px 5px; } .kzrep .mp4b .mbox .mv { font-size: 16px; } .kzrep .mp4b .mbox .ml { margin-top: 2px; font-size: 7.5px; } .kzrep .mp4b .mbox .ms { font-size: 7.3px; margin-top: 1px; }
+  .kzrep .mp4 > .m3 { display: flex; flex-direction: column; overflow: hidden; } .kzrep .mp4 > .m3 > .mrent, .kzrep .mp4 > .m3 > .mgrid { flex: 1 1 0; min-height: 0; height: auto !important; } .kzrep .mp4 > .m3 > :not(.mrent):not(.mgrid) { flex-shrink: 0; } .kzrep .mp4 > .m3 > .mrent, .kzrep .mp4 > .m3 > .mgrid { grid-template-rows: minmax(0, 1fr); } .kzrep .mp4 > .m3 > .mrent > svg, .kzrep .mp4 > .m3 > .mgrid > svg { min-height: 0; max-height: 100%; }
   .kzrep .mp4 > .m3 { min-height: 0; border-top: 1px solid #E3E9F2; padding-top: 3mm; margin-top: 3mm; } .kzrep .mp4 > .m3a { border-top: 0; padding-top: 0; margin-top: 0; }
   .kzrep .mp4 .mrent { height: 100%; margin: 0; align-items: stretch; } .kzrep .mp4 .mrent > svg { width: 100%; height: 100%; }
-  .kzrep .mp4 .mrent .mboxes { height: 100%; box-sizing: border-box; grid-template-rows: repeat(3, 1fr); padding: 9mm 0 6mm; } .kzrep .mp4 .mbox { min-height: 0; }
+  .kzrep .mp4 .mrent .mboxes { height: 100%; box-sizing: border-box; grid-template-rows: repeat(3, 1fr); padding: 5mm 0 4mm; } .kzrep .mp4 .mbox { min-height: 0; }
   .kzrep .mp4 .mgrid, .kzrep .mp5 .mgrid { height: 100%; margin: 0; } .kzrep .mp4 .mgrid svg, .kzrep .mp5 .mgrid svg { width: 100%; height: 100%; }
   .kzrep .mbox .mv.sm { font-size: 15px; }
   /* Seite Marktkennzahlen: Diagramme füllen den Platz, Planungsrecht kompakt */
@@ -340,7 +346,8 @@ return maplibregl$1;
   .kzrep .mrent + .mrent { margin-top: 7mm; padding-top: 5mm; border-top: 1px solid #E3E9F2; } .kzrep .mrent .mboxes { padding-top: 9mm; }
   .kzrep .demp, .kzrep .dumf { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 2mm; } .kzrep .demp th, .kzrep .dumf th { text-align: left; font-weight: 600; color: #8AA3CC; font-size: 8px; padding: 0 4px 3px; border-bottom: 1px solid #DCE4F0; }
   .kzrep .demp th.g, .kzrep .dumf th.g { color: #14284B; font-size: 10px; font-weight: 700; } .kzrep .demp td, .kzrep .dumf td { padding: 2.2px 4px; border-bottom: 1px solid #EEF2F8; vertical-align: middle; } .kzrep .demp td.v, .kzrep .dumf td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep .sprof { margin: 3mm 0 1mm; padding: 6px 10px; background: #F4F7FC; border-radius: 6px; } .kzrep .sprof .kick { margin-bottom: 2px; } .kzrep .sprof p { font-size: 9.5px; line-height: 1.45; margin: 1px 0; color: #14284B; } .kzrep .sprof small { color: #6A7486; }
+  .kzrep .demp th:nth-child(n+3) { text-align: right; } .kzrep .demp td.c { color: #5A6475; text-align: left; } .kzrep .demp tr.gp td.nm { font-weight: 700; color: #14284B; } .kzrep table.dprof td.k { width: 30mm; font-weight: 600; color: #14284B; white-space: nowrap; } .kzrep table.dprof td.nm2 { white-space: normal; line-height: 1.3; } .kzrep table.dprof td.nm2 small { display: block; color: #8A97AB; font-size: 7.5px; } .kzrep table.dprof td.v { width: 32mm; color: #5A6475; font-size: 8px; }
+  .kzrep .sprof { margin: 3mm 0 1mm; padding: 6px 10px; background: #F4F7FC; border-radius: 6px; } .kzrep .sprof .kick { margin-bottom: 2px; } .kzrep .sprof p { font-size: 9.5px; line-height: 1.45; margin: 1px 0; color: #14284B; } .kzrep .sprof small { color: #6A7486; }
   .kzrep .umfp { font-size: 9.5px; color: #14284B; margin: 2.5mm 0 0; } .kzrep .umfp small { color: #6A7486; } .kzrep .gpt.own { background: #255AA8; } .kzrep .gpt { display: inline-block; font-size: 7px; font-weight: 700; color: #fff; background: #C8382E; border-radius: 6px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
   .kzrep .dumf td.nm small { display: block; color: #8A97AB; font-size: 7.5px; } .kzrep .dumf td.no { width: 5mm; } .kzrep .dumf td.no i { display: inline-block; width: 13px; height: 13px; line-height: 13px; border-radius: 50%; background: #14284B; color: #fff; font-style: normal; font-size: 7.5px; font-weight: 700; text-align: center; }
   .kzrep .mtiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 0 0 5mm; } .kzrep .mtiles .mbox .mv { font-size: 18px; }
@@ -5893,7 +5900,18 @@ return maplibregl$1;
   const MC = { rad: '#0B3C6B', reg: '#62AEE3', regF: '#C4E5F8', de: '#8A97AB' };
   const svgB = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.s || 9}" fill="${o.c || '#5A6B85'}" text-anchor="${o.a || 'start'}" font-weight="${o.w || 400}"${o.o ? ` fill-opacity="${o.o}"` : ''}${o.ls ? ` letter-spacing="${o.ls}"` : ''}>${esc(t)}</text>`;
   // k = Maßstabsausgleich, damit Titel in unterschiedlich breiten Diagrammen auf dem Blatt gleich groß erscheinen (Bezug: 330 Einheiten auf halber Seitenbreite)
-  const cHead = (t, sub, k = 1) => svgB(0, 12 * k, t, { s: 10.5 * k, c: '#14284B', w: 700 }) + (sub ? svgB(0, 23.5 * k, sub, { s: 7.3 * k }) : '');
+  // Quellenangaben stehen grundsätzlich unter dem Diagramm (Julius 2.12. 22:15): Teile der Unterzeile, die eine Quelle nennen, wandern in <desc class="csrc">;
+  // `chartSrc` (in paginate) verlängert das Diagramm nach unten und setzt dort „Quelle: …“
+  const SRC_RE = /INKAR|BBSR|Regionaldatenbank|Zensus|Kaufwerte|Wikidata|OpenStreetMap|Insolvenzstatistik|Regionalatlas|Unternehmensregister|Beschäftigtenstatistik|Fahrplan|Valhalla|Destatis/;
+  const cHead = (t, sub, k = 1) => { let src = '';
+    if (sub) { const parts = String(sub).split(' · '), keep = parts.filter(p => !SRC_RE.test(p) || p.length > 60), gone = parts.filter(p => SRC_RE.test(p) && p.length <= 60); if (gone.length && keep.length) { sub = keep.join(' · '); src = gone.join(' · '); } }
+    return svgB(0, 12 * k, t, { s: 10.5 * k, c: '#14284B', w: 700 }) + (sub ? svgB(0, 23.5 * k, sub, { s: 7.3 * k }) : '') + (src ? `<desc class="csrc" data-k="${k}">${esc(src).replace(/\(Regionaldatenbank\)/, '').trim()}</desc>` : ''); };
+  function chartSrc(h) {
+    return h.replace(/<svg viewBox="0 0 ([\d.]+) ([\d.]+)"([^>]*)>([\s\S]*?)<\/svg>/g, (m, W, H, at, body) => {
+      const d = /<desc class="csrc" data-k="([\d.]+)">([^<]*)<\/desc>/.exec(body); if (!d) return m;
+      const k = +d[1], H2 = +H + 12 * k;
+      return `<svg viewBox="0 0 ${W} ${H2.toFixed(1)}"${at}>${body.replace(d[0], '')}<text x="0" y="${(+H + 9 * k).toFixed(1)}" font-size="${(7.3 * k).toFixed(2)}" fill="#5A6B85">Quelle: ${d[2]}</text></svg>`; });
+  }
   // Region (Raumordnungsregion) am Projektpunkt
   function regionOf() {
     const Z = P.kz, ags = Z && Z.ink && Z.ink.ags; if (!ags || !INK || !INK.kro) return null;
@@ -6207,10 +6225,10 @@ return maplibregl$1;
   const empKey = e => Math.log10(Math.max(e.rk || e.emp || 500, 500)) - (e.d || 0) / 4000;
   function empPick(list, n) {
     const L = (list || []).filter(e => !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n)).map(e => Object.assign({ g: empGrp(e) }, e)).sort((a, b) => empKey(b) - empKey(a));
-    const quota = [Math.ceil(n * 0.65), Math.max(1, Math.round(n * 0.25)), 1], out = [];
+    const quota = [Math.ceil(n * 0.6), Math.max(1, Math.round(n * 0.25)), 2], out = [];
     for (let g = 0; g < 3; g++) out.push(...L.filter(e => e.g === g).slice(0, quota[g]));
     for (const e of L) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); }
-    return out.slice(0, n).sort((a, b) => a.g - b.g || empKey(b) - empKey(a));
+    return out.slice(0, n);
   }
   // Große Arbeitgeber (Makrolage Büro): Global Player zuerst (ab EMP_GP Beschäftigten), sonst die größten Arbeitgeber; Branche, Beschäftigte, Entfernung
   function empTable() {
@@ -6218,7 +6236,7 @@ return maplibregl$1;
     if (!E && !own.length) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
     if (E && E.err && !own.length) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
     const seen = own.map(e => e.n.toLowerCase().slice(0, 8));
-    const L = own.map(e => Object.assign({ own: true }, e)).concat(empPick(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))), Math.max(3, 9 - own.length))); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
+    const L = own.map(e => Object.assign({ own: true }, e)).concat(empPick(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))), Math.max(3, 9 - own.length))).sort((a, b) => (a.d == null) - (b.d == null) || a.d - b.d); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
     const isGP = e => !e.own && e.g === 0 && e.emp >= EMP_GP, gp = L.filter(isGP).length;
     const tr = e => `<tr${isGP(e) ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${isGP(e) ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}</td><td class="c">${esc(cut(e.ind || (e.g === 1 ? 'Hochschule, Forschung' : e.g === 2 ? 'öffentlich, gemeinnützig' : '–'), 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
     return `<table class="demp"><tr><th class="g">${gp ? 'Global Player und große Arbeitgeber' : 'Große Arbeitgeber'} im Umkreis ${R} km</th><th>Branche</th><th>Beschäftigte*</th><th>Entfernung</th></tr>${L.map(tr).join('')}</table>`
@@ -6247,9 +6265,25 @@ return maplibregl$1;
   function zielMieter() {
     const sc = {}, add = (txt, w) => ZB.forEach(([n, re]) => { if (re.test(txt)) sc[n] = (sc[n] || 0) + w; });
     cluNear(10).forEach(c => { const x = c.d - c.r; if (x <= 0) add(c.br, 3); else if (x <= 4) add(c.br, 1.5 * (1 - x / 4)); });
+    const ch = cluHere(); if (ch && !ch.in) add(ch.br, 1);
     umfProfile().forEach(p => add(p.nm, 2));
     const ags = P.kz && P.kz.ink && P.kz.ink.ags; if (ags) wiProfil(ags).forEach(w => add(w.n === 'Unternehmensdienste' ? 'Beratung' : w.n === 'IT/Kommunikation' ? 'IT' : w.n, w.q - 1));
     return Object.entries(sc).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n);
+  }
+  // Cluster für das Profil: in der Lage, sonst das nächste (Großstadt bis 5 km, sonst bis 20 km außerhalb; Julius 2.12. 22:15)
+  function cluHere() { const L = cluNear(25); const inC = L.find(c => c.in); if (inC) return inC;
+    const lim = urbanNow() ? 5 : 20, n = L.filter(c => c.d - c.r <= lim).sort((a, b) => a.d - b.d)[0]; return n || null; }
+  const cluTheme = c => { const b = c.br.split(/,\s*/); const t = b.slice(0, 2).join(' · '); return t.length > 22 ? b[0] : t; };
+  function profilTable() {
+    const C = cluHere(), PF = umfProfile(), ags = P.kz && P.kz.ink && P.kz.ink.ags, W = ags ? wiProfil(ags) : [], ZM = zielMieter(), rows = [];
+    if (C) { rows.push(['Cluster', esc(C.n) + `<small>${esc(C.typ)} · ${esc(C.ort)}</small>`, C.in ? 'am Standort' : fmtN(C.d, 1, 'km')]);
+      rows.push(['Branchen', esc(C.br), '']); if (C.anc) rows.push(['Prägend', esc(C.anc), '']); }
+    if (ZM.length) rows.push(['Zielmieter', ZM.map(esc).join(' · '), '']);
+    if (PF.length) rows.push(['Umfeld', PF.slice(0, 2).map(x => esc(x.nm)).join(' · '), `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`]);
+    if (W.length) rows.push(['Wirtschaftsprofil Kreis', W.map(x => esc(x.n) + ' ×' + fmtN(x.q, 1, '')).join(' · '), 'Anteil Beschäftigte vs. DE']);
+    if (!rows.length) return '';
+    return `<table class="dumf dprof"><tr><th colspan="3" class="g">Lageprofil</th></tr>${rows.map(r => `<tr><td class="k">${r[0]}</td><td class="nm2">${r[1]}</td><td class="v">${r[2]}</td></tr>`).join('')}</table>`
+      + `<div class="tsrc">Quellen: ATLAS-Clusterliste, OpenStreetMap (Bürotypen), Regionaldatenbank (Beschäftigte nach Branchen)</div>`;
   }
   function profilHtml(full) {
     const L = cluNear(full ? 15 : 8), inC = L.filter(c => c.in), near = L.filter(c => !c.in).slice(0, full ? 4 : 2), PF = umfProfile(), ags = P.kz && P.kz.ink && P.kz.ink.ags, W = ags ? wiProfil(ags) : [];
@@ -6284,7 +6318,7 @@ return maplibregl$1;
       let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
       tab = `<table class="dumf"><tr><th colspan="6" class="g">Wer sitzt im Umfeld? · Unternehmen und Büros bis 1 km</th></tr>${rows}</table><div class="tsrc">OpenStreetMap-Mitwirkende (office=*) und Wikidata · Auswahl, keine vollständige Mieterliste · Luftlinie · Nummern wie in der Karte</div>`; }
     else tab = '<p class="dnote ng">Im Umkreis 1 km sind in OpenStreetMap keine benannten Büros verzeichnet.</p>';
-    return profilHtml(true) + `<div class="mtiles">${tiles}</div>` + tab;
+    return `<div class="mtiles">${tiles}</div>` + profilTable() + tab;
   }
   // ---- Büro (2.12.2026): Büromarkt und Wirtschaft aus der Regionaldatenbank ----
   // Summe einer Tabelle über alle Kreise der Raumordnungsregion (je Jahr und Schlüssel)
@@ -6316,7 +6350,9 @@ return maplibregl$1;
       if (g != null) s += `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${Y(g).toFixed(1)}" width="${(bw * 0.36).toFixed(1)}" height="${(Y(0) - Y(g)).toFixed(1)}" fill="${MC.reg}" fill-opacity=".75"/>`;
       if (f != null) s += `<rect x="${(x + bw * 0.46).toFixed(1)}" y="${Y(f).toFixed(1)}" width="${(bw * 0.4).toFixed(1)}" height="${(Y(0) - Y(f)).toFixed(1)}" fill="${MC.rad}" filter="url(#${fid})"/>`;
       if (y % 2 === 0 || ys.length < 9) s += svgB(x + bw / 2, H - 7, String(y), { s: 7.5, a: 'middle', c: '#8AA3CC', w: 600 }); });
-    if (need > 0) { const y = Y(need), x0 = X(A.y0), x1 = X(Math.min(A.y1, ys[ys.length - 1] + 1)); s += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#F0642D" stroke-width="1.8" stroke-dasharray="4 3"/>` + svgB(x1 + 4, y + 3, 'Bedarf ' + fmtN(need / 1000, 0, 'Tsd. m²') + ' p. a.', { s: 7.6, c: '#F0642D', w: 700 }); }
+    if (need > 0) { const y = Y(need), x0 = X(A.y0), x1 = X(Math.min(A.y1, ys[ys.length - 1] + 1)); const lx2 = X(ys.includes(2018) ? 2018 : ys[Math.floor(ys.length / 3)]), lbl = 'Bedarf ' + fmtN(need / 1000, 0, 'Tsd. m²') + ' p. a.';
+      s += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#F0642D" stroke-width="1.8" stroke-dasharray="4 3"/>`
+        + `<rect x="${lx2 - 2}" y="${y - 12.5}" width="${lbl.length * 4.1 + 4}" height="10" fill="#fff" fill-opacity=".85" rx="2"/>` + svgB(lx2, y - 4.5, lbl, { s: 7.6, c: '#F0642D', w: 700 }); }
     const lx = W - R + 6; s += `<rect x="${lx}" y="${T + 34}" width="9" height="9" fill="${MC.rad}"/>` + svgB(lx + 13, T + 42, 'fertiggestellt', { s: 7.6 }) + `<rect x="${lx}" y="${T + 48}" width="9" height="9" fill="${MC.reg}" fill-opacity=".75"/>` + svgB(lx + 13, T + 56, 'genehmigt', { s: 7.6 })
       + (cL ? `<rect x="${lx}" y="${T + 62}" width="9" height="9" fill="#C4E5F8" fill-opacity=".7"/>` + svgB(lx + 13, T + 69, 'Land ' + landK() + ' (Fläche)', { s: 7.6 }) : '')
       + (cD ? `<rect x="${lx}" y="${T + 76}" width="9" height="9" fill="#C9D0DB" fill-opacity=".45"/>` + svgB(lx + 13, T + 83, 'Deutschland (Fläche)', { s: 7.6 }) : '');
@@ -6517,6 +6553,7 @@ return maplibregl$1;
   }
   function fitFazit(box) { if (!box) return; box.querySelectorAll('.dpin').forEach(pin => { if (!pin.clientHeight || !pin.querySelector('.dfazit')) return; shrinkP1(pin, () => pin.scrollHeight > pin.clientHeight + 1); }); }
   function paginate(box, blocks, foot) {
+    blocks.forEach(b => { if (b && b.h) b.h = chartSrc(b.h); });
     let M = document.getElementById('dosMeasure');
     if (!M) { M = document.createElement('div'); M.id = 'dosMeasure'; M.className = 'kzrep dosm'; document.body.appendChild(M); }
     M.innerHTML = '<div class="dpage"><div class="dpin"></div></div>';
@@ -6937,14 +6974,15 @@ return maplibregl$1;
       __mmx: () => { const M = (P.mm || {}).buero; return M && +M.v > 0 ? kt(fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : ''), '€/m²', 'Marktmiete Büro', esc(M.src || M.t || 'eigene Eingabe')) : null; },
       __opv: () => opvRow(),
       __lage: () => { const inC = cluNear(10).filter(c => c.in)[0], PF = umfProfile();
-        if (inC) return kt(esc(cut(inC.n.split(' · ')[0], 18)), '', 'Lage · ' + inC.typ.split(' / ')[0], esc(inC.br) + (PF.length ? ' · ' + esc(PF[0].nm) : ''));
-        if (PF.length) return kt(esc(cut(PF[0].nm.replace(/-? und .*$/, '').replace(/standort$/, ''), 18)), '', 'Lage im Umfeld', esc(PF[0].nm) + ` · ${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
+        const big = t => `<span class="${t.length > 13 ? 'sm' : ''}">${esc(t)}</span>`;
+        if (inC) return kt(big(cluTheme(inC)), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
+        if (PF.length) return kt(big(PF[0].nm.replace(/^.* und /, '')), '', 'Lage im Umfeld', `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
         return null; },
       __bbil: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || A.sup == null) return null; const r = A.dem > 0 ? A.sup / A.dem : null, M = rgMed();
         return kt(r != null ? fmtN(r, 2, '') : '–', r != null ? 'm²/m²' : '', 'Büroflächenbilanz', r != null ? 'Neubau je m² Bedarf ' + A.y0 + '–' + (A.y1 - 1) + (M && M.ratio ? ' · Bund ' + fmtN(M.ratio, 1, '') : '') : 'Bürobeschäftigte rückläufig'); },
       __bbesch: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null, R = A ? gwRegion(A.ags) : null; if (!A || !A.bb0) return null; const t = (A.bb1 / A.bb0 - 1) * 100;
         return kt((t >= 0 ? '+' : '') + fmtN(t, 1, ''), '%', 'Bürobeschäftigte', A.y0 + '–' + A.y1 + ' · Kreis' + (R ? ' · Region ' + (R.tr >= 0 ? '+' : '') + fmtN(R.tr, 1, '%') : '')); },
-      __heb: () => { const H = hebOf(); if (!H) return null; return kt(fmtN(H.v, 0, ''), '%', 'Gewerbesteuer-Hebesatz', 'Gemeinde' + (H.reg != null ? ' · Ø Region ' + fmtN(H.reg, 0, '%') : '') + (H.land != null ? ' · Ø Land ' + fmtN(H.land, 0, '%') : '')); },
+      __heb: () => { const H = hebOf(); if (!H) return null; return kt(fmtN(H.v, 0, ''), '%', 'Hebesatz GewSt', 'Gemeinde' + (H.reg != null ? ' · Ø Region ' + fmtN(H.reg, 0, '%') : '') + (H.land != null ? ' · Ø Land ' + fmtN(H.land, 0, '%') : '')); },
       __entw: () => { const r = rows.find(r => r.k.n === 'Entwicklung 2011–2022'); if (!r || r.v == null) return null;
         return kt(fmtN(r.v, 1, '', true), '%', 'Bevölkerung Radius', '2011–22' + (r.um != null ? ' · ' + esc(cName || 'Stadt') + ' ' + fmtN(r.um, 1, '%', true) : '')); }
     };
