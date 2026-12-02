@@ -2519,6 +2519,12 @@ return maplibregl$1;
       const isHbf = e => T(e).railway === 'station' && /Hauptbahnhof|Hbf/.test(nm(e));
       const hbf = (city && els.filter(isHbf).filter(e => crow([city[1], city[2]], at(e)) < 6).sort((a, b) => crow([city[1], city[2]], at(a)) - crow([city[1], city[2]], at(b)))[0]) || near(els.filter(isHbf));
       if (hbf && (!st || hbf.id !== st.id)) goals.push({ key: 'hbf', label: nm(hbf), at: at(hbf), rail: true });
+      else if (!hbf && city && crow(here, [city[1], city[2]]) < 60) {
+        // Overpass ausgefallen oder ohne Treffer: Hauptbahnhof der Großstadt über die Ortssuche (30 Tage gemerkt)
+        try { const r = (await nomJson('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&countrycodes=de,at,ch&accept-language=de&q=' + encodeURIComponent(city[0] + ' Hauptbahnhof'), 30))
+            .find(x => /railway|public_transport|building/.test(x.category || x.class || '') || /Hauptbahnhof|Hbf/.test(x.display_name || ''));
+          if (r && crow([city[1], city[2]], [+r.lon, +r.lat]) < 8) goals.push({ key: 'hbf', label: city[0] + ' Hauptbahnhof', at: [+r.lon, +r.lat], rail: true, walk: crow(here, [+r.lon, +r.lat]) < 3 }); } catch (e) {}
+      }
       // Autobahn: die drei nächsten Anschlussstellen routen, die schnellste zählt; Ziel rastet auf der Zufahrt ein, nicht auf der Fahrbahn
       // (sonst führt die Route zur nächsten Ausfahrt und zurück)
       const js = els.filter(e => T(e).highway === 'motorway_junction' && at(e)).sort((a, b) => crow(here, at(a)) - crow(here, at(b))).slice(0, 3);
@@ -2580,7 +2586,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 5, lg: needLg() ? kzSet().asset : '' }; $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 5, lg: needLg() ? kzSet().asset : '', ovf: ovFail || undefined }; $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -4981,7 +4987,7 @@ return maplibregl$1;
     { id: 'schule', n: 'Schulen', q: ['nwr["amenity"="school"]'], near: 2000, far: 10000, good: 800, ok: 1500, as: ['wohnen'], w: 0.5 },
     { id: 'gastro', n: 'Gastronomie (Restaurants, Cafés, Bars)', q: ['nwr["amenity"~"^(restaurant|cafe|bar|pub|biergarten|fast_food)$"]'], near: 1000, far: 8000, good: 300, ok: 800, as: ['wohnen', 'buero', 'fue'], w: 0.5 },
     { id: 'hotel', n: 'Hotels', q: ['nwr["tourism"~"^(hotel|apartment)$"]'], near: 2000, far: 15000, good: 800, ok: 2500, as: ['buero', 'fue'], w: 0.5, name: true },
-    { id: 'uni', n: 'Hochschulen', q: ['nwr["amenity"="university"]', 'nwr["amenity"="college"]["name"~"Hochschule|Akademie|Fachhochschule"]'], near: 15000, far: 80000, good: 3000, ok: 10000, as: ['fue'], name: true, list: 6, w: 1.5 },
+    { id: 'uni', n: 'Hochschulen', q: ['nwr["amenity"="university"]', 'nwr["amenity"="college"]["name"~"Hochschule|Akademie|Fachhochschule"]'], near: 15000, far: 80000, good: 3000, ok: 10000, as: ['fue', 'buero'], name: true, list: 6, w: 1.5 },
     { id: 'forsch', n: 'Forschungseinrichtungen', q: ['nwr["amenity"="research_institute"]', 'nwr["office"="research"]["name"]'], near: 10000, far: 50000, good: 3000, ok: 10000, as: ['fue'], name: true, list: 6, w: 1 },
     { id: 'ubahn', n: 'U-Bahn-, Stadtbahn- und Tramhalte', q: ['node["railway"~"^(station|halt)$"]["station"~"^(subway|light_rail)$"]', 'node["railway"="tram_stop"]'], near: 2000, far: 6000, good: 600, ok: 1000, as: ['wohnen', 'buero', 'fue', 'light'], name: true, opv: true },
     { id: 'erhol', n: 'Naherholung (Park, Wald, Wiese, Feld, Gewässer)', tile: true, as: ['wohnen'] },
@@ -5156,6 +5162,28 @@ return maplibregl$1;
   const EMP_R = 25000, EMP_GP = 10000;
   async function loadEmployers() {
     const Z = P.kz; if (!Z) return;
+    const ask2 = async R => {
+      const C = `bd:serviceParam wikibase:center "Point(${P.lon.toFixed(5)} ${P.lat.toFixed(5)})"^^geo:wktLiteral . bd:serviceParam wikibase:radius "${R}" . bd:serviceParam wikibase:distance ?dist .`;
+      const q = `SELECT ?item ?itemLabel (MAX(?e) AS ?emp) (MIN(?dist) AS ?d) (SAMPLE(?loc) AS ?ll) (SAMPLE(?indL) AS ?ind) (MAX(?sl) AS ?links) (MAX(?hqf) AS ?hq) WHERE {
+        { SERVICE wikibase:around { ?item wdt:P625 ?loc . ${C} } BIND(0 AS ?hqf) }
+        UNION { SERVICE wikibase:around { ?town wdt:P625 ?loc . ${C} } ?item wdt:P159 ?town . BIND(1 AS ?hqf) }
+        ?item wikibase:sitelinks ?sl .
+        OPTIONAL { ?item wdt:P1128 ?e }
+        FILTER((BOUND(?e) && ?e >= 500) || ?sl >= 12)
+        FILTER NOT EXISTS { ?item wdt:P576 ?ende }
+        ?item wdt:P31/wdt:P279* wd:Q43229 .
+        OPTIONAL { ?item wdt:P452 ?in . ?in rdfs:label ?indL . FILTER(LANG(?indL) = "de") }
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en" . }
+      } GROUP BY ?item ?itemLabel LIMIT 300`;
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000);
+      try { const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), { headers: { Accept: 'application/sparql-results+json' }, signal: ctl.signal });
+        if (!r.ok) throw new Error('Wikidata ' + r.status);
+        return (await r.json()).results.bindings.map(b => { const m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec((b.ll || {}).value || '');
+          return { n: b.itemLabel.value, emp: b.emp ? Math.round(+b.emp.value) : null, sl: b.links ? +b.links.value : 0, hq: b.hq && +b.hq.value === 1, d: Math.round(+b.d.value * 1000), ind: b.ind ? b.ind.value : '', at: m ? [+(+m[1]).toFixed(5), +(+m[2]).toFixed(5)] : null }; })
+          .filter(e => !/^Q\d+$/.test(e.n) && !(e.hq && e.emp == null))   // nur über den Sitz gefunden und ohne Beschäftigtenzahl: zu unsicher
+          .map(e => Object.assign(e, { rk: Math.max(e.emp || 0, e.sl * 150) })).sort((a, b) => b.rk - a.rk).slice(0, 80);
+      } finally { clearTimeout(tm); }
+    };
     const ask = async R => {
       const q = `SELECT ?item ?itemLabel (MAX(?e) AS ?emp) (SAMPLE(?dist) AS ?d) (SAMPLE(?loc) AS ?ll) (SAMPLE(?indL) AS ?ind) WHERE {
         SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${P.lon.toFixed(5)} ${P.lat.toFixed(5)})"^^geo:wktLiteral .
@@ -5171,11 +5199,11 @@ return maplibregl$1;
         .filter(e => !/^Q\d+$/.test(e.n));
     };
     let R = Math.max(EMP_R, Z.r) / 1000, list;
-    try { list = await ask(R); } catch (e) { try { R = 10; list = await ask(R); } catch (e2) {} }
-    if (P.kz === Z) Z.emp = list ? { v: 2, at: Date.now(), lon: P.lon, lat: P.lat, r: R * 1000, list } : { v: 2, err: 'Wikidata gerade nicht erreichbar', lon: P.lon, lat: P.lat };
+    try { list = await ask2(R); } catch (e) { try { list = await ask(R); } catch (e1) { try { R = 10; list = await ask(R); } catch (e2) {} } }
+    if (P.kz === Z) Z.emp = list ? { v: 3, at: Date.now(), lon: P.lon, lat: P.lat, r: R * 1000, list } : { v: 3, err: 'Wikidata gerade nicht erreichbar', lon: P.lon, lat: P.lat };
     renderKz(); snap();
   }
-  const empStale = () => { const E = P.kz && P.kz.emp; return !E || !samePt(E) || E.v !== 2; };
+  const empStale = () => { const E = P.kz && P.kz.emp; return !E || !samePt(E) || E.v !== 3; };
   const bShare = (s, from, to) => { const t = s.b.reduce((a, v) => a + v, 0); return t ? s.b.slice(from, to).reduce((a, v) => a + v, 0) / t * 100 : null; };
   // Kennzahlen: Gruppe, Rechenregel, ob Summe (dann kein Vergleich), Assetklassen-Reihenfolge
   const KZK = [
@@ -5331,6 +5359,7 @@ return maplibregl$1;
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 5 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 5)
+    && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
     && (!needLg() || P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset);   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
   const fmtM = m => m == null ? '' : m < 60 ? Math.max(1, Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min';
@@ -5594,7 +5623,7 @@ return maplibregl$1;
       const d = I.n1 != null ? I.n1 / Math.PI : I.n / (Math.PI * (R / 1000) ** 2),   // Kacheln: Umkreis 1 km (unabhängig vom Radius)
         p = 100 * Math.max(0, Math.min(1, Math.log(Math.max(d, 0.1) / 2) / Math.log(60 / 2)));
       return { p, val: fmtN(d, d < 10 ? 1 : 0, 'je km²'), ref: 'null bis 2, voll ab 60 je km²', src: I.n1 != null ? 'OpenStreetMap, Gastronomie im Umkreis 1 km' : 'OpenStreetMap, Gastronomie im Radius' }; },
-    emp: () => { const E = P.kz && P.kz.emp; if (!E || !E.list) return null; const n = E.list.filter(e => e.d <= 10000).length;
+    emp: () => { const E = P.kz && P.kz.emp; if (!E || !E.list) return null; const n = E.list.filter(e => e.d <= 10000 && e.emp >= 500).length;
       return { p: Math.min(100, n * 5), val: n + ' im Umkreis 10 km', ref: 'voll ab 20 (je ≥ 500 Beschäftigte)', src: 'Wikidata' }; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
       return { p: 20 + 80 * Math.min(1, G.share / 0.25), val: fmtN(G.share * 100, 0, '%') + ' Gewerbe/Industrie', ref: 'voll ab 25 % im Umkreis 1 km', src: 'OpenStreetMap, Flächennutzung' }; },
@@ -6098,8 +6127,10 @@ return maplibregl$1;
         + (A && A.ein != null ? box(fmtN(A.ein / 1000, 0, ''), 'Tsd.', 'Einpendler ' + A.pjahr, 'Saldo ' + ((A.ein - A.aus) >= 0 ? '+' : '') + fmtN((A.ein - A.aus) / 1000, 0, 'Tsd.')) : '<div class="mbox none"></div>')
         + (ak ? box(fmtN(ak.v, 1, ''), '%', 'Akademikeranteil', 'Beschäftigte · Region ' + (ak.reg != null ? fmtN(ak.reg, 1, '%') : '–') + ' · DE ' + (ak.de != null ? fmtN(ak.de, 1, '%') : '–')) : '<div class="mbox none"></div>');
       const o2 = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tb}</div>`, brk: true }];
-      if (cS || cW) o2.push({ h: `<div class="mgrid">${cS}${cW}</div><div class="tsrc">Quelle: INKAR (BBSR) und Regionaldatenbank · Region = Raumordnungsregion</div>` });
+      const cS2 = ss ? tsChart('Beschäftigte am Arbeitsort', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte · INKAR', ss.loc, rs('sva'), ss.de, { idx: true, d: 0, locN, h: 112 }) : '';
+      const cW2 = valBars('Wirtschaftsstruktur', 'Anteil an den Beschäftigten am Arbeitsort · INKAR', W, { h: 112 });
       const et = empTable(); if (et) o2.push({ h: et });
+      if (cS2 || cW2) o2.push({ h: `<div class="mgrid">${cS2}${cW2}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true });
       return o2;
     }
     const out = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true }];
@@ -6112,16 +6143,16 @@ return maplibregl$1;
     const E = P.kz && P.kz.emp && samePt(P.kz.emp) ? P.kz.emp : null, R = E && E.r ? Math.round(E.r / 1000) : 25;
     if (!E) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
     if (E.err) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
-    const L = (E.list || []).slice(0, 10); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
+    const L = (E.list || []).slice(0, 8); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
     const gp = L.filter(e => e.emp >= EMP_GP).length;
-    const tr = e => `<tr${e.emp >= EMP_GP ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${e.emp >= EMP_GP ? ' <span class="gpt">Global Player</span>' : ''}</td><td class="c">${esc(cut(e.ind || '–', 34))}</td><td class="v">${fmtN(e.emp, 0, '')}</td><td class="v">${fmtK(e.d)}</td></tr>`;
+    const tr = e => `<tr${e.emp >= EMP_GP ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${e.emp >= EMP_GP ? ' <span class="gpt">Global Player</span>' : ''}</td><td class="c">${esc(cut(e.ind || '–', 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${fmtK(e.d)}</td></tr>`;
     return `<table class="demp"><tr><th class="g">${gp ? 'Global Player und große Arbeitgeber' : 'Große Arbeitgeber'} im Umkreis ${R} km</th><th>Branche</th><th>Beschäftigte*</th><th>Entfernung</th></tr>${L.map(tr).join('')}</table>`
-      + `<div class="tsrc">Quelle: Wikidata · *Beschäftigte des Unternehmens insgesamt, nicht am Standort · nur Organisationen ab 500 Beschäftigten mit eigener Koordinate · Global Player ab ${fmtN(EMP_GP, 0, '')} Beschäftigten · Luftlinie</div>`;
+      + `<div class="tsrc">Quelle: Wikidata · *Unternehmen insgesamt, nicht am Standort · ab 500 Beschäftigten, dazu bedeutende Institutionen · Sitz = Entfernung zur Gemeindemitte · Global Player ab ${fmtN(EMP_GP, 0, '')} · Luftlinie</div>`;
   }
   // „Wer sitzt im Umfeld?“: große Arbeitgeber bis 1,5 km zuerst, dann Unternehmen (IT, Finanzen, Beratung …), dann übrige Büros; nach Entfernung nummeriert
   function umfeldList(max = 12) {
     const I = P.kz && P.kz.infra && P.kz.infra.items, B = I && I.bdens, E = P.kz && P.kz.emp && samePt(P.kz.emp) && P.kz.emp.list || [];
-    const big = E.filter(e => e.d <= 1500 && e.at).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 }));
+    const big = E.filter(e => e.d <= 1500 && e.at && !e.hq).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 }));
     const seen = new Set(big.map(e => e.nm.toLowerCase())), rest = ((B && B.list) || []).filter(o => !seen.has(o.nm.toLowerCase()));
     const sel = big.concat(rest.filter(o => o.top), rest.filter(o => !o.top)).slice(0, max).sort((a, b) => a.d - b.d);
     return sel.map((o, i) => Object.assign({ no: i + 1 }, o));
@@ -6558,19 +6589,21 @@ return maplibregl$1;
     const urb = urbanNow(), acc = accTable(accRows(asset)) || [];
     const accN = acc.find(h => h.includes(' nahv')) || '', accA = acc.find(h => !h.includes(' nahv')) || '';
     const MKB = makroBlocks(dosFigHtml('mak'));
-    if (MKB.length) SEC.mak.push(...MKB);
+    const MKT = MKB.filter(b => b.tail);                 // Büro: Diagramme erst nach der Verkehrsanbindung
+    if (MKB.length) SEC.mak.push(...MKB.filter(b => !b.tail));
     else if (mk.length) {
       SEC.mak.push({ h: secH('02', 'Makrolage', 'Entwicklung seit 2013 · Index, ' + (sb ? sb.lvl : 'Gemeinde') + ' im Vergleich mit ' + LNL + ' (' + LN + ') und Deutschland (DE)') + dosFigHtml('mak') + `<div class="dgrid">${mk.slice(0, 2).join('')}</div>`, brk: true });
       if (mk.length > 2) SEC.mak.push({ h: `<div class="dgrid">${mk.slice(2).join('')}</div><div class="tsrc">Quelle: INKAR (BBSR); Gemeindewerte, wo vorhanden, sonst Kreis</div>` });
     }
     else SEC.mak.push({ h: secH('', 'Makrolage', 'Lage in der Region') + dosFigHtml('mak'), brk: true });
     if (accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accA}</div><div class="tsrc">Auto über das Straßennetz (Valhalla) mit Zuschlag für üblichen Verkehr · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst geschätzt</div>` });
+    SEC.mak.push(...MKT);
     // 3 Mikrolage: je Ziel Entfernung, bestes Verkehrsmittel mit Zeit und Ampel
     const GU = Z && Z.infra && Z.infra.items && Z.infra.items.gewu;
     const wlh = asset === 'wohnen' ? wlHtml(Z && Z.wl) : asset === 'buero' ? bueroLageHtml() : /^(light|logistik)$/.test(asset) && GU ? `<p class="dnote"><b>Standortumfeld:</b> ${fmtN(GU.share * 100, 0, '%')} Gewerbe-, Industrie- und Bahnflächen im Umkreis 1 km · nächste Wohnbaufläche ${GU.dres >= 1000 ? 'über 1 km' : fmtK(GU.dres)} entfernt <span class="tsrc">OpenStreetMap, Flächennutzung</span></p>` : '';
-    if (accN || wlh || (P.kz && P.kz.infra)) {
+    if (accN || wlh || (P.kz && P.kz.infra) || asset === 'buero') {
       // eigene Seite: Karte mit eingefärbten Gebäuden, Wohnlage-Board, darunter Nahversorgung (Verkehrsanbindung steht in der Makrolage)
-      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + dosFigHtml('mik') + wlh, brk: true });
+      SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + (P.kz && P.kz.infra ? dosFigHtml('mik') : '<p class="dnote ng">Einrichtungen im Umfeld werden noch ermittelt – die Mikrolage erscheint, sobald die Berechnung fertig ist.</p>') + wlh, brk: true });
       if (accN) SEC.mik.push({ h: `<div class="dmikt">${accN}</div>` + ACC_SRC });
     }
     // 4 Grundstück und Planungsrecht
@@ -6841,7 +6874,7 @@ return maplibregl$1;
       }
       if (r.empItem !== undefined) {
         const e = r.empItem;
-        html += e ? `<tr><td class="nm" title="${esc(e.n)}">${esc(e.n)}</td><td class="v">${e.emp.toLocaleString('de-DE')}</td><td class="vs">${fmtD(e.d)}</td><td colspan="2"></td></tr>`
+        html += e ? `<tr><td class="nm" title="${esc(e.n)}">${esc(e.n)}</td><td class="v">${e.emp ? e.emp.toLocaleString('de-DE') : '–'}</td><td class="vs">${fmtD(e.d)}</td><td colspan="2"></td></tr>`
           : `<tr class="ext"><td class="nm">${r.k.n}</td><td colspan="4" class="c" style="text-align:left">${r.empErr ? esc(r.empErr) : Z.emp ? 'keine Einträge im Umkreis' : 'wird geladen …'}</td></tr>`;
         continue;
       }
@@ -7494,7 +7527,7 @@ return maplibregl$1;
       if (r.bbsr !== undefined) { const B = r.bbsr; if (B && B.v > 0) lines.push(`Angebotsmiete Wohnen (Kreis ${B.kreis || ''}): ${fmtN(+B.v, 2, '€/m²')} – Quelle: ${B.quelle || 'BBSR'}${B.j ? ', ' + B.j : ''}`); continue; }
       if (r.mm !== undefined) { const M = r.mm; if (M) lines.push('Marktmiete ' + ANAME[kzSet().asset] + ': ' + (+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : '') + ' €/m²' + (MMART[M.art] ? ' (' + MMART[M.art] + ')' : '') + (M.src ? ', Quelle: ' + M.src : '') + (M.d ? ', Stand ' + M.d : '') : M.t)); continue; }
       if (r.brw !== undefined) { if (r.brw) lines.push('Bodenrichtwert: ' + (+r.brw.v > 0 ? `${fmtN(+r.brw.v, 0, '€/m²')}${r.brw.d ? ' (Stichtag ' + r.brw.d + ')' : ''}` : r.brw.t)); continue; }
-      if (r.empItem !== undefined) { if (r.empItem) lines.push(`Arbeitgeber ${r.empItem.n}: ${r.empItem.emp.toLocaleString('de-DE')} Beschäftigte (gesamt), ${fmtD(r.empItem.d)}`); continue; }
+      if (r.empItem !== undefined) { if (r.empItem) lines.push(`Arbeitgeber ${r.empItem.n}: ${r.empItem.emp ? r.empItem.emp.toLocaleString('de-DE') + ' Beschäftigte (gesamt)' : (r.empItem.ind || 'Institution')}, ${fmtD(r.empItem.d)}`); continue; }
       if (r.inf !== undefined) { if (r.inf) lines.push(`${r.k.n}: ${r.inf.n} im Radius` + (r.c.count ? '' : `, nächste ${fmtD(r.inf.d)}${r.inf.nm ? ' (' + r.inf.nm + ')' : ''}`)); continue; }
       if (r.anb !== undefined) { if (r.anb) lines.push(`${r.anb.label}: ${fmtD(r.anb.km * 1000)}, ${fmtM(r.anb.min)} ${r.anb.mode === 'Fuß' ? 'zu Fuß' : 'Pkw'}`); continue; }
       if (r.ext || r.txt != null) continue;
