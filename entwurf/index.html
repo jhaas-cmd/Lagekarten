@@ -276,6 +276,7 @@ return maplibregl$1;
   .kzrep .mbox .mv.sm { font-size: 15px; }
   /* Seite Marktkennzahlen: Diagramme füllen den Platz, Planungsrecht kompakt */
   .kzrep .dblk.mp5 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr auto auto auto; }
+  .kzrep .dblk.mp5.mpb { grid-template-rows: auto auto auto 1fr 1fr auto auto auto; }   /* Büro: Kacheln, ein Diagrammband */
   .kzrep .mp5 > .m5 { min-height: 0; margin-bottom: 3mm; } .kzrep .mp5 > .m5x { margin-top: 3mm; padding-top: 2mm; border-top: 1px solid #E3E9F2; } .kzrep .mp5 .dgrid { margin-bottom: 0; }
   .kzrep table.dpr2 { width: 100%; border-collapse: collapse; margin: 0; } .kzrep table.dpr2 td { padding: 3px 6px 3px 0; border-bottom: 1px solid #EEF1F5; vertical-align: top; font-size: 9.5px; line-height: 1.3; }
   .kzrep table.dpr2 td.nm { width: 17%; font-weight: 600; color: var(--navy); } .kzrep table.dpr2 td.pv { width: 33%; color: #2A3038; } .kzrep table.dpr2 td.pv small { display: block; font-size: 7.5px; color: var(--mid); margin-top: 1px; }
@@ -4998,8 +4999,9 @@ return maplibregl$1;
           for (const e of e2) { if (e.type === 'count') { const c = miss[j++], ds = buf.map(x => { const p = x.center || x; return { d: crow(here, [p.lon, p.lat]) * 1000, nm: (x.tags || {})['name:de'] || (x.tags || {}).name || '', p: [p.lon, p.lat] }; }).filter(x => x.d <= c.far * 1.15 + 50).sort((a, b) => a.d - b.d);
               if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, at: ds[0].p, pts: [] }; else { T[c.id].far = c.far; delete T[c.id].unk; } buf = []; } else buf.push(e); } } catch (e) {}
       }
+      if (T.bdens) T.bdens.n = await officeCount();
       if (P.kz !== Z) return;
-      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', v: 3, urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
+      Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', v: 4, urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
       renderKz(); snap(); return;
     }
     // 3) keine Kacheldaten: wie bisher alles über Overpass
@@ -5047,7 +5049,8 @@ return maplibregl$1;
     if (P.kz !== Z) return;
     if (bad) { console.warn('Infrastruktur: ' + bad + ' Treffer außerhalb des Umkreises verworfen – Zwischenspeicher wird geleert'); DBC.set('ovp:' + q, { t: 0, v: [] }); OVQ.delete(q); }
     if (!out.erhol) out.erhol = { n: 0, d: null, unk: 2500 };
-    Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, v: 3, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
+    out.bdens = { n: await officeCount() };
+    Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, v: 4, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
     renderKz(); snap();
   }
   // Ersatz ohne Overpass: Einrichtungen aus den Vektorkacheln (OpenFreeMap, Zoom 14) im Umkreis bis 2,5 km
@@ -5057,6 +5060,12 @@ return maplibregl$1;
     ubahn: ['subway', 'light_rail', 'tram_stop'], bahn: ['station', 'halt'] };   // Tram mit (Grünwald: Linie 25)
   // Naherholung: nächste größere Grün-/Freifläche oder Gewässer aus den Kacheln (Park, Wald, Wiese, Feld, Fluss, See) –
   // Fläche je Kachelstück ab 1 ha (Fluss ab 0,3 ha), Entfernung zur Flächenkante (0, wenn der Standort darin liegt)
+  const OFF_SUB = /^(office|company|coworking|insurance|lawyer|notary|tax_advisor|estate_agent|financial|it|consultant|consulting|government|association|bank|architect|employment_agency)$/;
+  // Bürodichte: Büros und Firmen im Umkreis 500 m (OSM office=*), Overpass-Zählung; scheitert sie, bleiben Kachel-Werte
+  async function officeCount() {
+    const L = `${P.lat.toFixed(5)},${P.lon.toFixed(5)}`;
+    try { const e = await overpassQ(`[out:json][timeout:25];nwr["office"](around:500,${L});out count;`); const c = e.find(x => x.type === 'count'); return c ? +c.tags.total : null; } catch (err) { return null; }
+  }
   const ERH = { park: 'Park', wood: 'Wald', forest: 'Wald', grass: 'Wiese', meadow: 'Wiese', farmland: 'Feld', wetland: 'Feuchtgebiet', river: 'Fluss', lake: 'See', nature_reserve: 'Naturschutzgebiet' };
   function naherholung(map, RR) {
     const lon0 = P.lon, lat0 = P.lat, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, xy = c => [(c[0] - lon0) * kx, (c[1] - lat0) * ky];
@@ -5081,17 +5090,19 @@ return maplibregl$1;
   function gewUmfeld(map) {
     const lon0 = P.lon, lat0 = P.lat, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, xy = c => [(c[0] - lon0) * kx, (c[1] - lat0) * ky], R = 1000;
     const inR = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-    const gew = [], res = [];
+    const gew = [], res = [], com = [];
     for (const f of map.querySourceFeatures('omt', { sourceLayer: 'landuse' })) {
       const cl = f.properties.class, L = /^(industrial|commercial|railway|quarry)$/.test(cl) ? gew : /^(residential|neighbourhood|suburb)$/.test(cl) ? res : null; if (!L) continue;
       const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-      for (const pg of polys) { const ring = pg[0].map(xy); let a = [1e9, 1e9, -1e9, -1e9]; ring.forEach(([x, y]) => { a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }); L.push([ring, a]); }
+      for (const pg of polys) { const ring = pg[0].map(xy); let a = [1e9, 1e9, -1e9, -1e9]; ring.forEach(([x, y]) => { a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }); L.push([ring, a]); if (/^(commercial|retail)$/.test(cl)) com.push([ring, a]); }
     }
-    let n = 0, g = 0, dres = null;
+    const hit = (L, x, y) => L.some(([r, b]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && inR(r, x, y));
+    let n = 0, g = 0, dres = null, n5 = 0, c5 = 0;
     for (let x = -R; x <= R; x += 50) for (let y = -R; y <= R; y += 50) { const d = Math.hypot(x, y); if (d > R) continue; n++;
-      if (gew.some(([r, b]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && inR(r, x, y))) g++;
-      if ((dres == null || d < dres) && res.some(([r, b]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && inR(r, x, y))) dres = d; }
-    return { share: n ? g / n : 0, dres: dres == null ? R : Math.round(dres) };   // dres = 1000: keine Wohnbaufläche im Umkreis 1 km
+      if (hit(gew, x, y)) g++;
+      if (d <= 500) { n5++; if (hit(com, x, y)) c5++; }      // Büro-/Geschäftsgebiet (commercial, retail) im Umkreis 500 m
+      if ((dres == null || d < dres) && hit(res, x, y)) dres = d; }
+    return { share: n ? g / n : 0, dres: dres == null ? R : Math.round(dres), com5: n5 ? c5 / n5 : 0 };   // dres = 1000: keine Wohnbaufläche im Umkreis 1 km
   }
   async function infraFromTiles(Z, R) {
     const RR = Math.max(R, 2500), z = 14, w = Math.min(4096, Math.ceil(2 * RR / (EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * 2 ** z))) + 64);
@@ -5101,10 +5112,11 @@ return maplibregl$1;
         .concat(['park', 'landcover', 'water', 'landuse'].map(l => ({ id: 'f_' + l, type: 'fill', source: 'omt', 'source-layer': l, paint: { 'fill-opacity': 0.01 } }))) } });
     try {
       await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('Kacheln laden nicht')), 30000); map.once('load', () => map.once('idle', () => { clearTimeout(t); res(); })); });
-      const here = [P.lon, P.lat], seen = new Set(), by = {};
+      const here = [P.lon, P.lat], seen = new Set(), by = {}; let offT = 0;
       for (const f of map.querySourceFeatures('omt', { sourceLayer: 'poi' })) {
         if (f.geometry.type !== 'Point') continue;
         const pr = f.properties, sub = pr.subclass, cl = pr.class, c = f.geometry.coordinates, k = c[0].toFixed(5) + c[1].toFixed(5) + sub; if (seen.has(k)) continue; seen.add(k);
+        if ((cl === 'office' || OFF_SUB.test(sub || '')) && crow(here, c) * 1000 <= 500) offT++;
         for (const id in TILE_INF) {
           let hit = TILE_INF[id].includes(sub);
           if (id === 'bahn' && hit && cl !== 'railway') hit = false;
@@ -5116,11 +5128,12 @@ return maplibregl$1;
       for (const c of INFRA) {
         if (c.count) { out[c.id] = { n: null }; continue; }
         const ds = (by[c.id] || []).filter(x => x.d <= RR * 1.05).sort((a, b) => a.d - b.d);
-        out[c.id] = { n: ds.filter(x => x.d <= R).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', at: ds.length ? ds[0].p : null, pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
+        out[c.id] = { n: ds.filter(x => x.d <= R).length, n1: ds.filter(x => x.d <= 1000).length, d: ds.length ? Math.round(ds[0].d) : null, nm: ds.length ? ds[0].nm : '', at: ds.length ? ds[0].p : null, pts: ds.filter(x => x.d <= R * 1.6).slice(0, 220).map(x => c.name ? [x.p[0], x.p[1], x.nm] : x.p) };
         if (!ds.length) out[c.id].unk = RR;          // in den Kacheln nichts gefunden – erst Overpass kann „weit weg“ bestätigen
       }
       try { out.erhol = naherholung(map, RR); } catch (e) { out.erhol = { n: 0, d: null, unk: RR }; }
       try { out.gewu = gewUmfeld(map); } catch (e) { out.gewu = null; }
+      out.bdens = { nt: offT, com: out.gewu ? out.gewu.com5 : null };
       return out;
     } finally { map.remove(); div.remove(); }
   }
@@ -5268,7 +5281,7 @@ return maplibregl$1;
   }
   const KZKEY = {
     wohnen: ['__amiete', '__baul', '__dichte', '__entw'],          // fest (Julius, 1.12.): Angebotsmiete, Baulandpreise, Dichte und Entwicklung im Radius
-    buero: ['ÖPNV', 'Verkehrsflughafen', 'Einwohner im Umkreis 25 km', 'Arbeitsplatzdichte (Erwerbstätige je 1.000 EW)'],
+    buero: ['__mmb', '__bbil', '__bbesch', '__heb'],               // fest (2.12.): Marktmiete (sonst ÖPNV), Büroflächenbilanz, Bürobeschäftigte, Hebesatz
     light: ['Autobahn-Anschlussstelle', 'Verkehrsflughafen', 'Einwohner im Umkreis 25 km', 'Arbeitsplatzdichte (Erwerbstätige je 1.000 EW)'],
     logistik: ['Autobahn-Anschlussstelle', 'Einwohner im Umkreis 25 km', 'Arbeitsplatzdichte (Erwerbstätige je 1.000 EW)', 'Verkehrsflughafen'],
     fue: ['Hochschulen', 'Forschungseinrichtungen', 'Verkehrsflughafen', 'ÖPNV']
@@ -5296,7 +5309,7 @@ return maplibregl$1;
   };
   const ANAME = { wohnen: 'Wohnen', buero: 'Büro', light: 'Light Industrial', logistik: 'Logistik', fue: 'Forschung & Entwicklung' };
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
-  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 3 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
+  const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 4 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v === 5)
     && (!needLg() || P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset);   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
@@ -5534,7 +5547,7 @@ return maplibregl$1;
     wl: () => { const W = P.kz && P.kz.wl; if (!W || W.pct == null) return null;
       return { p: W.pct, val: W.cls, ref: 'besser als ' + W.pct + ' % der Bewohner im ' + W.ref, src: 'Zensus 2022, Wohnlage-Index' }; },
     // Entfernung zum Zentrum (Großstadt; außerhalb nächstes Stadtzentrum), Straßen-km
-    zent: () => { const zc = anbKm('zc'), zt = anbKm('zt'), big = zc != null && zc <= 25; if (big && !inBigCity()) return null;   // Umland einer Großstadt: zählt nicht (Villenvororte), Wohnlage entscheidet
+    zent: (f = {}) => { const zc = anbKm('zc'), zt = anbKm('zt'), big = zc != null && zc <= 25; if (big && !inBigCity() && !f.any) return null;   // f.any (Büro): auch im Umland zählt die Nähe zur Großstadt   // Umland einer Großstadt: zählt nicht (Villenvororte), Wohnlage entscheidet
       const km = big ? zc : zt; if (km == null) return null;
       const [a, b] = big ? [3, 15] : [1, 8];
       return { p: ptsDist(km, a, b), val: fmtN(km, km < 10 ? 1 : 0, 'km'), ref: 'voll bis ' + a + ' km, null ab ' + b + ' km', src: 'Valhalla/OSM, Straße' }; },
@@ -5559,8 +5572,9 @@ return maplibregl$1;
     pop: (f) => { const X = P.kz && P.kz[f.k], v = X && X.p; if (!(v > 0)) return null; const p = 100 * Math.max(0, Math.min(1, Math.log(v / f.lo) / Math.log(f.hi / f.lo)));
       return { p, val: fmtN(v / 1000, 0, 'Tsd. EW'), ref: 'null bis ' + fmtN(f.lo / 1000, 0, '') + ' Tsd., voll ab ' + fmtN(f.hi / 1e6, 1, 'Mio.'), src: 'Zensus 2022, Umkreis ' + f.k.slice(1) + ' km' }; },
     gdens: () => { const I = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gastro, R = P.kz && P.kz.r; if (!I || I.n == null || !R) return null;
-      const d = I.n / (Math.PI * (R / 1000) ** 2), p = 100 * Math.max(0, Math.min(1, Math.log(Math.max(d, 0.1) / 2) / Math.log(60 / 2)));
-      return { p, val: fmtN(d, d < 10 ? 1 : 0, 'je km²'), ref: 'null bis 2, voll ab 60 je km²', src: 'OpenStreetMap, Gastronomie im Radius' }; },
+      const d = I.n1 != null ? I.n1 / Math.PI : I.n / (Math.PI * (R / 1000) ** 2),   // Kacheln: Umkreis 1 km (unabhängig vom Radius)
+        p = 100 * Math.max(0, Math.min(1, Math.log(Math.max(d, 0.1) / 2) / Math.log(60 / 2)));
+      return { p, val: fmtN(d, d < 10 ? 1 : 0, 'je km²'), ref: 'null bis 2, voll ab 60 je km²', src: I.n1 != null ? 'OpenStreetMap, Gastronomie im Umkreis 1 km' : 'OpenStreetMap, Gastronomie im Radius' }; },
     emp: () => { const E = P.kz && P.kz.emp; if (!E || !E.list) return null; const n = E.list.length;
       return { p: Math.min(100, n * 5), val: n + ' im Umkreis 10 km', ref: 'voll ab 20 (je ≥ 500 Beschäftigte)', src: 'Wikidata' }; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
@@ -5571,6 +5585,26 @@ return maplibregl$1;
       const isW = /^(Fluss|See)/.test(E.nm || ''); let d = f.k in E ? E[f.k] : (f.k === 'wd' ? (isW ? E.d : null) : (isW ? null : E.d));
       const [a, b] = urbanNow() ? MIK.erhol.u : MIK.erhol.l; if (d == null) { if (E.far == null && !('gd' in E)) return null; d = b; }
       return { p: ptsDist(d, a, b), val: d >= b ? 'über ' + fmtK(b) : fmtK(d), ref: 'voll bis ' + fmtK(a) + ', null ab ' + fmtK(b), src: 'OpenStreetMap, Luftlinie' }; },
+    // Büro (2.12.2026): Bürodichte im Umkreis 500 m (OSM office=*; sonst Kachel-POIs, sonst Anteil Geschäftsgebiet)
+    bdens: () => { const D = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.bdens; if (!D) return null;
+      const lg = (v, lo, hi) => 100 * Math.max(0, Math.min(1, Math.log(Math.max(v, lo) / lo) / Math.log(hi / lo)));
+      if (D.n != null) return { p: lg(D.n + 1, 3, 150), val: D.n + ' Büros/Firmen im Umkreis 500 m', ref: 'null bis 2, voll ab 150', src: 'OpenStreetMap (office), Umkreis 500 m' };
+      if (D.nt) return { p: lg(D.nt + 1, 2, 60), val: D.nt + ' Büros/Firmen im Umkreis 500 m', ref: 'null bis 1, voll ab 60 (Kartenkacheln)', src: 'OpenStreetMap über Kartenkacheln' };
+      if (D.com != null) return { p: 100 * Math.min(1, D.com / 0.4), val: fmtN(D.com * 100, 0, '%') + ' Geschäftsgebiet im Umkreis 500 m', ref: 'voll ab 40 %', src: 'OpenStreetMap, Flächennutzung' };
+      return null; },
+    // Büroflächenbilanz (Kreis): fertiggestellte Bürofläche 5 J. ÷ Bedarf aus zusätzlichen Bürobeschäftigten × 25 m²; wenig Angebot je Bedarf = angespannt = gut
+    bbil: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || A.sup == null) return null;
+      const r = A.dem > 0 ? A.sup / A.dem : null, p = r == null ? 10 : 100 * Math.max(0, Math.min(1, 1 - Math.log(Math.max(r, 0.5) / 0.5) / Math.log(6)));
+      return { p, val: r == null ? 'Bürobeschäftigte rückläufig · ' + fmtN(A.sup / 1000, 0, 'Tsd. m²') + ' fertiggestellt' : fmtN(r, 2, '') + ' m² neu je m² Bedarf',
+        ref: 'angespannt bis 0,5, Überangebot ab 3' + (rgMed() && rgMed().ratio ? ' · Bund ' + fmtN(rgMed().ratio, 1, '') : ''), src: 'Regionaldatenbank, Kreis (abgeleitet)' }; },
+    bbTr: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null, R = A ? gwRegion(A.ags) : null; if (!A || !A.bb0 || !R) return null;
+      const t = (A.bb1 / A.bb0 - 1) * 100; return { p: ptsDiff(t, R.tr, 8), val: (t >= 0 ? '+' : '') + fmtN(t, 1, '%') + ' ' + A.y0 + '–' + A.y1, ref: 'Region ' + (R.tr >= 0 ? '+' : '') + fmtN(R.tr, 1, '%'), src: 'Regionaldatenbank, Kreis' }; },
+    grund: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null, M = rgMed(); if (!A || A.gr == null || !M || M.gr == null) return null;
+      return { p: ptsDiff(A.gr, M.gr, 2.5), val: fmtN(A.gr, 1, '%') + ' (' + A.uy + ')', ref: 'Bund ' + fmtN(M.gr, 1, '%'), src: 'Regionaldatenbank, Unternehmensdemografie' }; },
+    insol: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null, M = rgMed(); if (!A || A.insR == null || !M || M.insR == null) return null;
+      return { p: ptsDiff(A.insR, M.insR, 4, -1), val: fmtN(A.insR, 1, '') + ' je 1.000 Unternehmen', ref: 'Bund ' + fmtN(M.insR, 1, ''), src: 'Regionaldatenbank, Kreis' }; },
+    heb: () => { const H = hebOf(); if (!H) return null; const ref = H.reg != null ? H.reg : H.land; if (ref == null) return null;
+      return { p: ptsDiff(H.v, ref, 100, -1), val: fmtN(H.v, 0, '%') + ' (' + H.y + ')', ref: (H.reg != null ? 'Region Ø ' : 'Land Ø ') + fmtN(ref, 0, '%'), src: 'Regionaldatenbank, Gemeinde' }; },
     anb: (f) => { const km = anbKm(f.key), A = ANB[f.key]; if (km == null || !A) return null;
       return { p: ptsDist(km, A.good, 2 * A.ok - A.good), val: fmtN(km, km < 10 ? 1 : 0, 'km'), ref: 'voll bis ' + A.good + ' km', src: 'Valhalla/OSM, Straße' }; },
     gap: () => { const G = supplyGap(); if (!G) return null;
@@ -5593,12 +5627,14 @@ return maplibregl$1;
         { t: 'alq', w: 0.5, n: 'Arbeitslosenquote' }, { t: 'trend', id: 'sva', span: 10, w: 0.5, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'akad', span: 0.5, w: 0.5, n: 'Akademikeranteil' }] }
     ],
     // Gewerbe (Julius 1.12.2026): Erreichbarkeit und Zentralität stärker; Arbeitslosenquote und Lohnniveau ohne Einfluss
+    // Büro (Julius 2.12.2026): Erreichbarkeit 30 · Bürolage & Zentralität 25 · Büromarkt 20 · Wirtschaft 15 (Hebesatz klein) · Umfeld 10 – Nachjustieren an Musterlagen
     buero: [
-      { n: 'Erreichbarkeit', w: 35, f: [{ t: 'mik', id: 'opv', w: 3, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'hbf', w: 2, n: 'Hauptbahnhof' }, { t: 'anb', key: 'fh', w: 1.5, n: 'Flughafen' }, { t: 'anb', key: 'as', n: 'Autobahn' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }] },
-      { n: 'Zentralität', w: 25, f: [{ t: 'ink', id: 'zentral', span: 0.6, w: 2, n: 'Arbeitsplatzzentralität' }, { t: 'ink', id: 'svadi', span: 0.6, n: 'Beschäftigtendichte' }, { t: 'zent', n: 'Nähe zum Zentrum' }, { t: 'emp', n: 'Große Arbeitgeber' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }] },
-      { n: 'Wirtschaft & Arbeitsmarkt', w: 20, f: [{ t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'udl', span: 0.5, n: 'Unternehmensdienste' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' }] },
-      { n: 'Umfeld', w: 10, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', n: 'Hotel' }, { t: 'mik', id: 'kita', n: 'Kita' }] },
-      { n: 'Markt', w: 10, f: [{ t: 'trend', id: 'udl', span: 10, n: 'Trend Unternehmensdienste' }, { t: 'trend', id: 'it', span: 10, n: 'Trend IT-Beschäftigte' }] }
+      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, n: 'ÖPNV-Halt' }, { t: 'anb', key: 'hbf', w: 2, n: 'Hauptbahnhof' }, { t: 'anb', key: 'fh', w: 1.5, n: 'Flughafen' }, { t: 'anb', key: 'as', n: 'Autobahn' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }] },
+      { n: 'Bürolage & Zentralität', w: 25, f: [{ t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'zent', any: true, w: 1.5, n: 'Nähe zum Zentrum' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }] },
+      { n: 'Büromarkt', w: 20, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, n: 'Bürobeschäftigte' }, { t: 'grund', n: 'Gründungen wissensintensiv' }] },
+      { n: 'Wirtschaft & Arbeitsmarkt', w: 15, f: [{ t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'trend', id: 'sva', span: 10, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' },
+        { t: 'ink', id: 'pend', mode: 'diff', span: 30, w: 0.5, n: 'Pendlersaldo' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }, { t: 'insol', w: 0.5, n: 'Unternehmensinsolvenzen' }] },
+      { n: 'Umfeld', w: 10, f: [{ t: 'mik', id: 'gastro', n: 'Gastronomie' }, { t: 'mik', id: 'nahv', n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', n: 'Hotel' }, { t: 'mik', id: 'kita', n: 'Kita' }] }
     ],
     light: [
       { n: 'Erreichbarkeit', w: 40, f: [{ t: 'anb', key: 'as', w: 3, n: 'Autobahn-Anschlussstelle' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'mik', id: 'opv', n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', w: 0.5, n: 'Flughafen' }] },
@@ -6040,6 +6076,86 @@ return maplibregl$1;
     if (cK || cW) out.push({ h: `<div class="mgrid">${cK}${cW}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis, auf die Standortlinie übertragen)</div>` });
     return out;
   }
+  // ---- Büro (2.12.2026): Büromarkt und Wirtschaft aus der Regionaldatenbank ----
+  // Summe einer Tabelle über alle Kreise der Raumordnungsregion (je Jahr und Schlüssel)
+  function rgRegSum(T, ags) { const kro = INK && INK.kro, code = kro && kro[ags]; if (!T || !code) return null; const out = {};
+    for (const a in kro) if (kro[a] === code && T.k[a]) for (const y in T.k[a]) { const d = out[y] = out[y] || {}; for (const k in T.k[a][y]) d[k] = (d[k] || 0) + T.k[a][y][k]; }
+    return Object.keys(out).length ? out : null; }
+  const bbSer = ys => { if (!ys) return null; const o = {}; for (const y in ys) { const v = bbOf(ys[y]); if (v) o[y] = v; } return o; };
+  // Büroflächen je Jahr: Fertigstellungen (dunkel) und Genehmigungen (hell), Bedarf aus zusätzlichen Bürobeschäftigten als Linie
+  function bfChart(h) {
+    const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || !A.fert) return null;
+    const ys = [...new Set(Object.keys(A.fert).concat(Object.keys(A.gen || {})))].map(Number).sort((a, b) => a - b); if (ys.length < 3) return null;
+    const need = A.dem != null ? A.dem / 5 : null, all = ys.flatMap(y => [A.fert[y] || 0, (A.gen || {})[y] || 0]).concat(need > 0 ? [need] : []);
+    const W = 480, H = h || 210, L = 40, R = 104, T = 34, B0 = 22, mx = Math.max(...all) * 1.12 || 1, st = mx > 400000 ? 100000 : mx > 150000 ? 50000 : mx > 40000 ? 10000 : 5000, hi = Math.ceil(mx / st) * st;
+    const bw = (W - L - R) / ys.length, X = y => L + (y - ys[0]) * bw, Y = v => T + (1 - v / hi) * (H - T - B0), [fid, defs] = fxDef();
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead('Büroflächen · Neubau und Bedarf', 'Nutzfläche neuer Bürogebäude in Tsd. m² je Jahr (Kreis) · Bedarf = zusätzliche Bürobeschäftigte × ' + M2_AP + ' m² · Regionaldatenbank');
+    for (let v = 0; v <= hi; v += st) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EEF2F8" stroke-width=".5"/>` + svgB(L - 4, y + 3, (v / 1000).toLocaleString('de-DE'), { s: 7.5, a: 'end', c: '#8AA3CC' }); }
+    ys.forEach(y => { const g = (A.gen || {})[y], f = A.fert[y], x = X(y);
+      if (g != null) s += `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${Y(g).toFixed(1)}" width="${(bw * 0.36).toFixed(1)}" height="${(Y(0) - Y(g)).toFixed(1)}" fill="${MC.regF}"/>`;
+      if (f != null) s += `<rect x="${(x + bw * 0.46).toFixed(1)}" y="${Y(f).toFixed(1)}" width="${(bw * 0.4).toFixed(1)}" height="${(Y(0) - Y(f)).toFixed(1)}" fill="${MC.rad}" filter="url(#${fid})"/>`;
+      if (y % 2 === 0 || ys.length < 9) s += svgB(x + bw / 2, H - 7, String(y), { s: 7.5, a: 'middle', c: '#8AA3CC', w: 600 }); });
+    if (need > 0) { const y = Y(need), x0 = X(A.y0), x1 = X(Math.min(A.y1, ys[ys.length - 1] + 1)); s += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#F0642D" stroke-width="1.8" stroke-dasharray="4 3"/>` + svgB(x1 + 4, y + 3, 'Bedarf ' + fmtN(need / 1000, 0, 'Tsd. m²') + ' p. a.', { s: 7.6, c: '#F0642D', w: 700 }); }
+    const lx = W - R + 6; s += `<rect x="${lx}" y="${T + 34}" width="9" height="9" fill="${MC.rad}"/>` + svgB(lx + 13, T + 42, 'fertiggestellt', { s: 7.6 }) + `<rect x="${lx}" y="${T + 48}" width="9" height="9" fill="${MC.regF}"/>` + svgB(lx + 13, T + 56, 'genehmigt', { s: 7.6 });
+    s += '</svg>';
+    const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
+    const r = A.dem > 0 && A.sup != null ? A.sup / A.dem : null, M = rgMed();
+    const boxes = (A.sup != null ? box(r != null ? fmtN(r, 2, '') : '–', r != null ? 'm² je m²' : '', 'Büroflächenbilanz', r != null ? 'Neubau je m² Bedarf' + (M && M.ratio ? ' · Bund ' + fmtN(M.ratio, 1, '') : '') + (r <= 1 ? ' · angespannt' : r >= 2.5 ? ' · Überangebot' : '') : 'kein Zusatzbedarf (Bürobeschäftigte rückläufig)') : '<div class="mbox none"></div>')
+      + (A.sup != null ? box(fmtN(A.sup / 1000, 0, ''), 'Tsd. m²', 'Neubau 5 Jahre', A.y0 + '–' + (A.y1 - 1) + ' · Bedarf ' + (A.dem > 0 ? fmtN(A.dem / 1000, 0, 'Tsd. m²') : '–')) : '<div class="mbox none"></div>')
+      + (A.genS != null ? box(fmtN(A.genS / 1000, 0, ''), 'Tsd. m²', 'Genehmigt 5 Jahre', A.y0 + '–' + (A.y1 - 1) + ' · künftiges Angebot') : '<div class="mbox none"></div>');
+    return `<div class="mrent">${s}<div class="mboxes">${boxes}</div></div>`;
+  }
+  // Bürobeschäftigte (J, K, M-N) als Index: Kreis, Region, Deutschland; Kacheln mit Bestand, Entwicklung, Marktmiete
+  function bbChart(h) {
+    const ags = P.kz && P.kz.ink && P.kz.ink.ags, B = rgT('besch'); if (!ags || !B || !B.k[ags]) return null;
+    const loc = bbSer(B.k[ags]), reg = bbSer(rgRegSum(B, ags)), de = bbSer(B.de), RG = regionOf(), A = gwOf(ags), R = gwRegion(ags);
+    const c = tsChart('Bürobeschäftigte', 'Index (erstes Jahr = 100) · IT/Kommunikation, Finanzen, Unternehmensdienste (WZ J, K, M–N) · 30.6. · Regionaldatenbank', loc, reg, de, { idx: true, d: 0, locN: 'Kreis', h: h || 210, from: 2015 });
+    if (!c) return null;
+    const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
+    const t = A && A.bb0 ? (A.bb1 / A.bb0 - 1) * 100 : null, M = (P.mm || {}).buero, sg = x => (x >= 0 ? '+' : '') + fmtN(x, 1, '');
+    const boxes = (A && A.bb1 ? box(fmtN(A.bb1 / 1000, 1, ''), 'Tsd.', 'Bürobeschäftigte ' + A.y1, A.all1 ? fmtN(A.bb1 / A.all1 * 100, 0, '%') + ' aller Beschäftigten im Kreis' : '') : '<div class="mbox none"></div>')
+      + (t != null ? box(sg(t), '%', 'Entwicklung ' + A.y0 + '–' + A.y1, R ? 'Region ' + sg(R.tr) + ' %' : '') : '<div class="mbox none"></div>')
+      + (M && (+M.v > 0 || M.t) ? box(+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : '') : '–', '€/m²', 'Marktmiete Büro', esc((M.src || M.t || '') + (M.d ? ' · ' + M.d : ''))) : '<div class="mbox none"></div>');
+    return `<div class="mrent">${c}<div class="mboxes">${boxes}</div></div>`;
+  }
+  // Seiten für Büro: „Büromarkt“ (Flächen · Bürobeschäftigte · Bauland) und „Wirtschaft und Unternehmen“
+  function bueroBlocks(x = {}) {
+    const Z = P.kz, ags = Z && Z.ink && Z.ink.ags; if (!ags || !rgT('besch')) return [];
+    const RG = regionOf(), leg = mLegend(RG ? 'Region ' + RG.name : 'Region', 'Kreis ' + inkName((INK && INK.n || {})[ags] || '')), TH = 71, hh = Math.round(TH * 480 / 132), out = [];
+    const f1 = bfChart(hh), f2 = bbChart(hh), f3 = baulChart(hh);
+    out.push({ cls: 'mp4', brk: true, h: secH('', 'Büromarkt', 'Kreis · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + leg
+      + `<div class="m3 m3a">${f1 || '<p class="dnote ng">Büroflächen: keine Daten für diesen Kreis.</p>'}</div>`
+      + `<div class="m3">${f2 || '<p class="dnote ng">Bürobeschäftigte: keine Daten.</p>'}</div>`
+      + `<div class="m3">${f3 || '<p class="dnote ng">Baulandpreise fehlen.</p>'}</div>` });
+    // Wirtschaft: Branchen, Unternehmensgrößen, Kacheln (Hebesatz, Gründungen, Insolvenzen, Pendler)
+    const B = rgT('besch'), by = rgLastY(B.k[ags]), RB = rgRegSum(B, ags), WZ = [['WZ08-B-05', 'Produzierendes Gewerbe'], ['WZ08-G-01', 'Handel, Gastgewerbe, Verkehr'], ['WZ08-J', 'Information, Kommunikation'], ['WZ08-K', 'Finanzen, Versicherungen'],
+      ['WZ08-L', 'Grundstücke, Wohnen'], ['WZ08-M-01', 'Unternehmensdienste'], ['WZ08-O-02', 'Öffentl. Dienst, Gesundheit'], ['WZ08-R-01', 'Sonstige Dienste']];
+    const vec = d => d ? WZ.map(([k]) => d['ERW032|' + k] || 0) : null;
+    const avail = 262 - 20 - 34 - (x.pr ? 56 : 0) - 14, rh = Math.max(46, Math.min(95, avail / 2 - 6)), u = rh * 330 / 88;
+    const cB = capsBars('Beschäftigte nach Branchen', WZ.map(w => w[1]), vec(B.k[ags][by]), RB ? vec(RB[by]) : null, vec((B.de || {})[by]), { rowH: Math.max(14, (u - 42) / 8), lw: 128, sub: 'Anteil am Arbeitsort · Kreis, Region, Deutschland · 30.6.' + by + ' · Regionaldatenbank' });
+    const N = rgT('nst'), ny = N && N.k[ags] ? rgLastY(N.k[ags]) : null, GK = [['BESB0000B010', '0–9 Beschäftigte'], ['BESB0000B1050', '10–49'], ['BESB0000B50250', '50–249'], ['BESB0B250UM', '250 und mehr']];
+    const nv = d => d ? GK.map(([k, n]) => ({ n, v: d['NILA01|' + k] || 0 })) : null, NR = N ? rgRegSum(N, ags) : null;
+    const pN = ny ? donut('Niederlassungen nach Größe', nv(N.k[ags][ny]), nv((N.de || {})[ny]) ? nv(N.de[ny]).map(q => q.v) : null, { cmp: NR && NR[ny] ? nv(NR[ny]).map(q => q.v) : null, h: Math.round(rh * 380 / 88), R: Math.min(62, Math.round(rh * 0.8)), knee: 12,
+      sub: 'Betriebe nach abhängig Beschäftigten · Kreis · ' + ny + ' · Unternehmensregister', mid: [fmtN((N.k[ags][ny] || {}).NILA01 / 1000, 1, 'Tsd.'), 'BETRIEBE'] }) : '';
+    // Zeitreihen: Unternehmensinsolvenzen und Einpendler als Index (Kreis, Region, Deutschland)
+    const ser1 = (T, key, ys) => { if (!ys) return null; const o = {}; for (const y in ys) if (ys[y] && ys[y][key] != null) o[y] = ys[y][key]; return Object.keys(o).length > 1 ? o : null; };
+    const I = rgT('ins'), Pd = rgT('pend'), hI = Math.round(rh * 330 / 88);
+    const cI = I && I.k[ags] ? tsChart('Unternehmensinsolvenzen', 'Index (erstes Jahr = 100) · beantragte Verfahren je Jahr · Insolvenzstatistik', ser1(I, 'ISV006', I.k[ags]), ser1(I, 'ISV006', rgRegSum(I, ags)), ser1(I, 'ISV006', I.de), { idx: true, d: 0, locN: 'Kreis', h: hI, from: 2015, w: 330 }) : '';
+    const cP = Pd && Pd.k[ags] ? tsChart('Einpendler', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte mit Wohnort außerhalb des Kreises · 30.6.', ser1(Pd, 'PEN081', Pd.k[ags]), ser1(Pd, 'PEN081', rgRegSum(Pd, ags)), null, { idx: true, d: 0, locN: 'Kreis', h: hI, from: 2015, w: 330 }) : '';
+    const A = gwOf(ags), M = rgMed(), H = hebOf();
+    const box = (v, uu, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${uu}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
+    const tiles = (H ? box(fmtN(H.v, 0, ''), '%', 'Gewerbesteuer-Hebesatz', 'Gemeinde ' + H.y + (H.reg != null ? ' · Ø Region ' + fmtN(H.reg, 0, '%') : '') + (H.land != null ? ' · Ø ' + landK() + ' ' + fmtN(H.land, 0, '%') : '')) : '<div class="mbox none"></div>')
+      + (A && A.gr != null ? box(fmtN(A.gr, 1, ''), '%', 'Gründungsrate ' + A.uy, 'wissensintensiv (IT, Unternehmensdienste) · Bund ' + (M && M.gr != null ? fmtN(M.gr, 1, '%') : '–')) : '<div class="mbox none"></div>')
+      + (A && A.insR != null ? box(fmtN(A.insR, 1, ''), '‰', 'Insolvenzen ' + A.uy, A.ins + ' Anträge je ' + fmtN(A.unt, 0, '') + ' Unternehmen · Bund ' + (M && M.insR != null ? fmtN(M.insR, 1, '‰') : '–')) : '<div class="mbox none"></div>')
+      + (A && A.ein != null ? box(fmtN(A.ein / 1000, 0, ''), 'Tsd.', 'Einpendler ' + A.pjahr, 'über die Kreisgrenze · Auspendler ' + fmtN(A.aus / 1000, 0, 'Tsd.') + ' · Saldo ' + ((A.ein - A.aus) >= 0 ? '+' : '') + fmtN((A.ein - A.aus) / 1000, 0, 'Tsd.')) : '<div class="mbox none"></div>');
+    out.push({ cls: 'mp5 mpb', brk: true, h: secH('', 'Wirtschaft und Unternehmen', 'Branchen · Betriebe · Steuern · Gründungen' + (x.pr ? ' · Planungsrecht' : '')) + leg
+      + `<div class="mtiles">${tiles}</div>`
+      + `<div class="m5"><div class="mgrid">${cB}${pN}</div></div>`
+      + `<div class="m5"><div class="mgrid">${cI}${cP}</div></div>`
+      + '<div class="tsrc">Quelle: Regionaldatenbank Deutschland (Beschäftigtenstatistik, Unternehmensregister, Unternehmensdemografie, Insolvenzstatistik, Realsteuervergleich) · Region = Raumordnungsregion · Hebesatz-Mittel ungewichtet über die Gemeinden</div>'
+      + (x.wt ? `<div class="m5x">${x.wt}</div>` : '') + (x.pr ? `<div class="m5x">${x.pr}</div>` : '') });
+    return out;
+  }
   // Markt (Wohnen) auf zwei Seiten: Seite „Markt“ in drei gleich hohen Dritteln (Bauland · Miete · Ringe),
   // Seite „Marktkennzahlen“ (Gebäudebestand, Demografie, Heizenergie, weitere Kennzahlen, Planungsrecht höchstens ¼ Seite)
   // x = { wt: weitere Marktkennzahlen (HTML), pr: Planungsrecht (HTML) }
@@ -6413,7 +6529,8 @@ return maplibregl$1;
         { n: 'Mietanstieg 5 Jahre', v: ix(AO.mt, AM.mt), t: (AO.mt >= 0 ? '+' : '') + fmtN(AO.mt, 1, '€/m²') + ' (Bund +' + fmtN(AM.mt, 1, '€') + ')' }].map(x => Object.assign(x, { v: x.v == null ? null : Math.min(300, x.v), col: x.v > 110 ? DC.hi : DC.loc })), { lw: 150, max: 320 })); }
     const M = (P.mm || {})[asset];
     const wtH = mItems.length || M ? `<div class="dsub">Weitere Marktkennzahlen</div><div class="dgrid">${mItems.join('')}</div>` + (M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>` : '') : '';
-    const MB = asset === 'wohnen' ? marketBlocks({ wt: wtH, pr: prHas ? `<div class="dsub">Grundstück und Planungsrecht <small>${prSub}</small></div>` + prTab : '' }) : [];
+    const prX = prHas ? `<div class="dsub">Grundstück und Planungsrecht <small>${prSub}</small></div>` + prTab : '';
+    const MB = asset === 'wohnen' ? marketBlocks({ wt: wtH, pr: prX }) : asset === 'buero' ? bueroBlocks({ pr: prX }) : [];
     if (MB.length) SEC.mkt.push(...MB);
     else if (prHas) SEC.pr.push({ h: secH('04', 'Grundstück und Planungsrecht', prSub) + prTab });
     if (!MB.length) {   // Gewerbe: Baulandpreise als Verlauf (mit Kaufwerten und Bodenrichtwert), Marktmiete aus eigener Eingabe
@@ -6519,6 +6636,7 @@ return maplibregl$1;
   function renderKz() {
     // INKAR-Daten (Kreise, Gemeinden) nach dem Neuladen der Seite nachholen – sonst fehlen Makrolage-Kacheln und -Diagramme
     if (KW === null && !renderKz.kwP) renderKz.kwP = kwData().then(() => { renderKz.kwP = null; renderKz(); });
+    if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
     if (P.kz && P.kz.ink && P.kz.ink.ags && !renderKz.inkP && (!INK || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))))
       renderKz.inkP = inkData().then(d => d.missing ? null : P.kz.ink.gem ? inkGem(P.kz.ink.gem.slice(0, 2)) : null).then(() => { renderKz.inkP = null; renderKz(); }).catch(() => { renderKz.inkP = null; });
     if (!ZC.reg && !ZC.regP && P.kz) ZC.regP = zjson('regionen.json').then(x => { ZC.reg = x; renderKz(); }).catch(() => {});   // Regionswerte (Raumordnungsregion) nachladen
@@ -6572,10 +6690,17 @@ return maplibregl$1;
         return kt(fmtN(l[1], 0, ''), '€/m²', 'Baulandpreise ' + l[0], esc(sb.where || 'Kreis') + (rg ? ' · Region ' + fmtN(rg[1], 0, '') : '')); },
       __dichte: () => { const r = rows.find(r => r.k.n === 'Einwohnerdichte'); if (!r || r.v == null) return null;
         return kt(fmtN(r.v, 0, ''), 'EW/km²', 'Dichte im Radius', r.um != null ? esc(cName || 'Stadt') + ' ' + fmtN(r.um, 0, 'EW/km²') : ''); },
+      __mmb: () => { const M = (P.mm || {}).buero; if (M && +M.v > 0) return kt(fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : ''), '€/m²', 'Marktmiete Büro', esc(M.src || M.t || 'eigene Eingabe'));
+        return opvRow(); },
+      __bbil: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || A.sup == null) return null; const r = A.dem > 0 ? A.sup / A.dem : null, M = rgMed();
+        return kt(r != null ? fmtN(r, 2, '') : '–', r != null ? 'm²/m²' : '', 'Büroflächenbilanz', r != null ? 'Neubau je m² Bedarf ' + A.y0 + '–' + (A.y1 - 1) + (M && M.ratio ? ' · Bund ' + fmtN(M.ratio, 1, '') : '') : 'Bürobeschäftigte rückläufig'); },
+      __bbesch: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null, R = A ? gwRegion(A.ags) : null; if (!A || !A.bb0) return null; const t = (A.bb1 / A.bb0 - 1) * 100;
+        return kt((t >= 0 ? '+' : '') + fmtN(t, 1, ''), '%', 'Bürobeschäftigte', A.y0 + '–' + A.y1 + ' · Kreis' + (R ? ' · Region ' + (R.tr >= 0 ? '+' : '') + fmtN(R.tr, 1, '%') : '')); },
+      __heb: () => { const H = hebOf(); if (!H) return null; return kt(fmtN(H.v, 0, ''), '%', 'Gewerbesteuer-Hebesatz', 'Gemeinde' + (H.reg != null ? ' · Ø Region ' + fmtN(H.reg, 0, '%') : '') + (H.land != null ? ' · Ø Land ' + fmtN(H.land, 0, '%') : '')); },
       __entw: () => { const r = rows.find(r => r.k.n === 'Entwicklung 2011–2022'); if (!r || r.v == null) return null;
         return kt(fmtN(r.v, 1, '', true), '%', 'Bevölkerung Radius', '2011–22' + (r.um != null ? ' · ' + esc(cName || 'Stadt') + ' ' + fmtN(r.um, 1, '%', true) : '')); }
     };
-    const fixed = K.asset === 'wohnen';
+    const fixed = K.asset === 'wohnen' || K.asset === 'buero';
     const tileRows = [...new Set((KZKEY[K.asset] || []).concat(fixed ? [] : KEYFILL))].map(n => KSP[n] ? KSP[n]() : n === 'ÖPNV' ? opvRow() : rows.find(r => r.k.n === n)).filter(Boolean);
     const tiles = tileRows.map(r => {
       if (r.html) return r.html;
@@ -6721,7 +6846,7 @@ return maplibregl$1;
   };
   // Gewerbe: größere Ausschnitte und Maßstabskreise je Nutzung (Julius 1.12.2026); Wohnen wie oben
   const DOSA = {
-    buero:    { ov: { sc: 30000, rings: [1000, 2000] }, mak: { sc: 100000, rings: [2000, 5000] }, mik: { sc: 25000, rings: [500, 1000] } },
+    buero:    { ov: { sc: 30000, rings: [500, 1000] }, mak: { sc: 100000, rings: [2000, 5000] }, mik: { sc: 25000, rings: [500, 1000] } },
     fue:      { ov: { sc: 30000, rings: [1000, 3000] }, mak: { sc: 100000, rings: [3000, 5000] }, mik: { sc: 25000, rings: [500, 1000] } },
     light:    { ov: { sc: 50000, rings: [2500, 5000] }, mak: { sc: 150000, rings: [5000, 10000] }, mik: { sc: 25000, rings: [500, 1000] } },
     logistik: { ov: { sc: 100000, rings: [5000, 10000] }, mak: { sc: 250000, rings: [10000, 25000] }, mik: { sc: 50000, rings: [1000, 2500] } }
@@ -7105,6 +7230,66 @@ return maplibregl$1;
     const y = Object.keys(ys).filter(k => ys[k][0] != null).sort().pop(); if (!y) return null;
     const RG = regionOf(), rr = RG && KW.ror[RG.code] ? KW.ror[RG.code][y] : null, w = kwVal(ys, y);
     return { y: +y, v: w.v, n: w.n, few: w.few, y0: w.y0, reg: rr ? rr[0] : null, land: (KW.land[Z.ink.ags.slice(0, 2)] || {})[y], de: KW.de[y], where: inkName((INK && INK.n || {})[Z.ink.ags] || Z.ink.kreis) };
+  }
+  // ---- Regionaldatenbank (2.12.2026): Tabellen je Kreis (daten/regional/<Tabelle>.json), Gemeindewerte je Land bei Bedarf ----
+  const RGT = { besch: '13111-07-05-4', pend: '13111-09-01-4', fert: '31121-04-01-4', gen: '31111-04-01-4', demo: '52111-54-01-4', ins: '52411-02-01-4', heb: '71231-03-01-5', nst: '52111-01-02-4' };
+  const RGD = {}, RGDG = {};
+  const rgBase = () => ZBASE.replace(/zensus\/$/, 'regional/');
+  async function rgLoad(code) { if (RGD[code]) return RGD[code];
+    try { const r = await fetch(rgBase() + code + '.json'); RGD[code] = r.ok ? await r.json() : { missing: true }; } catch (e) { RGD[code] = { missing: true }; } return RGD[code]; }
+  async function rgGem(code, ll) { const k = code + '/' + ll; if (RGDG[k]) return RGDG[k];
+    try { const r = await fetch(rgBase() + k + '.json'); RGDG[k] = r.ok ? await r.json() : {}; } catch (e) { RGDG[k] = {}; } return RGDG[k]; }
+  // alle für Gewerbe nötigen Tabellen laden (einmal je Sitzung), danach neu zeichnen
+  function rgEnsure() {
+    if (rgEnsure.p || rgEnsure.done) return; const Z = P.kz, ll = Z && Z.ink && Z.ink.ags ? Z.ink.ags.slice(0, 2) : null;
+    rgEnsure.p = Promise.all(Object.values(RGT).map(rgLoad).concat(ll ? [rgGem(RGT.heb, ll)] : [])).then(() => { rgEnsure.p = null; rgEnsure.done = ll || true; RG_MED = null; renderKz(); });
+  }
+  const rgT = id => { const T = RGD[RGT[id]]; return T && !T.missing ? T : null; };
+  const rgLastY = (o, max) => o ? Object.keys(o).filter(y => !max || +y <= max).sort().pop() : null;
+  // Bürobeschäftigte = Information/Kommunikation (J) + Finanzen/Versicherungen (K) + freiberufliche, wissenschaftliche, technische und sonstige Unternehmensdienste (M-N)
+  const BUERO_WZ = ['WZ08-J', 'WZ08-K', 'WZ08-M-01'];
+  const bbOf = d => d ? BUERO_WZ.reduce((a, w) => a + (d['ERW032|' + w] || 0), 0) : null;
+  const M2_AP = 25;                       // Bürofläche je zusätzlichem Bürobeschäftigten (m², Faustwert)
+  // Kennwerte Gewerbe je Kreis: Bürobeschäftigte, Büroflächenbilanz, Gründungsrate wissensintensiv, Insolvenzen
+  function gwOf(ags) {
+    const B = rgT('besch'), F = rgT('fert'), G = rgT('gen'), U = rgT('demo'), I = rgT('ins'); if (!B || !B.k[ags]) return null;
+    const bs = B.k[ags], y1 = +rgLastY(bs), y0 = y1 - 5, out = { ags, y0, y1, bb1: bbOf(bs[y1]), bb0: bbOf(bs[y0]), all1: (bs[y1] || {})['ERW032|INSGESAMT'], all0: (bs[y0] || {})['ERW032|INSGESAMT'] };
+    const fk = 'FLC016|GEBNW1002';           // Nutzfläche Büro- und Verwaltungsgebäude (1.000 m²)
+    if (out.bb1 != null && out.bb0 != null) {
+      out.dem = (out.bb1 - out.bb0) * M2_AP;
+      const fy = F && F.k[ags] ? F.k[ags] : {}, gy = G && G.k[ags] ? G.k[ags] : {}; let sup = 0, gen = 0, n = 0; out.fert = {}; out.gen = {};
+      for (let y = y0; y < y1; y++) { const f = (fy[y] || {})[fk], g = (gy[y] || {})[fk]; if (f != null) { sup += f * 1000; n++; out.fert[y] = f * 1000; } if (g != null) { gen += g * 1000; out.gen[y] = g * 1000; } }
+      for (const y in fy) if (out.fert[y] == null && (fy[y] || {})[fk] != null) out.fert[y] = fy[y][fk] * 1000;
+      for (const y in gy) if (out.gen[y] == null && (gy[y] || {})[fk] != null) out.gen[y] = gy[y][fk] * 1000;
+      if (n >= 3) { out.sup = sup; out.genS = gen; out.ratio = out.dem > 0 ? sup / out.dem : null; }
+    }
+    const u = U && U.k[ags] ? U.k[ags][rgLastY(U.k[ags])] : null;
+    if (u) { const gr = (u['UNT002|WZ08-J|URS-UNT026'] || 0) + (u['UNT002|WZ08-M-N|URS-UNT026'] || 0), un = (u['UNT002|WZ08-J|INSGESAMT'] || 0) + (u['UNT002|WZ08-M-N|INSGESAMT'] || 0);
+      out.unt = u['UNT002|INSGESAMT']; out.gru = u['UNT002|URS-UNT026']; out.gr = un ? gr / un * 100 : null; out.uy = +rgLastY(U.k[ags]);
+      const iy = I && I.k[ags] ? I.k[ags][out.uy] || I.k[ags][rgLastY(I.k[ags])] : null; if (iy && iy.ISV006 != null && out.unt) { out.ins = iy.ISV006; out.insR = iy.ISV006 / out.unt * 1000; } }
+    const Pd = rgT('pend'), pk = Pd && Pd.k[ags] ? Pd.k[ags][rgLastY(Pd.k[ags])] : null; if (pk) { out.ein = pk.PEN081; out.aus = pk.PEN082; out.pjahr = +rgLastY(Pd.k[ags]); }
+    return out;
+  }
+  // Bundesmedian aller Kreise (Gründungsrate, Insolvenzen, Flächenbilanz)
+  let RG_MED = null;
+  function rgMed() {
+    if (RG_MED) return RG_MED; const B = rgT('besch'); if (!B) return null;
+    const xs = Object.keys(B.k).map(gwOf).filter(Boolean), med = k => { const v = xs.map(x => x[k]).filter(x => x != null && isFinite(x)).sort((a, b) => a - b); return v.length ? v[v.length >> 1] : null; };
+    return RG_MED = { gr: med('gr'), insR: med('insR'), ratio: med('ratio') };
+  }
+  // Summen über die Raumordnungsregion (Bürobeschäftigte)
+  function gwRegion(ags) { const kro = INK && INK.kro, code = kro && kro[ags], B = rgT('besch'); if (!code || !B) return null;
+    let b0 = 0, b1 = 0, y1 = null; for (const a in kro) if (kro[a] === code && B.k[a]) { const g = gwOf(a); if (g && g.bb0 != null && g.bb1 != null) { b0 += g.bb0; b1 += g.bb1; y1 = g.y1; } }
+    return b0 ? { b0, b1, y1, y0: y1 - 5, tr: (b1 / b0 - 1) * 100 } : null; }
+  // Gewerbesteuer-Hebesatz der Gemeinde; Mittel aller Gemeinden der Region und des Landes (ungewichtet)
+  function hebOf() {
+    const Z = P.kz, g8 = Z && Z.ink && Z.ink.gem, ags = Z && Z.ink && Z.ink.ags; if (!g8 || !ags) return null;
+    const G = RGDG[RGT.heb + '/' + g8.slice(0, 2)]; if (!G || !G[g8]) return null;
+    const key = 'HBSTZ02|GWRBST', y = rgLastY(G[g8]), v = (G[g8][y] || {})[key]; if (!(v > 0)) return null;
+    const kro = INK && INK.kro, code = kro && kro[ags]; let sr = 0, nr = 0, sl = 0, nl = 0;
+    for (const a in G) { const x = (G[a][y] || {})[key]; if (!(x > 0)) continue; sl += x; nl++; if (code && kro[a.slice(0, 5)] === code) { sr += x; nr++; } }
+    const gb = (G[g8][y] || {})['HBSTZ02|GRNDSTB'];
+    return { v, y: +y, reg: nr ? sr / nr : null, land: nl ? sl / nl : null, gsb: gb > 0 ? gb : null };
   }
   const KW_HINT = 'weniger als 20 Transaktionen p. a.', kwFew = K => K && K.few ? (K.y0 && K.y0 < K.y ? 'Ø ' + K.y0 + '–' + K.y + ', ' : '') + KW_HINT : '';
   // Zensus-Korrektur 2022: Bevölkerungsreihen danach nicht mit den Vorjahren vergleichbar → Entwicklungswerte nur bis 2021
@@ -8056,7 +8241,7 @@ return maplibregl$1;
   // ---------- Projekteinstieg: Ort → Nutzung → Zweck → Zusammenfassung; Vorgaben zentral in START_DEF ----------
   const START_DEF = {
     // Radius der Kennzahlen je Nutzung: Stadt / Land
-    radius: { wohnen: [1000, 2000], buero: [2000, 5000], light: [5000, 5000], logistik: [10000, 10000], fue: [3000, 5000] },
+    radius: { wohnen: [1000, 2000], buero: [5000, 10000], light: [5000, 5000], logistik: [10000, 10000], fue: [3000, 5000] },
     // empfohlene Vorlage je Nutzung
     fam: { wohnen: 'std', buero: 'std', light: 'std', logistik: 'std', fue: 'std' },          // 'std' = STD_COMBO
     // Maßstäbe Makro-/Mikrolage: Stadt / Land
