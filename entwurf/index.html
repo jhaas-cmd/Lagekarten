@@ -5665,8 +5665,9 @@ return maplibregl$1;
     clus: (f = {}) => { if (!CLU || !CLU.cl) return null; const L = cluNear(20, f.typ ? new RegExp(f.typ) : null);
       if (!L.length) return { p: 0, val: 'keine bekannte Lage im Umkreis 20 km', ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' };
       const b = L.map(c => ({ c, p: cluP(c) })).sort((a, b) => b.p - a.p)[0];
-      return { p: b.p, val: cut(b.c.n.split(' · ')[0], 22) + (b.c.in ? '' : ' ' + fmtN(b.c.d, 1, 'km')), ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' }; },
-    emp: () => { const E = P.kz && P.kz.emp; if (!E || !E.list) return null; const n = E.list.filter(e => e.d <= 10000 && e.emp >= 500).length;
+      return { p: b.p, in: !!b.c.in, val: cut(b.c.n.split(' · ')[0], 22) + (b.c.in ? '' : ' ' + fmtN(b.c.d, 1, 'km')), ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' }; },
+    emp: () => { const E = P.kz && P.kz.emp, own = eaList().filter(e => e.d == null || e.d <= 10000); if ((!E || !E.list) && !own.length) return null;   // eigene Angaben zählen mit (Julius 2.12.)
+      const ok = own.map(e => e.n.toLowerCase().slice(0, 8)), n = own.length + ((E && E.list) || []).filter(e => e.d <= 10000 && e.emp >= 500 && !EMP_NOT.test(e.n) && !ok.some(k => e.n.toLowerCase().startsWith(k))).length;
       return { p: Math.min(100, n * 5), val: n + ' im Umkreis 10 km', ref: 'voll ab 20 (je ≥ 500 Beschäftigte)', src: 'Wikidata' }; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
       return { p: 20 + 80 * Math.min(1, G.share / 0.25), val: fmtN(G.share * 100, 0, '%') + ' Gewerbe/Industrie', ref: 'voll ab 25 % im Umkreis 1 km', src: 'OpenStreetMap, Flächennutzung' }; },
@@ -5702,7 +5703,7 @@ return maplibregl$1;
       return { p: ptsDist(m, f.a, f.b), val: Math.round(m) + ' min' + (A.rail != null && A.rail <= m ? ' Bahn' : ''), ref: 'voll bis ' + f.a + ' min, null ab ' + f.b + ' min', src: 'Valhalla (Auto mit Verkehr) / Fahrplan' }; },
     // Zentrum ODER Cluster – das Bessere zählt; ein Cluster zählt voll nur, wenn die Erreichbarkeit einigermaßen stimmt (Julius 2.12. 23:32)
     zclus: () => { const z = SF.zent({ any: true }), c = SF.clus({}), zp = z && z.p != null ? z.p : null; let cp = c && c.p != null ? c.p : null;
-      if (cp != null) { const r = [SF.mik({ id: 'opv', u: [250, 1000], l: [500, 2000] }), SF.anbT({ key: 'hbf', a: 20, b: 45 })].filter(x => x && x.p != null).map(x => x.p);
+      if (cp != null && !(c.in)) { const r = [SF.mik({ id: 'opv', u: [250, 1000], l: [500, 2000] }), SF.anbT({ key: 'hbf', a: 20, b: 45 })].filter(x => x && x.p != null).map(x => x.p);
         const reach = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 50; if (reach < 40) cp = Math.min(cp, 40 + reach); }
       if (zp == null && cp == null) return null; const useC = cp != null && (zp == null || cp > zp);
       return { p: Math.max(zp == null ? 0 : zp, cp == null ? 0 : cp), val: useC ? c.val : z.val, ref: 'Zentrum oder Cluster, das Bessere zählt (' + (useC ? 'Cluster' : 'Zentrum') + ')', src: useC ? c.src : z.src }; },
@@ -6231,6 +6232,8 @@ return maplibregl$1;
     box.querySelector('.ealist').onclick = ev => { const b = ev.target.closest('[data-ea]'); if (!b) return; const L = eaList(); L.splice(+b.dataset.ea, 1); P.empAdd = L; eaRender(); renderKz(); snap(); };
   });
   // Einordnung der Arbeitgeber (Julius 2.12.): 0 Unternehmen · 1 Hochschulen und Forschung · 2 Ministerien, Behörden, Kliniken, Wohlfahrt; Hotels und Dachorganisationen raus
+  // Julius 2.12. 23:58: Einrichtungen ohne Bezug zu Büromietern raus (JVA, Polizei, Landratsamt, Amts-/Landgerichte, Finanzamt) – Bundesgerichte, Ministerien, Bundesämter bleiben
+  const EMP_NOT = /justizvollzug|\bJVA\b|gefängnis|polizei|landratsamt|amtsgericht|landgericht|oberlandesgericht|sozialgericht|arbeitsgericht|staatsanwaltschaft|finanzamt|feuerwehr|friedhof/i;
   const EMP_HOTEL = /\bhotel|hostel|\bresort\b/i, EMP_DACH = /^(Fraunhofer-Gesellschaft|Max-Planck-Gesellschaft|Helmholtz-Gemeinschaft|Leibniz-Gemeinschaft)/i;
   const EMP_SCI = /universit|hochschule|institut|max-planck|fraunhofer|helmholtz|leibniz|forschung|akademie der wissenschaften|\b(TUM|LMU|KIT|RWTH)\b|deutsches zentrum für luft/i;
   const EMP_PUB = /ministerium|\bamt\b|ämter|behörde|polizei|gericht|staatsanwalt|bundesanwalt|regierung|landeshauptstadt|stadtverwaltung|landratsamt|bundeswehr|bundesagentur|rentenversicherung|caritas|diakon|rotes kreuz|\bbrk\b|\bawo\b|arbeiterwohlfahrt|paritätisch|klinik|krankenhaus|erzdiözese|bistum|landeskirche/i;
@@ -6238,7 +6241,7 @@ return maplibregl$1;
   // Rang = Bedeutung (log. Beschäftigte bzw. Bekanntheit) abzüglich Entfernung (−1 je 4 km) → in der Nähe gewinnt, die Liste ändert sich mit dem Standort
   const empKey = e => Math.log10(Math.max(e.rk || e.emp || 500, 500)) - (e.d || 0) / 4000;
   function empPick(list, n) {
-    const L = (list || []).filter(e => !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n)).map(e => Object.assign({ g: empGrp(e) }, e)).sort((a, b) => empKey(b) - empKey(a));
+    const L = (list || []).filter(e => !EMP_NOT.test(e.n) && !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n)).map(e => Object.assign({ g: empGrp(e) }, e)).sort((a, b) => empKey(b) - empKey(a));
     const quota = [Math.ceil(n * 0.6), Math.max(1, Math.round(n * 0.25)), 2], out = [];
     for (let g = 0; g < 3; g++) out.push(...L.filter(e => e.g === g).slice(0, quota[g]));
     for (const e of L) { if (out.length >= n) break; if (!out.includes(e)) out.push(e); }
@@ -6261,10 +6264,12 @@ return maplibregl$1;
     const I = P.kz && P.kz.infra && P.kz.infra.items, B = I && I.bdens, E = P.kz && P.kz.emp && samePt(P.kz.emp) && P.kz.emp.list || [];
     const own = eaList().filter(e => e.at && e.d <= 1500).map(e => ({ nm: e.n, t: e.ind || 'eigene Angabe', d: e.d, at: e.at, big: 1 }));
     const big = own.concat(E.filter(e => e.d <= 1500 && e.at && !e.hq && !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n) && !own.some(o => o.nm.toLowerCase() === e.n.toLowerCase())).map(e => ({ nm: e.n, t: e.ind || 'großer Arbeitgeber', d: e.d, at: e.at, big: 1 })));
-    const seen = new Set(big.map(e => e.nm.toLowerCase())), rest = ((B && B.list) || []).filter(o => !seen.has(o.nm.toLowerCase()));
+    const C = cluHere(), anc = C && C.in && C.anc ? C.anc.split(/,\s*/).filter(a => a && !big.some(b => b.nm.toLowerCase().startsWith(a.toLowerCase().slice(0, 6)))).slice(0, 4).map(a => ({ nm: a, t: 'prägend im Cluster', d: null, at: null, anc: 1 })) : [];
+    const UMF_NOT = /verein|\be\.\s?v\b|sport|taekwondo|karate|fitness|zustell|paketzentrum|frucht|gemüse|großhandel|landgard|kleingarten|schützen|feuerwehr|kirchengemeinde|pfarr/i;
+    const seen = new Set(big.map(e => e.nm.toLowerCase())), rest = ((B && B.list) || []).filter(o => !seen.has(o.nm.toLowerCase()) && !UMF_NOT.test(o.nm) && o.t !== 'Logistik');
     let nk = 0; const cap = o => o.t !== 'Konsulat' || ++nk <= 2;          // Konsulate verdrängen sonst die Unternehmen (Bogenhausen)
-    const sel = big.concat(rest.filter(o => o.top && o.t !== 'Konsulat'), rest.filter(o => o.t === 'Konsulat'), rest.filter(o => !o.top)).filter(cap).slice(0, max).sort((a, b) => a.d - b.d);
-    return sel.map((o, i) => Object.assign({ no: i + 1 }, o));
+    const sel = big.concat(rest.filter(o => o.top && o.t !== 'Konsulat'), rest.filter(o => o.t === 'Konsulat'), rest.filter(o => !o.top)).filter(cap).slice(0, Math.max(0, max - anc.length)).sort((a, b) => a.d - b.d);
+    return anc.concat(sel.map((o, i) => Object.assign({ no: i + 1 }, o)));   // Anker ohne Koordinate: ohne Nummer, nicht in der Karte
   }
   // Wirtschaftsprofil des Kreises: Branchen, die gegenüber dem Bund überdurchschnittlich vertreten sind (Standortquotient ≥ 1,4)
   const WP_SEC = [['ERW032|WZ08-K', 'Finanzen'], ['ERW032|WZ08-J', 'IT/Kommunikation'], ['ERW032|WZ08-M-01', 'Unternehmensdienste'], ['ERW032|WZ08-C', 'Industrie'], ['ERW032|WZ08-L', 'Immobilien']];
@@ -6328,7 +6333,7 @@ return maplibregl$1;
       + (st ? box(fmtK(st.d).replace(/ (m|km)$/, ''), / km$/.test(fmtK(st.d)) ? 'km' : 'm', 'Nächster ÖPNV-Halt', esc(cut(String(st.nm || '').replace(/^.*·\s*/, ''), 30))) : '<div class="mbox none"></div>')
       + (H.d != null ? box(fmtK(H.d).replace(/ (m|km)$/, ''), / km$/.test(fmtK(H.d)) ? 'km' : 'm', 'Nächstes Hotel', esc(cut(H.nm || '', 30))) : GU ? box(fmtN(GU.com5 * 100, 0, ''), '%', 'Geschäftsgebiet', 'Anteil im Umkreis 500 m') : '<div class="mbox none"></div>');
     const L = umfeldList(8); let tab = '';
-    if (L.length) { const td = o => `<td class="no"><i>${o.no}</i></td><td class="nm">${esc(cut(o.nm, 34))}<small>${esc(cut(o.t, 26))}</small></td><td class="v">${fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
+    if (L.length) { const td = o => `<td class="no">${o.no ? `<i>${o.no}</i>` : ''}</td><td class="nm">${esc(cut(o.nm, 34))}<small>${esc(cut(o.t, 26))}</small></td><td class="v">${o.d == null ? 'im Cluster' : fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
       let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
       tab = `<table class="dumf"><tr><th colspan="6" class="g">Wer sitzt im Umfeld? · Unternehmen und Büros bis 1 km</th></tr>${rows}</table><div class="tsrc">OpenStreetMap-Mitwirkende (office=*) und Wikidata · Auswahl, keine vollständige Mieterliste · Luftlinie · Nummern wie in der Karte</div>`; }
     else tab = '<p class="dnote ng">Im Umkreis 1 km sind in OpenStreetMap keine benannten Büros verzeichnet.</p>';
@@ -7364,7 +7369,7 @@ return maplibregl$1;
       (B.cats || []).forEach(c => used.push(c));
       if (used.length) used.push(['nächstgelegene: weiß umrandet', null]);
       if (kzSet().asset === 'buero') { const L = umfeldList(12); let k = 0;
-        for (const o of L) { const [x, y] = dosProj(B, o.at[0], o.at[1]); if (x < mm(3) || y < mm(3) || x > B.w - mm(3) || y > B.h - mm(3)) continue; k++;
+        for (const o of L) { if (!o.at) continue; const [x, y] = dosProj(B, o.at[0], o.at[1]); if (x < mm(3) || y < mm(3) || x > B.w - mm(3) || y > B.h - mm(3)) continue; k++;
           g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, mm(1.75), 0, Math.PI * 2); g.fill(); g.fillStyle = '#14284B'; g.beginPath(); g.arc(x, y, mm(1.4), 0, Math.PI * 2); g.fill();
           g.fillStyle = '#fff'; g.font = `700 ${mm(1.7)}px ${famOf('inter', 700)}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(o.no), x, y + mm(0.1)); g.textAlign = 'left'; }
         if (k) used.push(['Unternehmen im Umfeld (Nr. siehe Liste)', '#14284B']); }
