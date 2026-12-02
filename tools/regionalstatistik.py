@@ -9,7 +9,7 @@ Merkmale: Untergliederungen nach Geschlecht und Nationalität werden verworfen (
 alle übrigen Gliederungen (Wirtschaftszweig, Größenklasse, Verfahrensart …) bilden zusammen mit dem
 Wertmerkmal den Schlüssel, z. B. „ERW032|WZ08-J“. Leere Gliederung („Insgesamt“) erscheint nicht im Schlüssel.
 
-Ausgabe: {code, titel, stand, jahre, m: {Schlüssel: Bezeichnung}, k: {AGS5: {Jahr: {Schlüssel: Wert}}},
+Ausgabe: {code, titel, stand, jahre, m: {Schlüssel: Bezeichnung}, k: {AGS5: {Jahr: {Schlüssel: Wert}}}, g: {AGS8: …} (nur Gemeindetabellen),
           land: {LL: {…}}, de: {Jahr: {…}}}
 Werte: „-“ = 0, „.“/„x“/„…“ (geheim/unbekannt) = fehlt.
 """
@@ -42,7 +42,7 @@ def main():
         rd = csv.reader(io.StringIO(raw.decode('latin-1')), delimiter=';')
         h = next(rd); h[0] = h[0].lstrip('﻿'); ix = {k: i for i, k in enumerate(h)}
         dims = sorted(int(m.group(1)) for k in h if (m := re.match(r'(\d+)_variable_code$', k)) and m.group(1) != '1')
-        T = tabs.setdefault(code, {'code': code, 'titel': '', 'm': {}, 'k': {}, 'land': {}, 'de': {}})
+        T = tabs.setdefault(code, {'code': code, 'titel': '', 'm': {}, 'k': {}, 'g': {}, 'land': {}, 'de': {}})
         for r in rd:
             if len(r) < len(h):
                 continue
@@ -67,17 +67,21 @@ def main():
                 tgt = T['land'].setdefault(ags, {}).setdefault(y, {})
             elif len(ags) == 5:
                 tgt = T['k'].setdefault(ags, {}).setdefault(y, {})
+            elif len(ags) == 8 and lvl == 'GEMEIN':   # Gemeinden (Tabellen mit Endung -5)
+                tgt = T['g'].setdefault(ags, {}).setdefault(y, {})
             else:
                 continue                 # Regierungsbezirke u. a.
             tgt[k] = v
     os.makedirs(os.path.join(BASE, 'daten/regional'), exist_ok=True)
     for code, T in tabs.items():
-        T['jahre'] = sorted({y for ys in T['k'].values() for y in ys})
+        T['jahre'] = sorted({y for ys in list(T['k'].values()) + list(T['g'].values()) for y in ys})
+        if not T['g']:
+            del T['g']
         T['quelle'] = 'Statistische Ämter des Bundes und der Länder, Regionaldatenbank Deutschland, Tabelle ' + code
         T['lizenz'] = 'Datenlizenz Deutschland – Namensnennung – Version 2.0'
         out = os.path.join(BASE, 'daten/regional', code + '.json')
         json.dump(T, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-        print(code, T['titel'][:50], '·', len(T['k']), 'Kreise ·', len(T['m']), 'Merkmale · Jahre', T['jahre'], '·', os.path.getsize(out) // 1024, 'KB')
+        print(code, T['titel'][:50], '·', len(T['k']), 'Kreise ·', len(T.get('g', {})), 'Gemeinden ·', len(T['m']), 'Merkmale · Jahre', T['jahre'], '·', os.path.getsize(out) // 1024, 'KB')
 
 
 if __name__ == '__main__':
