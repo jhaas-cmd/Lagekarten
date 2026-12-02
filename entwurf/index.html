@@ -268,7 +268,7 @@ return maplibregl$1;
   body:not(.dev) #wzAsset button:not([data-v="wohnen"]):not([data-v="buero"]) b::after, body:not(.dev) #kzAsset button:not([data-a="wohnen"]):not([data-a="buero"])::after { content: ' · in Arbeit'; font-weight: 400; font-size: .85em; }
   .kzrep .dfz1 { margin-top: 4mm; } .kzrep .dfz1 .kick small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mid); margin-left: 6px; } .kzrep .dfz1 .dfazit { font-size: 10.5px; line-height: 1.5; padding: 6px 10px; margin-top: 4px; }
   /* Seite Markt: drei gleich hohe Drittel */
-  .kzrep .dblk.mp4 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr 1fr; }
+  .kzrep .dblk.mp4 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr 1fr; } .kzrep .dblk.mp4.mp4b { grid-template-rows: auto auto 1fr 1fr 1fr 1fr; } .kzrep .mp4b .mrent .mboxes { padding: 5mm 0 2mm; gap: 2.2mm; } .kzrep .mp4b .mbox { padding: 6px 11px 5px; } .kzrep .mp4b .mbox .mv { font-size: 16px; } .kzrep .mp4b .mbox .ml { margin-top: 2px; font-size: 7.5px; } .kzrep .mp4b .mbox .ms { font-size: 7.3px; margin-top: 1px; }
   .kzrep .mp4 > .m3 { min-height: 0; border-top: 1px solid #E3E9F2; padding-top: 3mm; margin-top: 3mm; } .kzrep .mp4 > .m3a { border-top: 0; padding-top: 0; margin-top: 0; }
   .kzrep .mp4 .mrent { height: 100%; margin: 0; align-items: stretch; } .kzrep .mp4 .mrent > svg { width: 100%; height: 100%; }
   .kzrep .mp4 .mrent .mboxes { height: 100%; box-sizing: border-box; grid-template-rows: repeat(3, 1fr); padding: 9mm 0 6mm; } .kzrep .mp4 .mbox { min-height: 0; }
@@ -5358,7 +5358,7 @@ return maplibregl$1;
   }
   const KZKEY = {
     wohnen: ['__amiete', '__baul', '__dichte', '__entw'],          // fest (Julius, 1.12.): Angebotsmiete, Baulandpreise, Dichte und Entwicklung im Radius
-    buero: ['__mmb', '__bbil', '__bbesch', '__heb'],               // fest (2.12.): Marktmiete (sonst ÖPNV), Büroflächenbilanz, Bürobeschäftigte, Hebesatz
+    buero: ['__mmx', '__lage', '__bbesch', '__heb', '__bbil', '__opv'],   // Julius 2.12. 20:40: erste vier vorhandene; mit Marktmiete und Lage entfällt die Flächenbilanz               // fest (2.12.): Marktmiete (sonst ÖPNV), Büroflächenbilanz, Bürobeschäftigte, Hebesatz
     light: ['Autobahn-Anschlussstelle', 'Verkehrsflughafen', 'Einwohner im Umkreis 25 km', 'Arbeitsplatzdichte (Erwerbstätige je 1.000 EW)'],
     logistik: ['Autobahn-Anschlussstelle', 'Einwohner im Umkreis 25 km', 'Arbeitsplatzdichte (Erwerbstätige je 1.000 EW)', 'Verkehrsflughafen'],
     fue: ['Hochschulen', 'Forschungseinrichtungen', 'Verkehrsflughafen', 'ÖPNV']
@@ -6094,7 +6094,7 @@ return maplibregl$1;
       S = S.map(q => { const b = (q.find(p => p[0] === base) || [])[1]; return b ? q.filter(p => p[0] >= base).map(p => [p[0], p[1] / b * 100]) : []; }); }
     const PJ = (o.proj || []).map((pr, k) => { if (!pr || !S[k].length) return null; const at = S[k].find(p => p[0] === pr.pj) || S[k][S[k].length - 1]; return [at].concat(pr.y.map(([y, f]) => [y, at[1] * f])); });
     const all = S.flat().concat(PJ.filter(Boolean).flat()).map(p => p[1]), xs = S.flat().concat(PJ.filter(Boolean).flat()).map(p => p[0]);
-    const xa = Math.min(...xs), xb = Math.max(...xs), W = 330, H = o.h || 170, L = 30, R = 84, T = 34, B = 20;
+    const xa = Math.min(...xs), xb = Math.max(...xs), W = o.w || 330, H = o.h || 170, L = 30, R = 84, T = 34, B = 20;
     let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.15 || 1; lo -= pad; hi += pad;
     const st = (() => { const r = (hi - lo) / 4, m = Math.pow(10, Math.floor(Math.log10(r))); return [1, 2, 5, 10].map(k => k * m).find(k => k >= r) || r; })();
     lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
@@ -6164,8 +6164,7 @@ return maplibregl$1;
       const cS2 = ss ? tsChart('Beschäftigte am Arbeitsort', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte · INKAR', ss.loc, rs('sva'), ss.de, { idx: true, d: 0, locN, h: 112 }) : '';
       const cW2 = valBars('Wirtschaftsstruktur', 'Anteil an den Beschäftigten am Arbeitsort · INKAR', W, { h: 112 });
       const et = empTable(); if (et) o2.push({ h: et });
-      const sp = profilHtml(true); if (sp) o2.push({ h: sp });
-      if (false && (cS2 || cW2)) o2.push({ h: `<div class="mgrid">${cS2}${cW2}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true });
+      if (cS2 || cW2) o2.push({ h: `<div class="mgrid">${cS2}${cW2}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true });
       return o2;
     }
     const out = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true }];
@@ -6256,12 +6255,12 @@ return maplibregl$1;
     const L = cluNear(full ? 15 : 8), inC = L.filter(c => c.in), near = L.filter(c => !c.in).slice(0, full ? 4 : 2), PF = umfProfile(), ags = P.kz && P.kz.ink && P.kz.ink.ags, W = ags ? wiProfil(ags) : [];
     const parts = [];
     if (inC.length) parts.push('<b>Lage:</b> ' + inC.map(c => esc(c.n) + ` <small>(${esc(c.typ)} · ${esc(c.br)})</small>`).join(' · '));
-    if (PF.length) parts.push('<b>Umfeld:</b> ' + PF.slice(0, 2).map(x => esc(x.nm)).join(' · '));
+    if (PF.length) parts.push('<b>Umfeld:</b> ' + PF.slice(0, 2).map(x => esc(x.nm) + (full ? ` <small>(${x.n} ${esc(x.lb)} bis 1 km)</small>` : '')).join(' · '));
     if (near.length) parts.push('<b>' + (inC.length ? 'Weitere Lagen' : 'Bürolagen und Cluster') + ' in der Nähe:</b> ' + near.map(c => esc(c.n) + ` <small>${fmtN(c.d, 1, 'km')}${full ? ' · ' + esc(c.br) : ''}</small>`).join(' · '));
     const ZM = kzSet().asset === 'buero' || kzSet().asset === 'fue' ? zielMieter() : [];
     if (ZM.length) parts.unshift('<b>Passende Zielmieter (Vorschlag):</b> ' + ZM.map(esc).join(' · '));
     if (W.length) parts.push('<b>Wirtschaftsprofil ' + (full ? 'des Kreises' : 'Kreis') + ':</b> ' + W.map(x => esc(x.n) + ' ×' + fmtN(x.q, 1, '')).join(' · ') + (full ? ' <small>(Anteil an den Beschäftigten gegenüber Deutschland)</small>' : ''));
-    return parts.length ? `<div class="sprof${full ? ' full' : ''}"><div class="kick">Standortprofil</div>${parts.map(p => `<p>${p}</p>`).join('')}</div>` : '';
+    return parts.length ? `<div class="sprof${full ? ' full' : ''}"><div class="kick">Lageprofil</div>${parts.map(p => `<p>${p}</p>`).join('')}</div>` : '';
   }
   // Häufungen im Umfeld aus den Bürotypen (OSM office=*, Umkreis 1 km): Schwellen je Profil
   const UMF_PROF = [[['diplomatic'], 5, 'Diplomaten- und Konsulatsviertel', 'Konsulate'], [['financial', 'insurance'], 15, 'Finanz- und Versicherungsstandort', 'Finanzen/Versicherungen'],
@@ -6280,14 +6279,12 @@ return maplibregl$1;
       + (G.n1 != null ? box(fmtN(G.n1, 0, ''), '', 'Gastronomie', 'im Umkreis 1 km · ' + fmtN(G.n1 / Math.PI, 0, '') + ' je km²') : '<div class="mbox none"></div>')
       + (st ? box(fmtK(st.d).replace(/ (m|km)$/, ''), / km$/.test(fmtK(st.d)) ? 'km' : 'm', 'Nächster ÖPNV-Halt', esc(cut(String(st.nm || '').replace(/^.*·\s*/, ''), 30))) : '<div class="mbox none"></div>')
       + (H.d != null ? box(fmtK(H.d).replace(/ (m|km)$/, ''), / km$/.test(fmtK(H.d)) ? 'km' : 'm', 'Nächstes Hotel', esc(cut(H.nm || '', 30))) : GU ? box(fmtN(GU.com5 * 100, 0, ''), '%', 'Geschäftsgebiet', 'Anteil im Umkreis 500 m') : '<div class="mbox none"></div>');
-    const L = umfeldList(12); let tab = '';
+    const L = umfeldList(8); let tab = '';
     if (L.length) { const td = o => `<td class="no"><i>${o.no}</i></td><td class="nm">${esc(cut(o.nm, 34))}<small>${esc(cut(o.t, 26))}</small></td><td class="v">${fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
       let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
       tab = `<table class="dumf"><tr><th colspan="6" class="g">Wer sitzt im Umfeld? · Unternehmen und Büros bis 1 km</th></tr>${rows}</table><div class="tsrc">OpenStreetMap-Mitwirkende (office=*) und Wikidata · Auswahl, keine vollständige Mieterliste · Luftlinie · Nummern wie in der Karte</div>`; }
     else tab = '<p class="dnote ng">Im Umkreis 1 km sind in OpenStreetMap keine benannten Büros verzeichnet.</p>';
-    const PF = umfProfile();
-    const prof = PF.length ? `<p class="umfp"><b>Profil im Umfeld:</b> ${PF.map(x => esc(x.nm) + ` <small>(${x.n} ${esc(x.lb)} bis 1 km)</small>`).join(' · ')}</p>` : '';
-    return `<div class="mtiles">${tiles}</div>` + prof + tab;
+    return profilHtml(true) + `<div class="mtiles">${tiles}</div>` + tab;
   }
   // ---- Büro (2.12.2026): Büromarkt und Wirtschaft aus der Regionaldatenbank ----
   // Summe einer Tabelle über alle Kreise der Raumordnungsregion (je Jahr und Schlüssel)
@@ -6308,19 +6305,21 @@ return maplibregl$1;
     const all = ys.flatMap(y => [A.fert[y] || 0, (A.gen || {})[y] || 0, (cL || {})[y] || 0, (cD || {})[y] || 0]).concat(need > 0 ? [need] : []);
     const W = 480, H = h || 210, L = 40, R = 104, T = 34, B0 = 22, mx = Math.max(...all) * 1.12 || 1, st = mx > 400000 ? 100000 : mx > 150000 ? 50000 : mx > 40000 ? 10000 : 5000, hi = Math.ceil(mx / st) * st;
     const bw = (W - L - R) / ys.length, X = y => L + (y - ys[0]) * bw, Y = v => T + (1 - v / hi) * (H - T - B0), [fid, defs] = fxDef();
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead('Büroflächen · Neubau und Bedarf', 'Tsd. m² Nutzfläche je Jahr · Kreis; Land und DE auf Kreisgröße umgerechnet · Bedarf = Zuwachs Bürobeschäftigte × ' + M2_AP + ' m²');
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="dchart">${defs}` + cHead('Büroflächen · Neubau und Bedarf', 'Tsd. m² Nutzfläche je Jahr · Kreis; Flächen: Land und DE auf Kreisgröße umgerechnet · Bedarf = Zuwachs Bürobeschäftigte × ' + M2_AP + ' m²');
     for (let v = 0; v <= hi; v += st) { const y = Y(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#EEF2F8" stroke-width=".5"/>` + svgB(L - 4, y + 3, (v / 1000).toLocaleString('de-DE'), { s: 7.5, a: 'end', c: '#8AA3CC' }); }
+    // Vergleich als helle Treppenflächen hinter den Säulen (Julius 2.12.): Deutschland grau, Land hellblau
+    const stepA = (o, col, op) => { const yy = ys.filter(y => o[y] != null); if (yy.length < 2) return ''; let d = 'M' + X(yy[0]).toFixed(1) + ' ' + Y(0).toFixed(1);
+      yy.forEach(y => { const v = Y(o[y]).toFixed(1); d += 'L' + X(y).toFixed(1) + ' ' + v + 'L' + (X(y) + bw).toFixed(1) + ' ' + v; });
+      return `<path d="${d}L${(X(yy[yy.length - 1]) + bw).toFixed(1)} ${Y(0).toFixed(1)}Z" fill="${col}" fill-opacity="${op}"/>`; };
+    if (cD) s += stepA(cD, '#C9D0DB', .45); if (cL) s += stepA(cL, '#C4E5F8', .7);
     ys.forEach(y => { const g = (A.gen || {})[y], f = A.fert[y], x = X(y);
-      if (g != null) s += `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${Y(g).toFixed(1)}" width="${(bw * 0.36).toFixed(1)}" height="${(Y(0) - Y(g)).toFixed(1)}" fill="${MC.regF}"/>`;
+      if (g != null) s += `<rect x="${(x + bw * 0.14).toFixed(1)}" y="${Y(g).toFixed(1)}" width="${(bw * 0.36).toFixed(1)}" height="${(Y(0) - Y(g)).toFixed(1)}" fill="${MC.reg}" fill-opacity=".75"/>`;
       if (f != null) s += `<rect x="${(x + bw * 0.46).toFixed(1)}" y="${Y(f).toFixed(1)}" width="${(bw * 0.4).toFixed(1)}" height="${(Y(0) - Y(f)).toFixed(1)}" fill="${MC.rad}" filter="url(#${fid})"/>`;
       if (y % 2 === 0 || ys.length < 9) s += svgB(x + bw / 2, H - 7, String(y), { s: 7.5, a: 'middle', c: '#8AA3CC', w: 600 }); });
-    const stepL = (o, col, dash) => { let d = ''; ys.forEach(y => { if (o[y] == null) return; const x = X(y), v = Y(o[y]); d += (d ? 'L' : 'M') + x.toFixed(1) + ' ' + v.toFixed(1) + 'L' + (x + bw).toFixed(1) + ' ' + v.toFixed(1); });
-      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6"${dash ? ' stroke-dasharray="3 2.5"' : ''}/>`; };
-    if (cL) s += stepL(cL, MC.reg); if (cD) s += stepL(cD, MC.de, true);
     if (need > 0) { const y = Y(need), x0 = X(A.y0), x1 = X(Math.min(A.y1, ys[ys.length - 1] + 1)); s += `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#F0642D" stroke-width="1.8" stroke-dasharray="4 3"/>` + svgB(x1 + 4, y + 3, 'Bedarf ' + fmtN(need / 1000, 0, 'Tsd. m²') + ' p. a.', { s: 7.6, c: '#F0642D', w: 700 }); }
-    const lx = W - R + 6; s += `<rect x="${lx}" y="${T + 34}" width="9" height="9" fill="${MC.rad}"/>` + svgB(lx + 13, T + 42, 'fertiggestellt', { s: 7.6 }) + `<rect x="${lx}" y="${T + 48}" width="9" height="9" fill="${MC.regF}"/>` + svgB(lx + 13, T + 56, 'genehmigt', { s: 7.6 })
-      + (cL ? `<line x1="${lx}" x2="${lx + 9}" y1="${T + 66.5}" y2="${T + 66.5}" stroke="${MC.reg}" stroke-width="1.6"/>` + svgB(lx + 13, T + 69, landK ? 'Land ' + landK(LL) : 'Land', { s: 7.6 }) : '')
-      + (cD ? `<line x1="${lx}" x2="${lx + 9}" y1="${T + 78.5}" y2="${T + 78.5}" stroke="${MC.de}" stroke-width="1.6" stroke-dasharray="3 2.5"/>` + svgB(lx + 13, T + 81, 'Deutschland', { s: 7.6 }) : '');
+    const lx = W - R + 6; s += `<rect x="${lx}" y="${T + 34}" width="9" height="9" fill="${MC.rad}"/>` + svgB(lx + 13, T + 42, 'fertiggestellt', { s: 7.6 }) + `<rect x="${lx}" y="${T + 48}" width="9" height="9" fill="${MC.reg}" fill-opacity=".75"/>` + svgB(lx + 13, T + 56, 'genehmigt', { s: 7.6 })
+      + (cL ? `<rect x="${lx}" y="${T + 62}" width="9" height="9" fill="#C4E5F8" fill-opacity=".7"/>` + svgB(lx + 13, T + 69, 'Land ' + landK() + ' (Fläche)', { s: 7.6 }) : '')
+      + (cD ? `<rect x="${lx}" y="${T + 76}" width="9" height="9" fill="#C9D0DB" fill-opacity=".45"/>` + svgB(lx + 13, T + 83, 'Deutschland (Fläche)', { s: 7.6 }) : '');
     s += '</svg>';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     const r = A.dem > 0 && A.sup != null ? A.sup / A.dem : null, M = rgMed();
@@ -6333,7 +6332,7 @@ return maplibregl$1;
   function bbChart(h) {
     const ags = P.kz && P.kz.ink && P.kz.ink.ags, B = rgT('besch'); if (!ags || !B || !B.k[ags]) return null;
     const loc = bbSer(B.k[ags]), reg = bbSer(rgRegSum(B, ags)), de = bbSer(B.de), RG = regionOf(), A = gwOf(ags), R = gwRegion(ags);
-    const c = tsChart('Bürobeschäftigte', 'Index (erstes Jahr = 100) · IT/Kommunikation, Finanzen, Unternehmensdienste (WZ J, K, M–N) · 30.6. · Regionaldatenbank', loc, reg, de, { idx: true, d: 0, locN: 'Kreis', h: h || 210, from: 2015 });
+    const c = tsChart('Bürobeschäftigte', 'Index (erstes Jahr = 100) · IT/Kommunikation, Finanzen, Unternehmensdienste (WZ J, K, M–N) · 30.6. · Regionaldatenbank', loc, reg, de, { idx: true, d: 0, locN: 'Kreis', h: h || 210, from: 2015, w: 480 });
     if (!c) return null;
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     const t = A && A.bb0 ? (A.bb1 / A.bb0 - 1) * 100 : null, M = (P.mm || {}).buero, sg = x => (x >= 0 ? '+' : '') + fmtN(x, 1, '');
@@ -6342,14 +6341,29 @@ return maplibregl$1;
       + (M && (+M.v > 0 || M.t) ? box(+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : '') : '–', '€/m²', 'Marktmiete Büro', esc((M.src || M.t || '') + (M.d ? ' · ' + M.d : ''))) : '<div class="mbox none"></div>');
     return `<div class="mrent">${c}<div class="mboxes">${boxes}</div></div>`;
   }
+  // Büroanteil: Anteil der Bürobeschäftigten (J, K, M–N) an allen Beschäftigten am Arbeitsort, Kreis/Region/DE; Kacheln
+  function bqChart(h) {
+    const ags = P.kz && P.kz.ink && P.kz.ink.ags, B = rgT('besch'); if (!ags || !B || !B.k[ags]) return null;
+    const sh = ys => { if (!ys) return null; const o = {}; for (const y in ys) { const b = bbOf(ys[y]), t = (ys[y] || {})['ERW032|INSGESAMT']; if (b && t) o[y] = b / t * 100; } return Object.keys(o).length ? o : null; };
+    const loc = sh(B.k[ags]), reg = sh(rgRegSum(B, ags)), de = sh(B.de); if (!loc) return null;
+    const c = tsChart('Büroanteil', 'Anteil der Bürobeschäftigten (IT/Kommunikation, Finanzen, Unternehmensdienste) an allen Beschäftigten am Arbeitsort in % · Regionaldatenbank', loc, reg, de, { d: 1, locN: 'Kreis', h: h || 210, from: 2015, w: 480 });
+    if (!c) return null;
+    const last = o => { const y = Object.keys(o || {}).sort().pop(); return y ? [y, o[y]] : null; }, L = last(loc), R = last(reg), D = last(de), y0 = Object.keys(loc).sort()[0];
+    const box = (v, u, l, sub) => `<div class="mbox"><div class="mv">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
+    const boxes = box(fmtN(L[1], 1, ''), '%', 'Büroanteil ' + L[0], 'Kreis · ' + (loc[y0] != null ? (L[1] - loc[y0] >= 0 ? '+' : '') + fmtN(L[1] - loc[y0], 1, '') + ' Pkt. seit ' + y0 : ''))
+      + (R ? box(fmtN(R[1], 1, ''), '%', 'Region', 'Raumordnungsregion') : '<div class="mbox none"></div>')
+      + (D ? box(fmtN(D[1], 1, ''), '%', 'Deutschland', L && D ? 'Kreis ' + (L[1] >= D[1] ? '+' : '') + fmtN(L[1] - D[1], 1, '') + ' Pkt.' : '') : '<div class="mbox none"></div>');
+    return `<div class="mrent">${c}<div class="mboxes">${boxes}</div></div>`;
+  }
   // Seiten für Büro: „Büromarkt“ (Flächen · Bürobeschäftigte · Bauland) und „Wirtschaft und Unternehmen“
   function bueroBlocks(x = {}) {
     const Z = P.kz, ags = Z && Z.ink && Z.ink.ags; if (!ags || !rgT('besch')) return [];
-    const RG = regionOf(), leg = mLegend(RG ? 'Region ' + RG.name : 'Region', 'Kreis ' + inkName((INK && INK.n || {})[ags] || '')), TH = 71, hh = Math.round(TH * 480 / 132), out = [];
-    const f1 = bfChart(hh), f2 = bbChart(hh), f3 = baulChart(hh);
-    out.push({ cls: 'mp4', brk: true, h: secH('', 'Büromarkt', 'Kreis · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + leg
+    const RG = regionOf(), leg = mLegend(RG ? 'Region ' + RG.name : 'Region', 'Kreis ' + inkName((INK && INK.n || {})[ags] || '')), TH = 53, hh = Math.round(TH * 480 / 132), out = [];
+    const f1 = bfChart(hh), f2 = bbChart(hh), f4 = bqChart(hh), f3 = baulChart(hh);
+    out.push({ cls: 'mp4 mp4b', brk: true, h: secH('', 'Büromarkt', 'Kreis · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + leg
       + `<div class="m3 m3a">${f1 || '<p class="dnote ng">Büroflächen: keine Daten für diesen Kreis.</p>'}</div>`
       + `<div class="m3">${f2 || '<p class="dnote ng">Bürobeschäftigte: keine Daten.</p>'}</div>`
+      + `<div class="m3">${f4 || '<p class="dnote ng">Büroanteil: keine Daten.</p>'}</div>`
       + `<div class="m3">${f3 || '<p class="dnote ng">Baulandpreise fehlen.</p>'}</div>` });
     // Wirtschaft: Branchen, Unternehmensgrößen, Kacheln (Hebesatz, Gründungen, Insolvenzen, Pendler)
     const B = rgT('besch'), by = rgLastY(B.k[ags]), RB = rgRegSum(B, ags), WZ = [['WZ08-B-05', 'Produzierendes Gewerbe'], ['WZ08-G-01', 'Handel, Gastgewerbe, Verkehr'], ['WZ08-J', 'Information, Kommunikation'], ['WZ08-K', 'Finanzen, Versicherungen'],
@@ -6920,6 +6934,12 @@ return maplibregl$1;
         return kt(fmtN(r.v, 0, ''), 'EW/km²', 'Dichte im Radius', r.um != null ? esc(cName || 'Stadt') + ' ' + fmtN(r.um, 0, 'EW/km²') : ''); },
       __mmb: () => { const M = (P.mm || {}).buero; if (M && +M.v > 0) return kt(fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : ''), '€/m²', 'Marktmiete Büro', esc(M.src || M.t || 'eigene Eingabe'));
         return opvRow(); },
+      __mmx: () => { const M = (P.mm || {}).buero; return M && +M.v > 0 ? kt(fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : ''), '€/m²', 'Marktmiete Büro', esc(M.src || M.t || 'eigene Eingabe')) : null; },
+      __opv: () => opvRow(),
+      __lage: () => { const inC = cluNear(10).filter(c => c.in)[0], PF = umfProfile();
+        if (inC) return kt(esc(cut(inC.n.split(' · ')[0], 18)), '', 'Lage · ' + inC.typ.split(' / ')[0], esc(inC.br) + (PF.length ? ' · ' + esc(PF[0].nm) : ''));
+        if (PF.length) return kt(esc(cut(PF[0].nm.replace(/-? und .*$/, '').replace(/standort$/, ''), 18)), '', 'Lage im Umfeld', esc(PF[0].nm) + ` · ${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
+        return null; },
       __bbil: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || A.sup == null) return null; const r = A.dem > 0 ? A.sup / A.dem : null, M = rgMed();
         return kt(r != null ? fmtN(r, 2, '') : '–', r != null ? 'm²/m²' : '', 'Büroflächenbilanz', r != null ? 'Neubau je m² Bedarf ' + A.y0 + '–' + (A.y1 - 1) + (M && M.ratio ? ' · Bund ' + fmtN(M.ratio, 1, '') : '') : 'Bürobeschäftigte rückläufig'); },
       __bbesch: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null, R = A ? gwRegion(A.ags) : null; if (!A || !A.bb0) return null; const t = (A.bb1 / A.bb0 - 1) * 100;
@@ -6929,7 +6949,7 @@ return maplibregl$1;
         return kt(fmtN(r.v, 1, '', true), '%', 'Bevölkerung Radius', '2011–22' + (r.um != null ? ' · ' + esc(cName || 'Stadt') + ' ' + fmtN(r.um, 1, '%', true) : '')); }
     };
     const fixed = K.asset === 'wohnen' || K.asset === 'buero';
-    const tileRows = [...new Set((KZKEY[K.asset] || []).concat(fixed ? [] : KEYFILL))].map(n => KSP[n] ? KSP[n]() : n === 'ÖPNV' ? opvRow() : rows.find(r => r.k.n === n)).filter(Boolean);
+    const tileRows = [...new Set((KZKEY[K.asset] || []).concat(fixed ? [] : KEYFILL))].map(n => KSP[n] ? KSP[n]() : n === 'ÖPNV' ? opvRow() : rows.find(r => r.k.n === n)).filter(Boolean).slice(0, K.asset === "buero" ? 4 : 99);
     const tiles = tileRows.map(r => {
       if (r.html) return r.html;
       if (r.wl !== undefined) { const I = r.wl; if (!I || I.d == null) return null;
@@ -6945,7 +6965,7 @@ return maplibregl$1;
       return `<div><div class="tv">${fmtN(r.v, r.k.d, '', r.k.sign)}<small>${r.k.u || ''}</small></div><div class="tn">${esc(short(r.k.n))}</div><div class="tc">${r.um != null ? esc(cName || 'Stadt') + ' ' + fmtN(r.um, r.k.d, r.k.u, r.k.sign) : r.de != null ? 'Deutschland ' + fmtN(r.de, r.k.d, r.k.u, r.k.sign) : ''}</div></div>`;
     }).filter(Boolean).slice(0, 4);
     if (tiles.length) html += `<div class="kfig" style="grid-template-columns:repeat(${tiles.length},1fr)">${tiles.join('')}</div>`;
-    const page1 = html + mapHtml + (['buero', 'fue'].includes(kzSet().asset) ? profilHtml(false) : ''); html = '';
+    const page1 = html + mapHtml; html = '';
     // Tabellen je Gruppe (Anhang)
     const showExt = !!K.showExt, extN = rows.filter(r => r.ext).length;
     let cur = '';
