@@ -8261,7 +8261,7 @@ return maplibregl$1;
   // Lage → Maßstäbe der drei Karten (START_DEF.scale); greift bei jedem neu gesuchten Ort und im Assistenten
   const isGross = () => CITIES.some(c => c[4] >= 500000 && crow([P.lon, P.lat], [c[1], c[2]]) < 8);   // innerhalb einer Großstadt ab 500.000 EW
   function scalesByLage(asset) {
-    const D = START_DEF.scale, u = isUrban() ? 0 : 1, a = asset || (!$('startCard').hidden && WZ.asset) || P.asset, X = D.scaleA[a];
+    const D = START_DEF.scale, u = isUrban() ? 0 : 1, a = asset || (!$('startCard').hidden && WZ.asset) || P.asset, X = START_DEF.scaleA[a];
     if (X) return { urban: !u, gross: false, ov: X.ov, mi: X.mi, mk: X.mk, asset: a };
     return { urban: !u, gross: !u && isGross(), ov: D.ov[u], mi: D.mi[u], mk: !u && isGross() ? D.mkGross : D.mk[u] };
   }
