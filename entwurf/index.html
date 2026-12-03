@@ -281,6 +281,8 @@ return maplibregl$1;
   .kzrep .mp4 .mrent .mboxes { height: 100%; box-sizing: border-box; grid-template-rows: repeat(3, 1fr); padding: 5mm 0 4mm; } .kzrep .mp4 .mbox { min-height: 0; }
   .kzrep .mp4 .mgrid, .kzrep .mp5 .mgrid { height: 100%; margin: 0; } .kzrep .mp4 .mgrid svg, .kzrep .mp5 .mgrid svg { width: 100%; height: 100%; }
   .kzrep .mbox .mv.sm { font-size: 15px; }
+  /* Kachelwerte (Julius 3.12.): Text bricht nur an Wortgrenzen (auch nach Bindestrich), ausgewogen auf höchstens zwei Zeilen; zu lang → Schrift kleiner (fitTiles) */
+  .kzrep .kfig .tv span.sm { white-space: normal; text-wrap: balance; overflow-wrap: normal; word-break: keep-all; hyphens: manual; max-width: 100%; }
   /* Seite Marktkennzahlen: Diagramme füllen den Platz, Planungsrecht kompakt */
   .kzrep .dblk.mp5 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr auto auto auto; }
   .kzrep .dblk.mp5.mpb { grid-template-rows: auto auto auto 1fr 1fr auto auto auto; }   /* Büro: Kacheln, ein Diagrammband */
@@ -6390,7 +6392,7 @@ return maplibregl$1;
   // Cluster für das Profil: in der Lage, sonst das nächste (Großstadt bis 5 km, sonst bis 20 km außerhalb; Julius 2.12. 22:15)
   function cluHere() { const L = cluNear(25); const inC = L.find(c => c.in); if (inC) return inC;
     const lim = urbanNow() ? 5 : 20, n = L.filter(c => c.d - c.r <= lim).sort((a, b) => a.d - b.d)[0]; return n || null; }
-  const cluTheme = c => { const b = c.br.split(/,\s*/); const t = b.slice(0, 2).join(' · '); return t.length > 22 ? b[0] : t; };
+  const cluTheme = c => { const b = c.br.split(/,\s*/); const t = b.slice(0, 2).join(' · '); return t.length > 36 ? b[0] : t; };   // zwei Zeilen erlaubt, fitTiles verkleinert bei Bedarf
   function profilTable() {
     const C = cluHere(), PF = umfProfile(), ags = P.kz && P.kz.ink && P.kz.ink.ags, W = ags ? wiProfil(ags) : [], ZM = zielMieter(), rows = [];
     if (C) { rows.push(['Cluster', esc(C.n) + `<small>${esc(C.typ)} · ${esc(C.ort)}</small>`, C.in ? 'am Standort' : fmtN(C.d, 1, 'km')]);
@@ -6672,7 +6674,17 @@ return maplibregl$1;
     while (im && over() && h > 58) { h -= 2; im.style.height = h + 'mm'; im.style.objectFit = 'cover'; }
     while (over() && f > 7) { f -= 0.5; setF(); }
   }
-  function fitFazit(box) { if (!box) return; box.querySelectorAll('.dpin').forEach(pin => { if (!pin.clientHeight || !pin.querySelector('.dfazit')) return; shrinkP1(pin, () => pin.scrollHeight > pin.clientHeight + 1); }); }
+  // Kachelwerte passend machen: Text höchstens zwei Zeilen (Umbruch nur an Wortgrenzen), sonst und bei Zahlen Schrift schrittweise kleiner (bis 55 %)
+  function fitTiles(box) { if (!box) return;
+    box.querySelectorAll('.kfig .tv, .mbox .mv').forEach(el => { if (!el.clientWidth) return;
+      const sp = el.querySelector('span.sm'), t = sp || el; t.style.fontSize = '';
+      let fs = parseFloat(getComputedStyle(t).fontSize); const min = fs * 0.55;
+      const lines = () => { if (!sp) return 1; const lh = parseFloat(getComputedStyle(sp).lineHeight) || parseFloat(getComputedStyle(sp).fontSize) * 1.1; return Math.round(sp.offsetHeight / lh); };
+      const bad = () => sp ? (sp.scrollWidth > el.clientWidth + 1 || lines() > 2) : el.scrollWidth > el.clientWidth + 1;
+      const fit = () => { while (bad() && fs > min) { fs -= 0.5; t.style.fontSize = fs + 'px'; } };
+      fit();
+      if (sp && sp.dataset.alt && fs < 14) { sp.textContent = sp.dataset.alt; delete sp.dataset.alt; t.style.fontSize = ''; fs = parseFloat(getComputedStyle(t).fontSize); fit(); } }); }   // zu klein → kürzere Fassung (nur erste Branche)
+  function fitFazit(box) { if (!box) return; fitTiles(box); box.querySelectorAll('.dpin').forEach(pin => { if (!pin.clientHeight || !pin.querySelector('.dfazit')) return; shrinkP1(pin, () => pin.scrollHeight > pin.clientHeight + 1); }); }
   function paginate(box, blocks, foot) {
     blocks.forEach(b => { if (b && b.h) b.h = chartSrc(b.h); });
     let M = document.getElementById('dosMeasure');
@@ -7123,8 +7135,8 @@ return maplibregl$1;
       __wissF: () => { const W = wissAll(), x = W && W.f[0]; if (!x) return null; const t = fmtK(x.d); return kt(t.replace(/ (m|km)$/, ''), / km$/.test(t) ? 'km' : 'm', 'Forschungseinrichtung', esc(cut(x.n, 34))); },
       __wissH: () => { const W = wissAll(), x = W && W.h[0]; if (!x) return null; const t = fmtK(x.d); return kt(t.replace(/ (m|km)$/, ''), / km$/.test(t) ? 'km' : 'm', 'Hochschule', esc(cut(x.n, 34))); },
       __lage: () => { const inC = cluNear(10).filter(c => c.in)[0], PF = umfProfile();
-        const big = t => `<span class="${t.length > 13 ? 'sm' : ''}">${esc(t)}</span>`;
-        if (inC) return kt(big(cluTheme(inC)), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
+        const big = (t, alt) => `<span class="${t.length > 13 ? 'sm' : ''}"${alt && alt !== t ? ` data-alt="${esc(alt)}"` : ''}>${esc(t)}</span>`;
+        if (inC) return kt(big(cluTheme(inC), inC.br.split(/,\s*/)[0]), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
         if (PF.length) return kt(big(PF[0].nm.replace(/^.* und /, '')), '', 'Lage im Umfeld', `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
         return null; },
       __bbil: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || A.sup == null) return null; const r = A.dem > 0 ? A.sup / A.dem : null, M = rgMed();
