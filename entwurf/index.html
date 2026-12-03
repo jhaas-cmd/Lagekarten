@@ -297,7 +297,7 @@ return maplibregl$1;
   .kzrep table.dpr td, .kzrep table.dfac td { padding-top: 5px; padding-bottom: 5px; }
   .kzrep .sboard { display: grid; grid-template-columns: 34mm 1fr 52mm; gap: 6mm; padding-top: 10px; border-top: 1.5px solid var(--navy); }
   .kzrep .sboard .idx { font: 900 46px/1 'Archivo', var(--font); color: var(--navy); margin-top: 6px; } .kzrep .sboard .idx .spot { display: inline-block; margin-left: 8px; font: 800 30px/1 var(--font); color: #2E7D32; vertical-align: 6px; }
-  .kzrep .sboard .potn { grid-column: 1 / -1; font-size: 9px; color: #2E5E32; background: #EEF6EE; border-radius: 6px; padding: 5px 9px; margin-top: 6px; } .kzrep .sboard .potn b { color: #2E7D32; } .kzrep .sboard .idx small { font: 600 12px var(--font); color: var(--mid); margin-left: 3px; }
+  .kzrep .sboard .potn { grid-column: 1 / -1; font-size: 9px; color: #2E5E32; background: #EEF6EE; border-radius: 6px; padding: 5px 9px; margin-top: 6px; } .kzrep .sboard .potn b { color: #2E7D32; } .kzrep .sboard .idx .spot.neg { color: #C0392B; } .kzrep .sboard .potn.neg { color: #7A2A22; background: #FBEDEB; } .kzrep .sboard .potn.neg b { color: #C0392B; } .kzrep .sboard .idx small { font: 600 12px var(--font); color: var(--mid); margin-left: 3px; }
   .kzrep .sblab { font: 700 10px var(--font); letter-spacing: .14em; text-transform: uppercase; margin-top: 4px; } .kzrep .sbcov { font-size: 9px; color: var(--mid); margin-top: 8px; }
   .kzrep .sbr { display: grid; grid-template-columns: 38mm 1fr 8mm; align-items: center; gap: 6px; height: 19px; font-size: 10.5px; color: #2A3038; white-space: nowrap; }
   .kzrep .sbn small { color: var(--mid); font-size: 8.5px; } .kzrep .sbb { position: relative; height: 8px; background: #EEF1F5; } .kzrep .sbb i { position: absolute; left: 0; top: 0; bottom: 0; }
@@ -5808,7 +5808,10 @@ return maplibregl$1;
     // oder mindestens zwei Trendfaktoren deutlich über dem Vergleichsraum (≥ 75 Punkte). Sonst kein Pfeil.
     const C = cluHere(), cg = C && C.in && C.dyn === 'wachsend' && C.stand && (Date.now() - Date.parse(C.stand)) < 365 * 864e5;
     const trs = all.filter(x => x.tr && x.p >= 75), pot = cg || trs.length >= 2 ? { clu: cg ? C : null, tr: trs.map(x => x.n) } : null;
-    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, final: !!SCORE_FINAL[asset] };
+    // Abwertungsrisiko (Julius 3.12.): Cluster am Standort laut Clusterliste „rückläufig“ (belegte Abgänge, Prüfung ≤ 12 Monate) – Pfeil nach unten, nicht in der Punktzahl
+    const cr = C && C.in && C.dyn === 'rückläufig' && C.stand && (Date.now() - Date.parse(C.stand)) < 365 * 864e5;
+    const risk = cr ? { clu: C } : null;
+    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, risk, final: !!SCORE_FINAL[asset] };
   }
   const scoreLab = p => p == null ? '–' : p >= 70 ? 'sehr gut' : p >= 58 ? 'gut' : p >= 42 ? 'durchschnittlich' : p >= 30 ? 'unterdurchschnittlich' : 'schwach';
   const scoreCol = p => p == null ? '#C9D0DA' : p >= 58 ? '#2E7D32' : p >= 42 ? '#C9A227' : '#C0392B';
@@ -6805,6 +6808,7 @@ return maplibregl$1;
     if (th.length > 1) t += ` Am stärksten ist das Thema ${th[0].n} (${Math.round(th[0].p)}), am schwächsten ${th[th.length - 1].n} (${Math.round(th[th.length - 1].p)}).`;
     if (sc.plus.length) t += ' Positiv: ' + sc.plus.map(x => x.n).join(', ') + '.';
     if (sc.minus.length) t += ' Kritisch: ' + sc.minus.map(x => x.n).join(', ') + '.';
+    if (sc.risk) t += ' Abwertungsrisiko: Cluster laut Clusterliste rückläufig.';
     if (sc.pot) t += ' Aufwertungspotenzial: ' + (sc.pot.clu ? 'Cluster laut Clusterliste wachsend' : 'deutlich überdurchschnittlicher Trend (' + sc.pot.tr.join(', ') + ')') + '.';
     const An = sc.asset === 'wohnen' && P.kz && P.kz.ink && P.kz.ink.ags ? SF.ansp() : null;
     if (An) t += An.p >= 65 ? ' Der Wohnungsmarkt im Kreis ist deutlich angespannt: Es entstehen wenige Wohnungen je neuem Arbeitsplatz, Mieten und Mietbelastung liegen hoch.' : An.p <= 35 ? ' Der Wohnungsmarkt im Kreis ist entspannt.' : '';
@@ -6922,11 +6926,12 @@ return maplibregl$1;
     const G = sc.gated, tp = t => t.na ? null : t.p;
     const rows = sc.themes.map(t => `<div class="sbr"><span class="sbn">${esc(t.n)} <small>${String(t.w).replace('.', ',')} %</small></span>${ampel(tp(t), 'sbs1')}<span class="sbv">${tp(t) == null ? '–' : Math.round(t.p)}</span></div>`).join('');
     const li = (x, c) => `<li class="${c}"><i></i>${esc(x.n)} <span>${esc(x.val || '')}</span></li>`;
-    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small>${sc.pot && !G ? `<span class="spot" title="Aufwertungspotenzial">↗</span>` : ''}</div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total)}</div></div>
+    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small>${sc.pot && !G ? `<span class="spot" title="Aufwertungspotenzial">↗</span>` : sc.risk && !G ? `<span class="spot neg" title="Abwertungsrisiko">↘</span>` : ''}</div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total)}</div></div>
       <div class="sbbig">${ampel(G ? null : sc.total, 'sbs0')}<div class="sbtk"><span>0</span><span>50 = Vergleichsraum</span><span>100</span></div><div class="sbcov${G ? ' low' : ''}">Datenabdeckung ${Math.round(sc.cov * 100)} %${G ? ' – unter ' + Math.round(SCORE_MINCOV * 100) + ' % keine Gesamtnote; fehlende Werte zählen als Durchschnitt (50)' : ' · fehlende Werte zählen als Durchschnitt (50)'}${sc.final ? '' : ' · Schema vorläufig'}</div></div></div>
       <div class="sbm"><div class="kick">Bewertungskriterien</div>${rows}</div>
       <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
-      ${sc.pot ? `<div class="potn"><b>↗ Aufwertungspotenzial:</b> ${sc.pot.clu ? 'Cluster ' + esc(sc.pot.clu.n.split(' · ')[0]) + ' laut Clusterliste wachsend' + (sc.pot.clu.ev ? ' (' + esc(sc.pot.clu.ev) + ')' : '') + ', geprüft ' + esc(sc.pot.clu.stand) : ''}${sc.pot.clu && sc.pot.tr.length ? ' · ' : ''}${sc.pot.tr.length ? 'deutlich überdurchschnittlicher Trend bei ' + sc.pot.tr.map(esc).join(', ') : ''}. Nicht in der Punktzahl enthalten.</div>` : ''}
+      ${sc.pot ? `<div class="potn"><b>↗ Aufwertungspotenzial:</b> ${sc.pot.clu ? 'Cluster ' + esc(sc.pot.clu.n.split(' · ')[0]) + ' laut Clusterliste wachsend' + (sc.pot.clu.ev ? ' (' + esc(sc.pot.clu.ev.split(' · ')[0]) + ')' : '') + ', geprüft ' + esc(sc.pot.clu.stand) : ''}${sc.pot.clu && sc.pot.tr.length ? ' · ' : ''}${sc.pot.tr.length ? 'deutlich überdurchschnittlicher Trend bei ' + sc.pot.tr.map(esc).join(', ') : ''}. Nicht in der Punktzahl enthalten.</div>` : ''}
+      ${sc.risk ? `<div class="potn neg"><b>↘ Abwertungsrisiko:</b> Cluster ${esc(sc.risk.clu.n.split(' · ')[0])} laut Clusterliste rückläufig${sc.risk.clu.ev ? ' (' + esc(sc.risk.clu.ev.split(' · ')[0]) + ')' : ''}, geprüft ${esc(sc.risk.clu.stand)}. Nicht in der Punktzahl enthalten.</div>` : ''}
       <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus)${sc.asset === 'wohnen' ? ', die Wohnungsmarkt-Anspannung gegen den Bund' : ''}, Entfernungen gegen feste Schwellen. Indikation, kein Gutachten.${sc.asset === 'wohnen' ? ' * Miete Standort = Kreis × Lagefaktor (Zensus).' : ''}</div></div>`;
   }
   // ===================== Erreichbarkeit: bestes Verkehrsmittel und Ampel =====================
