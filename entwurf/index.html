@@ -343,7 +343,14 @@ return maplibregl$1;
   .kzrep .rbox .rl { font: 600 9px var(--font); letter-spacing: .1em; text-transform: uppercase; color: var(--navy); margin-top: 4px; } .kzrep .rbox .rs { font-size: 8.5px; color: var(--mid); margin-top: 2px; line-height: 1.3; }
   .kzrep .mrent { display: grid; grid-template-columns: minmax(0, 1fr) 44mm; gap: 6mm; align-items: start; margin: 2px 0 4mm; }
   .kzrep .mboxes { display: grid; gap: 3.5mm; padding-top: 2mm; } .kzrep .mbox { background: linear-gradient(160deg, #F4F7FC, #E8EEF8); border-radius: 12px; padding: 10px 13px 9px; box-shadow: 0 3px 10px rgba(20, 40, 75, .14), 0 1px 2px rgba(20, 40, 75, .1); min-height: 19mm; }
-  .kzrep .mbox.none { background: none; box-shadow: none; } .kzrep .mbox .mv { font: 800 21px/1.05 'Archivo', var(--font); color: #14284B; } .kzrep .mbox .mv small { font: 600 9px var(--font); color: #4F7CC0; margin-left: 4px; }
+  .kzrep .mbox.none { background: none; box-shadow: none; }
+  /* Julius 4.12.: fehlende Daten sichtbar – graue Fläche, roter Hinweis; Ladezustand über .kzld am Bericht */
+  .kzrep .mbox.none:not(.man), .kzrep .nabox { background: #ECEEF1; box-shadow: none; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; box-sizing: border-box; }
+  .kzrep .mbox.none:not(.man) { min-height: 16mm; }
+  .kzrep .nabox .nah { font: 700 10.5px var(--font); color: #14284B; margin-bottom: 4px; }
+  .kzrep .mbox.none:not(.man)::after, .kzrep .nabox .nat::after { content: 'Daten konnten nicht geladen werden'; font: 600 9px var(--font); color: #C8382E; }
+  .kzrep.kzld .mbox.none:not(.man)::after, .kzrep.kzld .nabox .nat::after { content: 'Daten werden geladen …'; }
+  .kzrep .nf, .kzrep .nf * { color: #C8382E !important; } .kzrep .mbox .mv { font: 800 21px/1.05 'Archivo', var(--font); color: #14284B; } .kzrep .mbox .mv small { font: 600 9px var(--font); color: #4F7CC0; margin-left: 4px; }
   .kzrep .mbox .ml { font: 700 8.5px var(--font); letter-spacing: .12em; text-transform: uppercase; color: #255AA8; margin-top: 5px; } .kzrep .mbox .ms { font-size: 8px; color: var(--mid); margin-top: 2px; line-height: 1.3; }
   .kzrep .mleg { display: flex; gap: 7mm; font-size: 8px; color: #5A6B85; margin: -1mm 0 3.5mm; } .kzrep .mleg span { display: inline-flex; align-items: center; gap: 5px; }
   .kzrep .mleg i { display: inline-block; width: 14px; height: 8px; border-radius: 1px; } .kzrep .mleg i.o { width: 7px; height: 7px; border-radius: 50%; background: #fff; border: 1.3px solid #8A97AB; }
@@ -1066,6 +1073,7 @@ return maplibregl$1;
     busyT = setTimeout(() => {
       const labels = [...new Set([...BUSY.values()].filter(x => x.n > 0).map(x => x.label))];
       if (typeof renderCalc === 'function') try { renderCalc(); } catch (e) {}
+      try { const kr = document.getElementById('kzRep'); if (kr) kr.classList.toggle('kzld', labels0() || !!kzBusy); } catch (e) {}
       const box = document.getElementById('actBox'); if (!box) return;
       box.hidden = !labels.length; document.getElementById('actTxt').textContent = labels.slice(0, 3).join(' · ') + (labels.length > 3 ? ' …' : '');
     }, labels0() ? 350 : 150);
@@ -6171,7 +6179,7 @@ return maplibregl$1;
     s += '</svg>';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     const boxes = (AL0 ? box(fmtN(AL0.v, 2, ''), '€/m²', 'Angebotsmiete ' + now + ' · Standort', 'geschätzt: ' + esc(sa && sa.where || 'Kreis') + ' ' + fmtN(proj, 2, '') + ' × Lagefaktor ' + fmtN(AL0.f, 2, ''))
-      : proj ? box(fmtN(proj, 2, ''), '€/m²', 'Angebotsmiete ' + now, esc(sa && sa.where || 'Kreis') + (cagr != null && y1 < now ? ', fortgeschrieben ab ' + y1 : '')) : '<div class="mbox none"></div>')
+      : proj ? box(fmtN(proj, 2, ''), '€/m²', 'Angebotsmiete ' + now, esc(sa && sa.where || 'Kreis') + (cagr != null && y1 < now ? ', fortgeschrieben ab ' + y1 : '')) : '<div class="mbox none man"></div>')
       + (cagr != null ? box((cagr >= 0 ? '+' : '') + fmtN(cagr * 100, 1, ''), '% p. a.', 'Mietsteigerung', 'Trend ' + y0 + '–' + y1 + ', Angebotsmiete') : '<div class="mbox none"></div>')
       + (spg ? box(fmtN(+spg.v, 2, '') + (+spg.v2 > +spg.v ? '–' + fmtN(+spg.v2, 2, '') : ''), '€/m²', 'Mietspiegel', esc((spg.src || '') + (spg.d ? ' · ' + spg.d : ''))) : '<div class="mbox none"></div>');
     return `<div class="mrent">${s}<div class="mboxes">${boxes}</div></div>`;
@@ -6224,7 +6232,7 @@ return maplibregl$1;
     const boxes = (K ? box(fmtN(K.v, 0, ''), '€/m²', 'Baulandpreis ' + K.y, esc(K.where || 'Kreis') + ' · Kaufwerte' + (K.few ? ' · ' + kwFew(K) : ''))
         : lst ? box(fmtN(lst[1], 0, ''), '€/m²', 'Baulandpreis ' + lst[0], esc(sb.where || 'Kreis') + ' · Kaufwerte (INKAR)') : '<div class="mbox none"></div>')
       + (cagr != null ? box((cagr >= 0 ? '+' : '') + fmtN(cagr * 100, 1, ''), '% p. a.', 'Preissteigerung', 'Trend ' + y0 + '–' + y1 + (KS ? ', Ø je 3 Jahre' : '')) : '<div class="mbox none"></div>')
-      + (B ? box(fmtN(+B.v, 0, ''), '€/m²', 'Bodenrichtwert', esc((B.src || 'BORIS') + (B.d ? ' · ' + B.d : ''))) : '<div class="mbox none"></div>');
+      + (B ? box(fmtN(+B.v, 0, ''), '€/m²', 'Bodenrichtwert', esc((B.src || 'BORIS') + (B.d ? ' · ' + B.d : ''))) : '<div class="mbox none man"></div>');
     return `<div class="mrent">${s}<div class="mboxes">${boxes}</div></div>`;
   }
   // eine Legende für die ganze Markt-Seite
@@ -6319,12 +6327,12 @@ return maplibregl$1;
       const cS2 = ss ? tsChart('Beschäftigte am Arbeitsort', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte · INKAR', ss.loc, rs('sva'), ss.de, { idx: true, d: 0, locN, h: 112 }) : '';
       const cW2 = valBars('Wirtschaftsstruktur', 'Anteil an den Beschäftigten am Arbeitsort · INKAR', W, { h: 112 });
       const et = empTable(); if (et) o2.push({ h: et });
-      if (cS2 || cW2) o2.push({ h: `<div class="mgrid">${cS2}${cW2}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true, fit: true });
+      o2.push({ h: `<div class="mgrid">${cS2 || NA('Beschäftigte am Arbeitsort', 112)}${cW2 || NA('Wirtschaftsstruktur', 112)}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true, fit: true });
       return o2;
     }
     const out = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true }];
-    if (cB || cS) out.push({ h: `<div class="mgrid">${cB}${cS}</div>` });
-    if (cK || cW) out.push({ h: `<div class="mgrid">${cK}${cW}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis, auf die Standortlinie übertragen)</div>` });
+    out.push({ h: `<div class="mgrid">${cB || NA('Bevölkerung · Entwicklung und Prognose', 140)}${cS || NA('Beschäftigte am Arbeitsort', 140)}</div>` });
+    out.push({ h: `<div class="mgrid">${cK || NA('Kaufkraft', 140)}${cW || NA('Wirtschaftsstruktur', 140)}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis, auf die Standortlinie übertragen)</div>` });
     return out;
   }
   // Eigene Arbeitgeber (freiwillig, Projekteinstieg Schritt 9 und Lagedossier): Standort über die Ortssuche „<Name> <Ort>“ (bis 40 km)
@@ -6519,7 +6527,7 @@ return maplibregl$1;
     const t = A && A.bb0 ? (A.bb1 / A.bb0 - 1) * 100 : null, M = mmOf(), sg = x => (x >= 0 ? '+' : '') + fmtN(x, 1, '');
     const boxes = (A && A.bb1 ? box(fmtN(A.bb1 / 1000, 1, ''), 'Tsd.', 'Bürobeschäftigte ' + A.y1, A.all1 ? fmtN(A.bb1 / A.all1 * 100, 0, '%') + ' aller Beschäftigten im Kreis' : '') : '<div class="mbox none"></div>')
       + (t != null ? box(sg(t), '%', 'Entwicklung ' + A.y0 + '–' + A.y1, R ? 'Region ' + sg(R.tr) + ' %' : '') : '<div class="mbox none"></div>')
-      + (M && (+M.v > 0 || M.t) ? box(+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : '') : '–', '€/m²', mmLbl(), esc((M.src || M.t || '') + (M.d ? ' · ' + M.d : ''))) : '<div class="mbox none"></div>');
+      + (M && (+M.v > 0 || M.t) ? box(+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : '') : '–', '€/m²', mmLbl(), esc((M.src || M.t || '') + (M.d ? ' · ' + M.d : ''))) : '<div class="mbox none man"></div>');
     return `<div class="mrent">${c}<div class="mboxes">${boxes}</div></div>`;
   }
   // Büroanteil: Anteil der Bürobeschäftigten (J, K, M–N) an allen Beschäftigten am Arbeitsort, Kreis/Region/DE; Kacheln
@@ -6542,10 +6550,10 @@ return maplibregl$1;
     const RG = regionOf(), leg = mLegend(RG ? 'Region ' + RG.name : 'Region', 'Kreis ' + inkName((INK && INK.n || {})[ags] || '')), TH = 53, hh = Math.round(TH * 480 / 132), out = [];
     const f1 = bfChart(hh), f2 = bbChart(hh), f4 = bqChart(hh), f3 = baulChart(hh);
     out.push({ cls: 'mp4 mp4b', brk: true, h: secH('', 'Büromarkt', 'Kreis · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + leg
-      + `<div class="m3 m3a">${f1 || '<p class="dnote ng">Büroflächen: keine Daten für diesen Kreis.</p>'}</div>`
-      + `<div class="m3">${f2 || '<p class="dnote ng">Bürobeschäftigte: keine Daten.</p>'}</div>`
-      + `<div class="m3">${f4 || '<p class="dnote ng">Büroanteil: keine Daten.</p>'}</div>`
-      + `<div class="m3">${f3 || '<p class="dnote ng">Baulandpreise fehlen.</p>'}</div>` });
+      + `<div class="m3 m3a">${f1 || NA('Büroflächen · Neubau und Bedarf', 150)}</div>`
+      + `<div class="m3">${f2 || NA('Bürobeschäftigte', 150)}</div>`
+      + `<div class="m3">${f4 || NA('Büroanteil', 150)}</div>`
+      + `<div class="m3">${f3 || NA('Baulandpreise', 150)}</div>` });
     // Wirtschaft: Branchen, Unternehmensgrößen, Kacheln (Hebesatz, Gründungen, Insolvenzen, Pendler)
     const B = rgT('besch'), by = rgLastY(B.k[ags]), RB = rgRegSum(B, ags), WZ = [['WZ08-B-05', 'Produzierendes Gewerbe'], ['WZ08-G-01', 'Handel, Gastgewerbe, Verkehr'], ['WZ08-J', 'Information, Kommunikation'], ['WZ08-K', 'Finanzen, Versicherungen'],
       ['WZ08-L', 'Grundstücke, Wohnen'], ['WZ08-M-01', 'Unternehmensdienste'], ['WZ08-O-02', 'Öffentl. Dienst, Gesundheit'], ['WZ08-R-01', 'Sonstige Dienste']];
@@ -6570,8 +6578,8 @@ return maplibregl$1;
       + (A && A.ein != null ? box(fmtN(A.ein / 1000, 0, ''), 'Tsd.', 'Einpendler ' + A.pjahr, 'über die Kreisgrenze · Auspendler ' + fmtN(A.aus / 1000, 0, 'Tsd.') + ' · Saldo ' + ((A.ein - A.aus) >= 0 ? '+' : '') + fmtN((A.ein - A.aus) / 1000, 0, 'Tsd.')) : '<div class="mbox none"></div>');
     out.push({ cls: 'mp5 mpb', brk: true, h: secH('', 'Wirtschaft und Unternehmen', 'Branchen · Betriebe · Steuern · Pendler' + (x.pr ? ' · Planungsrecht' : '')) + leg
       + `<div class="mtiles">${tiles}</div>`
-      + `<div class="m5"><div class="mgrid">${cB}${pN}</div></div>`
-      + `<div class="m5"><div class="mgrid">${cI}${cP}</div></div>`
+      + `<div class="m5"><div class="mgrid">${cB || NA('Beschäftigte nach Branchen', 150)}${pN || NA('Niederlassungen nach Größe', 150)}</div></div>`
+      + `<div class="m5"><div class="mgrid">${cI || NA('Arbeitsplatzzentralität', 150)}${cP || NA('Einpendler', 150)}</div></div>`
       + '<div class="tsrc">Quelle: Regionaldatenbank Deutschland (Beschäftigtenstatistik, Unternehmensregister, Unternehmensdemografie, Realsteuervergleich) und INKAR · Region = Raumordnungsregion · Hebesatz-Mittel ungewichtet über die Gemeinden</div>'
       + (x.wt ? `<div class="m5x">${x.wt}</div>` : '') + (x.pr ? `<div class="m5x">${x.pr}</div>` : '') });
     return out;
@@ -6591,9 +6599,9 @@ return maplibregl$1;
     const pH = RS.hg ? donut('Haushalte nach Größe', ['1 Person', '2 Personen', '3 Personen', '4 Personen', '5 und mehr'].map((n, k) => ({ n, v: RS.hg[k] })), DZ.g, { cmp: RZ && RZ.hg, h: dh, R: 66, knee: 12, sub: 'Anteil im Radius nach Personen · Zensus 2022', mid: hgv ? [fmtN(hgv, 2, ''), 'PERS. JE HH'] : null }) : '';
     const rgT = RG ? 'Region ' + RG.name : 'Region (Zuordnung fehlt)', leg = mLegend(RG ? 'Region ' + RG.name : 'Region');
     out.push({ cls: 'mp4', brk: true, h: secH('', 'Markt', 'Radius · ' + rgT + ' · Deutschland') + leg
-      + `<div class="m3 m3a">${bc0 || '<p class="dnote ng">Baulandpreise fehlen.</p>'}</div>`
-      + `<div class="m3">${rc || '<p class="dnote ng">Mietdaten fehlen noch – Kennzahlen neu berechnen.</p>'}</div>`
-      + `<div class="m3"><div class="mgrid">${pW}${pH}</div></div>` });
+      + `<div class="m3 m3a">${bc0 || NA('Baulandpreise', 200)}</div>`
+      + `<div class="m3">${rc || NA('Mietentwicklung', 200)}</div>`
+      + `<div class="m3"><div class="mgrid">${pW || NA('Wohnungen nach Zahl der Räume', 200)}${pH || NA('Haushalte nach Größe', 200)}</div></div>` });
     // Seite Marktkennzahlen: Diagrammhöhe aus dem Platz, den weitere Kennzahlen und Planungsrecht übrig lassen
     const avail = 262 - 20 - (x.wt ? 36 : 0) - (x.pr ? 52 : 0) - 12, rh = Math.max(46, Math.min(95, avail / 2 - 6)), u = rh * 330 / 88;
     const gT = RS.gt ? capsBars('Wohngebäude nach Typ', ['EFH freistehend', 'Doppelhaushälfte', 'Reihenhaus', 'Zweifamilienhaus', 'MFH 3–6 Whg.', 'MFH 7–12 Whg.', 'MFH ab 13 Whg.', 'andere'], RS.gt, RZ && RZ.gt, DZ.t, { rowH: Math.max(14, (u - 42) / 8), sub: 'Anteil der Wohngebäude · Radius, Region, Deutschland · Zensus 2022' }) : '';
@@ -6605,8 +6613,8 @@ return maplibregl$1;
       sub: 'Haushalte im Radius nach Eigentümern und Mietern · Zensus 2022', mid: [fmtN(RS.e / 10, 0, '%'), 'EIGENTÜMER'] }) : '';
     const pE = !pO && RS.he ? donut('Heizenergie der Wohngebäude', ['Gas', 'Heizöl', 'Fernwärme', 'Wärmepumpe', 'Holz', 'Strom', 'Kohle/keine'].map((n, k) => ({ n, v: RS.he[k] })), DZ.k, { cmp: RZ && RZ.he, h: Math.round(rh * 380 / 88), R: Math.min(62, Math.round(rh * 0.8)), knee: 12, sub: 'Wohngebäude im Radius nach Energieträger · Zensus 2022' }) : '';
     out.push({ cls: 'mp5', brk: true, h: secH('', 'Marktkennzahlen', 'Gebäudebestand · Demografie · Wohneigentum' + (x.pr ? ' · Planungsrecht' : '')) + leg
-      + `<div class="m5"><div class="mgrid">${gT}${gB}</div></div>`
-      + `<div class="m5"><div class="mgrid">${aG}${pO || pE}</div></div>`
+      + `<div class="m5"><div class="mgrid">${gT || NA('Wohngebäude nach Typ', 150)}${gB || NA('Wohngebäude nach Baujahr', 150)}</div></div>`
+      + `<div class="m5"><div class="mgrid">${aG || NA('Demografie', 150)}${pO || pE || NA('Wohneigentum', 150)}</div></div>`
       + '<div class="tsrc">Region = Raumordnungsregion des BBSR (Angebotsmiete als einwohnergewichtetes Mittel der Kreise) · Zensus 2022 im 100-m-Raster, geheimgehaltene Zellen nicht enthalten</div>'
       + (x.wt ? `<div class="m5x">${x.wt}</div>` : '') + (x.pr ? `<div class="m5x">${x.pr}</div>` : '') });
     return out;
@@ -6706,7 +6714,16 @@ return maplibregl$1;
       const fit = () => { while (bad() && fs > min) { fs -= 0.5; t.style.fontSize = fs + 'px'; } };
       fit();
       if (sp && sp.dataset.alt && fs < 14) { sp.textContent = sp.dataset.alt; delete sp.dataset.alt; t.style.fontSize = ''; fs = parseFloat(getComputedStyle(t).fontSize); fit(); } }); }   // zu klein → kürzere Fassung (nur erste Branche)
-  function fitFazit(box) { if (!box) return; fitTiles(box); box.querySelectorAll('.dpin').forEach(pin => { if (!pin.clientHeight || !pin.querySelector('.dfazit')) return; shrinkP1(pin, () => pin.scrollHeight > pin.clientHeight + 1); }); }
+  // Julius 4.12.: nicht gefundene Werte rot – Zellen/Kacheln, die nur „–“ oder „nicht ermittelt …“ zeigen, und „Region –“, „DE –“ in Zusatzzeilen
+  const NF_RE = /^(–|nicht ermittelt\b.*|nicht gefunden.*|nicht verfügbar.*|nicht erreichbar.*|keine Daten.*)$/i, NF_IN = /((?:Region|DE|Deutschland|Kreis|Land|Bund|Stadt|Gemeinde|Ø Region|Ø [A-ZÄÖÜ]{2})\s)–(?=\s|$)/g;
+  function markNF(box) {
+    box.querySelectorAll('td, th, .mv, .tv, .ms, .ml, .kfig small, .sbv, .sbt span, b, span').forEach(el => {
+      if (el.closest('.nf, .dfazit') || el.children.length > 2) return; const t = (el.textContent || '').trim(); if (t.length < 60 && NF_RE.test(t)) el.classList.add('nf'); });
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), L = []; let n;
+    while ((n = w.nextNode())) { NF_IN.lastIndex = 0; if (NF_IN.test(n.nodeValue) && !n.parentNode.closest('.nf, .dfazit, svg, style, script')) L.push(n); }
+    L.forEach(t => { const sp = document.createElement('span'); sp.innerHTML = esc(t.nodeValue).replace(NF_IN, '$1<span class="nf">–</span>'); t.replaceWith(...sp.childNodes); });
+  }
+  function fitFazit(box) { if (!box) return; try { markNF(box); } catch (e) {} fitTiles(box); box.querySelectorAll('.dpin').forEach(pin => { if (!pin.clientHeight || !pin.querySelector('.dfazit')) return; shrinkP1(pin, () => pin.scrollHeight > pin.clientHeight + 1); }); }
   function paginate(box, blocks, foot) {
     blocks.forEach(b => { if (b && b.h) b.h = chartSrc(b.h); });
     let M = document.getElementById('dosMeasure');
@@ -6734,6 +6751,8 @@ return maplibregl$1;
     box.innerHTML = pages.map((p, i) => `<div class="dpage"><div class="dpin">${p.map(b => `<div class="dblk${b.cls ? ' ' + b.cls : ''}">${b.h}</div>`).join('')}</div><div class="dpno"><span>${foot}</span><span>Seite ${i + 1} von ${pages.length}</span></div></div>`).join('');
   }
   // Abschnittskopf: Nummer und Titel, bleibt immer mit dem ersten Inhalt zusammen (steht im selben Block)
+  // Platzhalter für ein Diagramm/Element ohne Daten (Julius 4.12.): graue Fläche mit Titel, roter Hinweis „wird geladen“ / „konnte nicht geladen werden“
+  const NA = (t, h = 110) => `<div class="nabox" style="min-height:${h}px"><div class="nah">${esc(t || '')}</div><div class="nat"></div></div>`;
   const secH = (no, t, sub) => `<div class="dsec"><span>${no}</span>${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
   const PR_ITEMS = [
     ['fnp', 'Flächennutzungsplan'], ['bplan', 'Bebauungsplan'], ['erhalt', 'Erhaltungssatzung · Milieuschutz'], ['denkmal', 'Denkmalschutz'],
@@ -6979,6 +6998,7 @@ return maplibregl$1;
     const prX = prHas ? `<div class="dsub">Grundstück und Planungsrecht <small>${prSub}</small></div>` + prTab : '';
     const MB = asset === 'wohnen' ? marketBlocks({ wt: wtH, pr: prX }) : /^(buero|fue)$/.test(asset) ? bueroBlocks({ pr: prX }) : [];
     if (MB.length) SEC.mkt.push(...MB);
+    else if (/^(wohnen|buero|fue)$/.test(asset)) SEC.mkt.push({ brk: true, h: secH('', asset === 'wohnen' ? 'Markt' : 'Büromarkt', 'Kreis · Region · Deutschland') + (asset === 'wohnen' ? NA('Bauland, Mieten, Wohnungen und Haushalte', 300) : NA('Büroflächen, Bürobeschäftigte, Büroanteil, Wirtschaft und Unternehmen', 110)) });
     else if (prHas) SEC.pr.push({ h: secH('04', 'Grundstück und Planungsrecht', prSub) + prTab });
     if (!MB.length) {   // Gewerbe: Baulandpreise als Verlauf (mit Kaufwerten und Bodenrichtwert), Marktmiete aus eigener Eingabe
       const bc = baulChart(300), mmH = M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>`
@@ -7580,7 +7600,7 @@ return maplibregl$1;
     let pa = $('printArea'); if (!pa) { pa = document.createElement('div'); pa.id = 'printArea'; document.body.appendChild(pa); }
     fitFazit($('kzRep').querySelector('.dv-dos'));
     const vw = $('kzRep').querySelector(kzView === 'anh' ? '.dv-anh' : '.dv-dos');
-    pa.innerHTML = '<div class="kzrep">' + (vw || $('kzRep')).innerHTML.replace(/(id="|url\(#)(fx\d+)/g, '$1p$2') + '</div>';
+    pa.innerHTML = '<div class="kzrep' + ($('kzRep').classList.contains('kzld') ? ' kzld' : '') + '">' + (vw || $('kzRep')).innerHTML.replace(/(id="|url\(#)(fx\d+)/g, '$1p$2') + '</div>';
     // Dateiname beim Speichern als PDF (Julius 4.12.): JJMMTT_ATLAS_Projektname – der Browser übernimmt den Seitentitel
     const d0 = new Date(), p2 = n => String(n).padStart(2, '0');
     let pn = (P.name || '').replace(/\n/g, ' ').trim(); if (!pn || pn === 'Projekt') pn = (addrLines().street || addrLines().line || 'Standort');
