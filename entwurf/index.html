@@ -7558,7 +7558,12 @@ return maplibregl$1;
     fitFazit($('kzRep').querySelector('.dv-dos'));
     const vw = $('kzRep').querySelector(kzView === 'anh' ? '.dv-anh' : '.dv-dos');
     pa.innerHTML = '<div class="kzrep">' + (vw || $('kzRep')).innerHTML.replace(/(id="|url\(#)(fx\d+)/g, '$1p$2') + '</div>';
-    const done = () => { pa.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    // Dateiname beim Speichern als PDF (Julius 4.12.): JJMMTT_ATLAS_Projektname – der Browser übernimmt den Seitentitel
+    const d0 = new Date(), p2 = n => String(n).padStart(2, '0');
+    let pn = (P.name || '').replace(/\n/g, ' ').trim(); if (!pn || pn === 'Projekt') pn = (addrLines().street || addrLines().line || 'Standort');
+    pn = pn.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').replace(/_+/g, '_').slice(0, 60);
+    const t0 = document.title; document.title = `${p2(d0.getFullYear() % 100)}${p2(d0.getMonth() + 1)}${p2(d0.getDate())}_ATLAS_${pn}`;
+    const done = () => { pa.innerHTML = ''; document.title = t0; window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     const imgs = [...pa.querySelectorAll('img')];
     Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => window.print());
