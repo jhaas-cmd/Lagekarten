@@ -5655,7 +5655,9 @@ return maplibregl$1;
   const infraD = id => { const I = P.kz && P.kz.infra && P.kz.infra.items ? P.kz.infra.items[id] : null; return I && I.d != null ? I.d : null; };
   // nächster Bahnhof aus der Verkehrsanbindung, wenn die Einrichtungssuche keinen Halt gefunden hat (Tegernsee: 4,2 km)
   const stKpi = () => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === 'st') : null; return A && A.km != null ? A : null; };
-  const opvD = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'), m = a == null ? b : b == null ? a : Math.min(a, b); if (m != null) return m; const S = stKpi(); return S ? Math.round(S.km * 1000) : null; };
+  let OPV_OVR = null;   // Zweitrechnung „mit Verkehrsprojekt“: Entfernung zum künftigen Halt (Julius 4.12.)
+  const opvD = () => { if (OPV_OVR != null) { const o = opvD0(); return o == null ? OPV_OVR : Math.min(o, OPV_OVR); } return opvD0(); };
+  const opvD0 = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'), m = a == null ? b : b == null ? a : Math.min(a, b); if (m != null) return m; const S = stKpi(); return S ? Math.round(S.km * 1000) : null; };
   // liegt der Standort in der Großstadt selbst (Name aus dem Ziel „Zentrum …“ gegen Ort/Anschrift/Stadtvergleich)?
   function inBigCity() { const A = (P.kpiList || []).find(x => x.key === 'zc'), nm = A && String(A.label || '').replace(/^Zentrum\s+/, ''); if (!nm) return false;
     return String(P.place || '').split(',').some(x => x.trim() === nm) || !!(P.kz && P.kz.city && P.kz.city.name === nm) || !!(P.addr && Object.values(P.addr).includes(nm)); }
@@ -5873,8 +5875,17 @@ return maplibregl$1;
     // Abwertungsrisiko (Julius 3.12.): Cluster am Standort laut Clusterliste „rückläufig“ (belegte Abgänge, Prüfung ≤ 12 Monate) – Pfeil nach unten, nicht in der Punktzahl
     const cr = C && C.in && C.dyn === 'rückläufig' && C.stand && (Date.now() - Date.parse(C.stand)) < 365 * 864e5;
     const risk = cr ? { clu: C } : null;
-    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, risk, final: !!SCORE_FINAL[asset] };
+    // Verkehrsprojekt im Bau (Clusterliste `vp`, Julius 4.12.): künftiger ÖPNV-Halt bis 1,5 km – Note zusätzlich mit dieser Entfernung gerechnet, nicht in der Punktzahl
+    let vp = null;
+    if (OPV_OVR == null && total != null) { const V = vpNear(); if (V) { OPV_OVR = V.d; let t2 = null; try { t2 = standortScore().total; } catch (e) {} OPV_OVR = null;
+      if (t2 != null && t2 - total >= 2) vp = Object.assign({ total2: t2 }, V); } }
+    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, risk, vp, final: !!SCORE_FINAL[asset] };
   }
+  // nächstes Verkehrsprojekt (im Bau, Inbetriebnahme ab laufendem Jahr) aus der Clusterliste, Halt bis 1,5 km und näher als der heutige Halt
+  function vpNear() { if (!CLU || !CLU.cl || P.lon == null) return null; const y = new Date().getFullYear(), here = [P.lon, P.lat], o = opvD0(); let best = null;
+    for (const c of CLU.cl) for (const v of (c.vp || [])) { if (v.art !== 'opv' || v.ab < y || v.status !== 'im Bau') continue;
+      const d = Math.round(crow(here, [v.lon, v.lat]) * 1000); if (d > 1500 || (o != null && d >= o)) continue; if (!best || d < best.d) best = Object.assign({ d }, v); }
+    return best; }
   const scoreLab = p => p == null ? '–' : p >= 70 ? 'sehr gut' : p >= 58 ? 'gut' : p >= 42 ? 'durchschnittlich' : p >= 30 ? 'unterdurchschnittlich' : 'schwach';
   const scoreCol = p => p == null ? '#C9D0DA' : p >= 58 ? '#2E7D32' : p >= 42 ? '#C9A227' : '#C0392B';
   // Angebotslücke Wohnen: zusätzliche Haushalte (Bevölkerungszuwachs / Haushaltsgröße) gegen fertiggestellte Wohnungen, 5 Jahre
@@ -6890,6 +6901,7 @@ return maplibregl$1;
     if (sc.plus.length) t += ' Positiv: ' + sc.plus.map(x => x.n).join(', ') + '.';
     if (sc.minus.length) t += ' Kritisch: ' + sc.minus.map(x => x.n).join(', ') + '.';
     if (sc.risk) t += ' Abwertungsrisiko: Cluster laut Clusterliste rückläufig.';
+    if (sc.vp && !sc.gated) t += ' Mit der ' + sc.vp.t.split(' ')[0] + ' (Halt ' + sc.vp.halt + ', voraussichtlich ' + sc.vp.ab + ') stiege der Wert auf ca. ' + sc.vp.total2 + ' Punkte.';
     if (sc.pot) t += ' Aufwertungspotenzial: ' + (sc.pot.clu ? 'Cluster laut Clusterliste wachsend' : 'deutlich überdurchschnittlicher Trend (' + sc.pot.tr.join(', ') + ')') + '.';
     const An = sc.asset === 'wohnen' && P.kz && P.kz.ink && P.kz.ink.ags ? SF.ansp() : null;
     if (An) t += An.p >= 65 ? ' Der Wohnungsmarkt im Kreis ist deutlich angespannt: Es entstehen wenige Wohnungen je neuem Arbeitsplatz, Mieten und Mietbelastung liegen hoch.' : An.p <= 35 ? ' Der Wohnungsmarkt im Kreis ist entspannt.' : '';
@@ -7007,11 +7019,11 @@ return maplibregl$1;
     const G = sc.gated, tp = t => t.na ? null : t.p;
     const rows = sc.themes.map(t => `<div class="sbr"><span class="sbn">${esc(t.n)} <small>${String(t.w).replace('.', ',')} %</small></span>${ampel(tp(t), 'sbs1')}<span class="sbv">${tp(t) == null ? '–' : Math.round(t.p)}</span></div>`).join('');
     const li = (x, c) => `<li class="${c}"><i></i>${esc(x.n)} <span>${esc(x.val || '')}</span></li>`;
-    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small>${sc.pot && !G ? `<span class="spot" title="Aufwertungspotenzial">↗</span>` : sc.risk && !G ? `<span class="spot neg" title="Abwertungsrisiko">↘</span>` : ''}</div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total)}</div></div>
+    return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small>${(sc.pot || sc.vp) && !G ? `<span class="spot" title="Aufwertungspotenzial">↗</span>` : sc.risk && !G ? `<span class="spot neg" title="Abwertungsrisiko">↘</span>` : ''}</div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total)}</div></div>
       <div class="sbbig">${ampel(G ? null : sc.total, 'sbs0')}<div class="sbtk"><span>0</span><span>50 = Vergleichsraum</span><span>100</span></div><div class="sbcov${G ? ' low' : ''}">Datenabdeckung ${Math.round(sc.cov * 100)} %${G ? ' – unter ' + Math.round(SCORE_MINCOV * 100) + ' % keine Gesamtnote; fehlende Werte zählen als Durchschnitt (50)' : ' · fehlende Werte zählen als Durchschnitt (50)'}${sc.final ? '' : ' · Schema vorläufig'}</div></div></div>
       <div class="sbm"><div class="kick">Bewertungskriterien</div>${rows}</div>
       <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
-      ${sc.pot ? `<div class="potn"><b>↗ Aufwertungspotenzial:</b> ${sc.pot.clu ? 'Cluster ' + esc(sc.pot.clu.n.split(' · ')[0]) + ' laut Clusterliste wachsend' + (sc.pot.clu.ev ? ' (' + esc(sc.pot.clu.ev.split(' · ')[0]) + ')' : '') + ', geprüft ' + esc(sc.pot.clu.stand) : ''}${sc.pot.clu && sc.pot.tr.length ? ' · ' : ''}${sc.pot.tr.length ? 'deutlich überdurchschnittlicher Trend bei ' + sc.pot.tr.map(esc).join(', ') : ''}. Nicht in der Punktzahl enthalten.</div>` : ''}
+      ${sc.vp && !G ? `<div class="potn"><b>↗ Verkehrsprojekt:</b> ${esc(sc.vp.t)} – künftiger Halt ${esc(sc.vp.halt)} in ${fmtK(sc.vp.d)} (im Bau, Inbetriebnahme voraussichtlich ${sc.vp.ab}). Damit ca. ${sc.vp.total2} statt ${sc.total} Punkte (${scoreLab(sc.vp.total2)}). Nicht in der Punktzahl enthalten.</div>` : ''}${sc.pot ? `<div class="potn"><b>↗ Aufwertungspotenzial:</b> ${sc.pot.clu ? 'Cluster ' + esc(sc.pot.clu.n.split(' · ')[0]) + ' laut Clusterliste wachsend' + (sc.pot.clu.ev ? ' (' + esc(sc.pot.clu.ev.split(' · ')[0]) + ')' : '') + ', geprüft ' + esc(sc.pot.clu.stand) : ''}${sc.pot.clu && sc.pot.tr.length ? ' · ' : ''}${sc.pot.tr.length ? 'deutlich überdurchschnittlicher Trend bei ' + sc.pot.tr.map(esc).join(', ') : ''}. Nicht in der Punktzahl enthalten.</div>` : ''}
       ${sc.risk ? `<div class="potn neg"><b>↘ Abwertungsrisiko:</b> Cluster ${esc(sc.risk.clu.n.split(' · ')[0])} laut Clusterliste rückläufig${sc.risk.clu.ev ? ' (' + esc(sc.risk.clu.ev.split(' · ')[0]) + ')' : ''}, geprüft ${esc(sc.risk.clu.stand)}. Nicht in der Punktzahl enthalten.</div>` : ''}
       <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus)${sc.asset === 'wohnen' ? ', die Wohnungsmarkt-Anspannung gegen den Bund' : ''}, Entfernungen gegen feste Schwellen. Indikation, kein Gutachten.${sc.asset === 'wohnen' ? ' * Miete Standort = Kreis × Lagefaktor (Zensus).' : ''}</div></div>`;
   }
