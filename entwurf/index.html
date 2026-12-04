@@ -5595,7 +5595,7 @@ return maplibregl$1;
   const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || (K.asset === 'logistik' && !Z.r50) || Z.zv !== 5 || !!(Z.wl && Z.wl.none && !Z.wl.v2) || berlinOld(); };
   const berlinOld = () => { const I = P.kz && P.kz.ink; return !!(I && /^11(?!000)/.test(String(I.ags || ''))); };   // alter Berlin-Bezirk statt Kreis 11000 → neu rechnen   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
-    const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero' || K.asset === 'fue'); document.body.classList.toggle('kza-tech', /^(fue|light|logistik)$/.test(K.asset));
+    const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero' || K.asset === 'fue'); document.body.classList.toggle('kza-tech', /^(buero|fue|light|logistik)$/.test(K.asset));
     { const S = P.strom || {}; $('powMW').value = S.mw || ''; $('powD').value = S.d || ''; $('powS').value = S.src || ''; } try { eaRender(); } catch (e) {}
     $('kzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === K.asset));
     $('kzR').value = String(K.r); $('kzShowR').checked = !!K.showR; $('kzAnh').checked = !!K.anh;
@@ -6581,7 +6581,9 @@ return maplibregl$1;
     const uw = I.U && !I.U.none ? 'Umspannwerk ' + fmtK(I.U.d) : '', dc = T && T.dc && !T.dc.none ? 'Rechenzentrum ' + fmtK(T.dc.d) : T && T.ix ? 'Internetknoten ' + fmtK(T.ix.d) : '';
     const light = /^(light|logistik)$/.test(kzSet().asset), box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     if (light && uw) { const k = fmtK(I.U.d); return box(k.replace(/ (m|km)$/, ''), / km$/.test(k) ? 'km' : 'm', 'Umspannwerk 110 kV', [fib, dc].filter(Boolean).join(' · ')); }
-    return box(fib || '–', '', 'Technische Infrastruktur', [uw, dc].filter(Boolean).join(' · '));
+    // F&E (Julius 4.12.): nur das nächste Rechenzentrum groß, mit Namen darunter
+    const D = T && T.dc && !T.dc.none ? T.dc : null; if (!D) return '<div class="mbox none"></div>';
+    return box(fmtN(D.d / 1000, 1, ''), 'km', 'Technische Infrastruktur', 'nächstes Rechenzentrum · ' + esc(cut(D.nm, 30)));
   }
   function bueroLageHtml() {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
@@ -7055,7 +7057,7 @@ return maplibregl$1;
   // Rechenzentren und Internetknoten: PeeringDB (Rechenzentren, mit Internetknoten markiert), Rückfall OpenStreetMap (data_center)
   // Ergebnis P.tech = {v, lon, lat, at, fib, g5, uw, dc, ix, …Err}
   const BBA = ['https://breitbandatlas-wms.gigabitgrundbuch.online/WMS/Breitbandatlas', 'https://breitbandatlas-wms.gigabit-grundbuch.online/WMS/Breitbandatlas'];
-  const techOn = () => /^(fue|light|logistik)$/.test(kzSet().asset);
+  const techOn = () => /^(buero|fue|light|logistik)$/.test(kzSet().asset);   // alle gewerblichen Nutzungen (Julius 4.12.)
   const techStale = () => { const T = P.tech; return P.lon != null && (!T || !samePt(T) || T.v !== 1 || (T.part && Date.now() - T.at > 6e5)); };
   async function bbaCaps(log, fresh) {
     const c = fresh ? null : await DBC.get('bba:caps'); if (c && Date.now() - c.t < 30 * 864e5) return c.v;
