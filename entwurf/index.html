@@ -464,7 +464,7 @@ return maplibregl$1;
   .lgrp[data-g] { cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: baseline; }
   .lgrp[data-g]::after { content: '▾'; font-size: 11px; color: var(--grau); transition: transform .15s; } .lgrp.closed::after { transform: rotate(-90deg); }
   .lgb.closed { display: none; }
-  .vcat .vhead { cursor: pointer; flex-wrap: nowrap !important; align-items: center; } .vcat .vhead::before { content: '▾'; font-size: 10px; color: var(--grau); width: 12px; flex: none; order: -1; } .vcat.shut .vhead::before { content: '▸'; }
+  .vcat .vhead { cursor: pointer; grid-template-columns: 12px minmax(0,1fr) 120px !important; } .vcat .vhead::before { content: '▾'; font-size: 10px; color: var(--grau); } .vcat.shut .vhead::before { content: '▸'; }
   .vcat.shut > :not(.vhead) { display: none !important; }
   /* Stil (Bedienung neu, 4.12.): Ebenentabelle mit Fläche und Kontur, Eigenschaften einklappbar */
   .lcols { display: grid; grid-template-columns: 18px 1fr 44px 84px; gap: 6px; font-size: 9.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A97AB; padding: 6px 4px 4px 0; border-bottom: 1px solid var(--linie); }
@@ -614,6 +614,19 @@ return maplibregl$1;
   .maplibregl-ctrl-attrib { display: none; }
   .drawing .map canvas { cursor: crosshair !important; }
   @media (max-width: 820px) { .resizer { display: none; } .app { grid-template-columns: 1fr; height: auto; } aside { border-right: 0; border-bottom: 1px solid var(--linie); } main { height: 80vh; } }
+  /* Bedienung neu (4.12.), ruhige Gestaltung: feine graue Linien, fast eckige Knöpfe, Auswahl hell hinterlegt statt dunkel gefüllt */
+  aside button:not(.primary):not(.sw):not(.lsw):not(.lname):not(.mh):not(.xh):not(.projline):not(.ibtn):not([role=tab]):not(.subtabs button), #shared button:not(.primary):not(.sw) { border-color: #C9CDD2; border-radius: 3px; font-weight: 500; }
+  aside .subtabs button { border-radius: 7px 7px 0 0; }
+  aside select, aside input[type=text], aside input[type=number], aside textarea { border-color: #D3D8DF; border-radius: 3px; }
+  .seg button { border-color: #D3D8DF !important; border-radius: 3px !important; font-weight: 500; color: #3D4A5E; }
+  .seg button.on { background: #EEF2F7 !important; border-color: #8E9BAD !important; color: var(--ink) !important; font-weight: 600; }
+  aside button.on:not(.seg button):not(.pmb) { background: #EEF2F7; color: var(--ink); border-color: #8E9BAD; }
+  aside section > h2 { border-bottom-color: #D5D8DC !important; }
+  aside section:not(.closed) > h2 { border-bottom-color: #A3A9AE !important; }
+  .expbar { border-top-color: #D5D8DC !important; }
+  /* Maßstab: Lupen entfallen – Auswahl in der Leiste, Umschalt + Mausrad bleibt */
+  #sOut, #sIn { display: none !important; }
+  .zoom.scz select { border-left: 1px solid var(--linie) !important; border-right: 1px solid var(--linie) !important; border-radius: 3px !important; }
 </style>
 </head>
 <body>
