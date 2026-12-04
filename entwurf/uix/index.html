@@ -64,7 +64,7 @@ button{font:inherit;cursor:pointer}
 </sc-if>
 
 <sc-if value="{{ isMap }}" hint-placeholder-val="{{ false }}">
-<div style="padding:10px 16px 0;display:flex;gap:4px;border-bottom:1px solid #DDE1E7">
+<div style="padding:10px 16px 0;display:flex;gap:2px;align-items:flex-end;border-bottom:1px solid #C9CDD2">
 <sc-for list="{{ subs }}" as="s" hint-placeholder-count="3"><button onClick="{{ s.pick }}" style="{{ s.st }}">{{ s.n }}</button></sc-for>
 </div>
 
@@ -90,31 +90,41 @@ button{font:inherit;cursor:pointer}
 <span style="border:1px solid #D3D8DF;border-radius:3px;padding:3px 8px;color:#5A6B85">⋯</span>
 </div>
 <div style="padding:4px 16px;font-size:11px;color:#B5501F;border-bottom:1px solid #EEF0F3">● angepasst gegenüber der Vorlage</div>
-<div style="display:grid;grid-template-columns:18px minmax(0,1fr) 40px 58px 42px 22px;gap:0 8px;align-items:center;padding:5px 24px;font-size:9.5px;font-weight:600;letter-spacing:.06em;color:#8A97AB;border-bottom:1px solid #EEF0F3">
-<span></span><span>EBENE</span><span>FLÄCHE</span><span>KONTUR</span><span>DECKK.</span><span>Aa</span>
+<div style="display:grid;grid-template-columns:18px minmax(0,1fr) 46px 86px;gap:0 8px;align-items:center;padding:5px 24px;font-size:9.5px;font-weight:600;letter-spacing:.06em;color:#8A97AB;border-bottom:1px solid #EEF0F3">
+<span></span><span>EBENE</span><span>FLÄCHE</span><span>KONTUR</span>
 </div>
 <div style="flex:0 1 auto;max-height:360px;overflow:auto;padding:0 8px">
 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
 <sc-if value="{{ r.head }}" hint-placeholder-val="{{ false }}"><div style="font:600 9.5px Inter, sans-serif;letter-spacing:.08em;color:#8A97AB;padding:8px 8px 3px;border-bottom:1px solid #F0F2F5">{{ r.g }}</div></sc-if>
-<button class="lr" onClick="{{ r.pick }}" style="{{ r.rowSt }}">
-<span style="{{ r.eye }}"></span>
-<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.n }}<span style="color:#8A97AB"> {{ r.sub }}</span></span>
-<span style="{{ r.fill }}"></span>
-<span style="display:flex;align-items:center;gap:4px"><span style="{{ r.str }}"></span><span style="color:#5A6B85">{{ r.w }}</span></span>
-<span style="color:#5A6B85">{{ r.op }}</span>
-<span style="{{ r.lbl }}">Aa</span>
-</button>
+<div class="lr" style="{{ r.rowSt }}">
+<button onClick="{{ r.pick }}" style="display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;color:#14284B;text-align:left;min-width:0;grid-column:span 2"><span style="{{ r.eye }}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.n }}<span style="color:#8A97AB"> {{ r.sub }}</span></span></button>
+<button onClick="{{ r.popF }}" aria-label="Flächenfarbe" style="{{ r.fill }}"></button>
+<button onClick="{{ r.popS }}" aria-label="Kontur" style="display:flex;align-items:center;gap:5px;border:1px solid transparent;background:none;padding:2px 4px;border-radius:2px;color:#5A6B85"><span style="{{ r.str }}"></span><span>{{ r.w }}</span><span style="color:#B9C2CF">▾</span></button>
+</div>
+<sc-if value="{{ r.popOpen }}" hint-placeholder-val="{{ false }}">
+<div style="margin:2px 8px 8px 26px;border:1px solid #D5D8DC;background:#fff;padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.10)">
+<div style="display:flex;justify-content:space-between;font-size:10px;color:#5A5F64;margin-bottom:4px"><span>{{ r.popT }}</span><button onClick="{{ r.close }}" style="border:0;background:none;color:#5A5F64;padding:0">×</button></div>
+<sc-if value="{{ r.popStroke }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:3px;align-items:center;margin-bottom:6px"><span style="font-size:10px;color:#5A5F64;width:44px">Stärke</span><sc-for list="{{ widths }}" as="w" hint-placeholder-count="6"><button onClick="{{ w.pick }}" style="{{ w.st }}">{{ w.t }}</button></sc-for></div></sc-if>
+<div style="display:grid;grid-template-columns:repeat(10, minmax(0, 1fr));gap:3px">
+<sc-for list="{{ pal }}" as="c" hint-placeholder-count="20"><sc-if value="{{ c.h }}" hint-placeholder-val="{{ false }}"><span style="grid-column:1 / -1;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#5A5F64;margin-top:4px">{{ c.h }}</span></sc-if><sc-if value="{{ c.c }}" hint-placeholder-val="{{ true }}"><button onClick="{{ c.pick }}" aria-label="{{ c.c }}" style="{{ c.st }}"></button></sc-if></sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#5A5F64;margin-top:6px"><span>GIEAG-Palette</span><span>eigene Farbe <span style="display:inline-block;width:26px;height:14px;border:1px solid #D5D8DC;vertical-align:middle;background:{{ r.cur }}"></span></span></div>
+</div>
+</sc-if>
 </sc-for>
 </div>
 <div style="border-top:2px solid #DDE1E7;flex:1;min-height:0;overflow:auto">
-<div style="display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid #EEF0F3;background:#fff;position:sticky;top:0">
-<span style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90">EIGENSCHAFTEN</span><span style="font-weight:600">{{ selN }}</span><span style="margin-left:auto;color:#6B7A90">sichtbar ab 1 : {{ minSc }}</span>
+<div style="display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid #EEF0F3;background:#fff;position:sticky;top:0;z-index:1">
+<span style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90">EIGENSCHAFTEN</span><span style="font-weight:600">{{ selN }}</span>
+<span style="margin-left:auto;color:#6B7A90">sichtbar ab 1 : {{ minSc }}</span>
+<button onClick="{{ allOpen }}" style="border:0;background:none;color:#255AA8;padding:0 0 0 8px">alle auf</button><button onClick="{{ allShut }}" style="border:0;background:none;color:#255AA8;padding:0">zu</button>
 </div>
-<sc-for list="{{ secs }}" as="s" hint-placeholder-count="6">
-<div style="padding:8px 16px 10px;border-bottom:1px solid #EEF0F3">
-<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="{{ s.hSt }}">{{ s.t }}</span><span style="font-size:10.5px;color:#A3AEBD">{{ s.na }}</span></div>
-<sc-if value="{{ s.ok }}" hint-placeholder-val="{{ true }}">
-<div style="display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px 10px;align-items:center">
+<sc-for list="{{ secs }}" as="s" hint-placeholder-count="5">
+<div style="border-bottom:1px solid #EEF0F3">
+<button onClick="{{ s.tog }}" style="width:100%;display:flex;align-items:center;gap:8px;border:0;background:none;padding:8px 16px;text-align:left;color:#14284B">
+<span style="color:#8A97AB;width:10px">{{ s.arrow }}</span><span style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#3D4A5E">{{ s.t }}</span><span style="margin-left:auto;font-size:11px;color:#8A97AB">{{ s.sum }}</span></button>
+<sc-if value="{{ s.open }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 10px;align-items:center;padding:0 16px 10px 34px">
 <sc-for list="{{ s.f }}" as="f" hint-placeholder-count="2"><span style="color:#5A6B85">{{ f.k }}</span><span style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><sc-for list="{{ f.v }}" as="o" hint-placeholder-count="3"><span style="{{ o.st }}">{{ o.t }}</span></sc-for></span></sc-for>
 </div>
 </sc-if>
@@ -142,8 +152,8 @@ button{font:inherit;cursor:pointer}
 </aside>
 
 <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
-<div style="display:flex;align-items:flex-end;gap:12px;padding:14px 20px 0;background:#E6E9EE;border-bottom:1px solid #D3D8DF;flex-wrap:wrap">
-<div style="display:flex;gap:4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" style="{{ t.st }}">{{ t.n }}</button></sc-for></div>
+<div style="display:flex;align-items:flex-end;gap:12px;padding:12px 20px 0;background:#E6E8EB;border-bottom:1px solid #C9CDD2;flex-wrap:wrap;position:relative;z-index:2">
+<div style="display:flex;gap:2px;align-items:flex-end"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" style="{{ t.st }}">{{ t.n }}</button></sc-for></div>
 <div style="flex:1"></div>
 <div style="display:flex;align-items:center;gap:6px;padding-bottom:8px;flex-wrap:wrap">
 <span style="display:flex;align-items:center;gap:6px;color:#6B7A90;padding:0 6px"><span style="width:6px;height:6px;border-radius:50%;background:#F0642D"></span>Rechnet Kennzahlen …</span>
@@ -154,7 +164,7 @@ button{font:inherit;cursor:pointer}
 <button class="tb" aria-label="Hilfe" style="background:#fff;border:1px solid #D3D8DF;border-radius:3px;padding:4px 10px;color:#14284B">?</button>
 </div>
 </div>
-<div style="flex:1;overflow:auto;padding:28px;display:flex;justify-content:center;align-items:flex-start;gap:24px;flex-wrap:wrap">
+<div style="flex:1;overflow:auto;padding:28px;display:flex;justify-content:center;align-items:flex-start;gap:24px;flex-wrap:wrap;background:#F4F5F7">
 <sc-if value="{{ isDos }}" hint-placeholder-val="{{ true }}">
 <sc-for list="{{ pages }}" as="p" hint-placeholder-count="2">
 <div style="width:340px;height:481px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
@@ -188,11 +198,11 @@ button{font:inherit;cursor:pointer}
 <script>
 // Dummy zum Durchklicken – ohne Funktion. Kleiner Nachbau der Design-Vorlage (Platzhalter {{ … }}, sc-if, sc-for).
 class Component {
-  constructor(p) { this.state = { tab: 'dos', sub: 'stil', sel: 'rd', proj: false, anh: false, asset: 'F&E', rad: '3 km' }; }
+  constructor(p) { this.state = { tab: 'mk', sub: 'stil', sel: 've', proj: false, anh: false, asset: 'F&E', rad: '3 km', pop: null, cols: {}, wd: {}, open: {} }; }
   renderVals() {
     const s = this.state, set = o => this.setState(o);
-    const tabSt = on => 'border:1px solid ' + (on ? '#D3D8DF' : 'transparent') + ';border-bottom:0;border-radius:9px 9px 0 0;padding:10px 22px;font-weight:600;font-size:13px;margin-bottom:-1px;' + (on ? 'background:#fff;color:#14284B;box-shadow:0 -3px 10px rgba(20,40,75,.10)' : 'background:#D9DDE4;color:#5A6B85;box-shadow:inset 0 -3px 6px rgba(20,40,75,.06)');
-    const subSt = on => 'border:1px solid ' + (on ? '#DDE1E7' : 'transparent') + ';border-bottom:0;border-radius:7px 7px 0 0;padding:6px 16px;font-weight:500;font-size:12px;margin-bottom:-1px;' + (on ? 'background:#fff;color:#14284B;box-shadow:0 -2px 6px rgba(20,40,75,.08)' : 'background:#EEF0F3;color:#5A6B85');
+    const tabSt = on => 'border:1px solid ' + (on ? '#BFC4CA' : '#C9CDD2') + ';border-bottom:0;border-radius:7px 7px 0 0;font-size:12px;letter-spacing:.04em;position:relative;margin-bottom:-1px;' + (on ? 'background:#F4F5F7;color:#0A0A0A;font-weight:700;padding:8px 22px 10px;box-shadow:0 -3px 10px rgba(0,0,0,.16);z-index:3' : 'background:#D7DADF;color:#5A5F64;font-weight:600;padding:8px 22px 9px;box-shadow:2px -1px 4px rgba(0,0,0,.10)');
+    const subSt = on => 'flex:1;border:1px solid #C9CDD2;border-bottom:0;border-radius:7px 7px 0 0;font-size:11px;letter-spacing:.04em;position:relative;margin-bottom:-1px;' + (on ? 'background:#fff;color:#0A0A0A;font-weight:700;padding:7px 6px 9px;box-shadow:0 -3px 8px rgba(0,0,0,.12);z-index:2;border-color:#BFC4CA' : 'background:#D7DADF;color:#5A5F64;font-weight:600;padding:7px 6px 8px;box-shadow:2px -1px 4px rgba(0,0,0,.10)');
     const pillSt = on => 'border:1px solid ' + (on ? '#8E9BAD' : '#E1E5EA') + ';background:' + (on ? '#EEF2F7' : '#fff') + ';color:' + (on ? '#14284B' : '#4A5870') + ';border-radius:2px;padding:2px 7px;font-size:11px;font-weight:' + (on ? 600 : 400);
     const pill = (t, on) => ({ t, st: pillSt(on) });
     const val = t => ({ t, st: 'border:1px solid #D3D8DF;border-radius:2px;padding:2px 7px;font-size:11px;min-width:34px;font-variant-numeric:tabular-nums' });
@@ -224,22 +234,46 @@ class Component {
       ['', 've', 'Vegetation', 'Punktraster', 1, '#A9C98A', null, '', 80, 0, 'fpx', 'Bestandteile', ['Wald', 'Parks', 'Wiesen und Felder', 'Bäume', 'Grün aus Luftbild'], '2.000.000'],
       ['TOPOGRAPHIE', 'hs', 'Schummerung', 'braun', 1, '#B7A58C', null, '', 80, 0, 'f', 'Farbton', ['grau', 'braun', 'grün'], '25.000.000'],
       ['', 'hl', 'Höhenlinien', '', 0, null, '#C9B79C', '0,1', 100, 1, 'sl', 'Abstand', ['5 m', '10 m', '25 m', 'auto'], '100.000']];
-    const sw = c => c ? 'width:16px;height:12px;border-radius:1px;border:1px solid #CDD3DB;background:' + c : 'width:16px;height:12px;border-radius:1px;border:1px dashed #E1E5EA';
-    const eye = on => 'width:11px;height:11px;border-radius:2px;box-sizing:border-box;' + (on ? 'background:#3D4A5E' : 'border:1px solid #B9C2CF');
-    const rows = L.map(([g, id, n, sub, on, f, st, w, op, lb]) => ({ g, head: !!g, n, sub, w: st ? w : '–', op: op + ' %', pick: () => set({ sel: id }),
-      rowSt: 'width:100%;display:grid;grid-template-columns:18px minmax(0,1fr) 40px 58px 42px 22px;gap:0 8px;align-items:center;border:0;text-align:left;padding:4px 8px;color:#14284B;' + (s.sel === id ? 'background:#EEF2F7;box-shadow:inset 2px 0 0 #255AA8' : 'background:none'),
-      eye: eye(on), fill: sw(f), str: 'width:14px;height:0;border-top:' + (st ? '3px solid ' + st : '1px dashed #E1E5EA'), lbl: 'font-weight:500;font-size:11px;color:' + (lb ? '#3D4A5E' : '#D3D8DF') }));
+    const sw = c => c ? 'width:22px;height:14px;padding:0;border-radius:1px;border:1px solid #CDD3DB;background:' + c : 'width:22px;height:14px;padding:0;border-radius:1px;border:1px dashed #E1E5EA;background:none';
+    const eye = on => 'width:11px;height:11px;border-radius:2px;box-sizing:border-box;flex:none;' + (on ? 'background:#3D4A5E' : 'border:1px solid #B9C2CF');
+    const fOf = r => s.cols[r[1] + 'f'] || r[5], sOf = r => s.cols[r[1] + 's'] || r[6], wOf = r => s.wd[r[1]] || r[7];
+    const NEUTRAL = ['#000000', '#1E1E1E', '#3C4044', '#5A5F64', '#7E8388', '#A3A9AE', '#C4C7CB', '#D5D8DC', '#E3E5E8', '#FFFFFF'];
+    const PALROWS = [['Blau', ['#0B2545', '#13315C', '#1D4278', '#255AA8', '#3A6FBF', '#5B8BD0', '#86A8DD', '#AFC6EA', '#D3E0F4', '#EAF0FA']],
+      ['Grün · Natur', ['#2E4A2C', '#3F5E35', '#56743F', '#6E8A4B', '#86A05C', '#9FB474', '#B7C78F', '#CCD8AC', '#DFE7CB', '#EFF3E4']],
+      ['Sand · Braun', ['#4A3624', '#6B4E33', '#8B6A47', '#A8865E', '#C2A27A', '#D4B994', '#E2CCAA', '#ECDCC2', '#F4EAD9', '#FAF5EC']],
+      ['Signal', ['#9E2A2B', '#C0392B', '#E8604C', '#E67E22', '#F5A04A', '#F1C40F', '#F9DF74', '#D63384', '#EF85B5', '#F8C9DD']]];
+    const P = s.pop, PR = P ? L.find(x => x[1] === P.id) : null, pcur = PR ? (P.part === 'f' ? fOf(PR) : sOf(PR)) : '';
+    const pal = [{ h: 'Grau', c: '' }].concat(NEUTRAL.map(c => ({ c })), ...PALROWS.map(([h, cs]) => [{ h, c: '' }].concat(cs.map(c => ({ c })))))
+      .map(o => o.c ? Object.assign(o, { pick: () => set({ cols: Object.assign({}, s.cols, { [P.id + P.part]: o.c }) }), st: 'height:18px;padding:0;border:0;border-radius:1px;background:' + o.c + (o.c === pcur ? ';outline:2px solid #0A0A0A;outline-offset:1px' : '') + (o.c === '#FFFFFF' ? ';box-shadow:inset 0 0 0 1px #D5D8DC' : '') }) : o);
+    const widths = ['0,1', '0,25', '0,35', '0,5', '0,7', '1,0'].map(t => ({ t, pick: () => P && set({ wd: Object.assign({}, s.wd, { [P.id]: t }) }), st: pillSt(PR && wOf(PR) === t) }));
+    const rows = L.map(r => { const [g, id, n, sub, on, f0, st0] = r, f = fOf(r), st = sOf(r), open = P && P.id === id;
+      return { g, head: !!g, n, sub, w: st0 ? wOf(r) : '–', pick: () => set({ sel: id, pop: null }),
+        popF: () => f0 ? set({ sel: id, pop: open && P.part === 'f' ? null : { id, part: 'f' } }) : null,
+        popS: () => st0 ? set({ sel: id, pop: open && P.part === 's' ? null : { id, part: 's' } }) : null,
+        close: () => set({ pop: null }), popOpen: !!open, popStroke: !!(open && P.part === 's'), popT: open ? (P.part === 'f' ? 'Flächenfarbe · ' + n : 'Kontur · ' + n) : '', cur: open ? pcur : '#fff',
+        rowSt: 'display:grid;grid-template-columns:18px minmax(0,1fr) 46px 86px;gap:0 8px;align-items:center;padding:3px 8px;' + (s.sel === id ? 'background:#EEF2F7;box-shadow:inset 2px 0 0 #255AA8' : ''),
+        eye: eye(on), fill: sw(f), str: 'width:16px;height:0;border-top:' + (st ? Math.max(1, Math.round(parseFloat(wOf(r).replace(',', '.')) * 5)) + 'px solid ' + st : '1px dashed #E1E5EA') }; });
     const X = L.find(x => x[1] === s.sel), cap = X[10];
-    const pal = ['#FFFFFF', '#E4E7EB', '#B9C2CF', '#5E6670', '#14284B', '#255AA8', '#9CC3E6', '#A9C98A', '#F0642D', '#F2C94C'];
-    const col = c => ({ t: '', st: 'width:15px;height:15px;border-radius:1px;border:1px solid #CDD3DB;background:' + c + (c === X[5] || c === X[6] ? ';outline:1px solid #14284B;outline-offset:1px' : '') });
-    const sec = (t, ok, f) => ({ t, ok, f, na: ok ? '' : 'für diese Ebene nicht verfügbar', hSt: 'font:600 10px Inter, sans-serif;letter-spacing:.08em;color:' + (ok ? '#3D4A5E' : '#C3CAD4') });
-    const secs = [
-      sec('FLÄCHE', cap.includes('f'), [{ k: 'Farbe', v: pal.map(col) }, { k: 'Deckkraft', v: [val(X[8] + ' %'), { t: '', st: 'flex:1;min-width:110px;height:2px;background:linear-gradient(90deg,#3D4A5E ' + X[8] + '%,#DDE1E7 0)' }] }].concat(cap.includes('p') ? [{ k: 'Muster', v: ['Fläche', 'Punkte', 'Schraffur', 'Halbton fein', 'Halbton grob'].map((t, i) => pill(t, i === 0)) }] : [])),
-      sec('KONTUR', cap.includes('s'), [{ k: 'Farbe', v: pal.slice(0, 6).map(col) }, { k: 'Stärke', v: ['0,1', '0,25', '0,35', '0,5', '0,7', '1,0'].map(t => pill(t, t === X[7])) }, { k: 'Linie', v: [pill('durchgezogen', true), pill('gestrichelt', false), pill('weißer Rand', false)] }]),
-      sec('DARSTELLUNG', cap.includes('m'), [{ k: 'Zeichnen als', v: ['Linie', 'Fläche', 'Kontur', 'beides'].map(t => pill(t, t === 'beides')) }]),
-      sec('BESCHRIFTUNG', cap.includes('l'), [{ k: 'Größe · Stil', v: [val('7 pt'), pill('Versalien', false), pill('fett', false)] }, { k: 'Hintergrund', v: [pill('aus', false), pill('Rechteck', true), pill('50 %', false)] }]),
-      sec('EFFEKTE', cap.includes('x'), [{ k: 'Schatten', v: [pill('aus', false), pill('außen', X[1] === 'bd'), pill('innen', X[1] === 'wa')] }, { k: 'Stärke', v: [val('40 %')] }]),
-      sec(X[11].toUpperCase(), true, [{ k: 'zeigen', v: X[12].map((t, i) => pill(t, i < 2)) }])];
+    const mini = c => ({ t: '', st: 'width:14px;height:14px;border-radius:1px;border:1px solid #CDD3DB;background:' + c });
+    const opts = (a, cur) => a.map(t => pill(t, t === cur));
+    const sec = (t, sum, f) => ({ t, sum, f });
+    const S = [];
+    if (cap.includes('f')) S.push(sec('FLÄCHE', 'Farbe und Deckkraft · ' + X[8] + ' %', [{ k: 'Farbe', v: [mini(fOf(X)), note('in der Zeile oben ändern')] }, { k: 'Deckkraft', v: [val(X[8] + ' %'), { t: '', st: 'flex:1;min-width:110px;height:2px;background:linear-gradient(90deg,#3D4A5E ' + X[8] + '%,#DDE1E7 0)' }] }].concat(cap.includes('p') ? [{ k: 'Muster', v: opts(['Fläche', 'Punkte', 'Schraffur', 'Halbton fein', 'Halbton grob'], X[1] === 've' ? 'Punkte' : 'Fläche') }] : [])));
+    if (cap.includes('s')) S.push(sec('KONTUR', wOf(X) + ' mm', [{ k: 'Linie', v: opts(['durchgezogen', 'gestrichelt', 'weißer Rand'], 'durchgezogen') }]));
+    if (cap.includes('m')) S.push(sec('DARSTELLUNG', 'beides', [{ k: 'Zeichnen als', v: opts(['Linie', 'Fläche', 'Kontur', 'beides'], 'beides') }]));
+    if (cap.includes('l')) S.push(sec('BESCHRIFTUNG', '7 pt · Rechteck', [{ k: 'Größe · Stil', v: [val('7 pt'), pill('Versalien', false), pill('fett', false)] }, { k: 'Farbe', v: [mini('#14284B')] }, { k: 'Hintergrund', v: opts(['aus', 'Rechteck', '50 %'], 'Rechteck') }]));
+    if (cap.includes('x')) S.push(sec('EFFEKTE', X[1] === 'wa' ? 'Schatten innen' : 'Schatten außen', [{ k: 'Schatten', v: opts(['aus', 'außen', 'innen'], X[1] === 'wa' ? 'innen' : 'außen') }, { k: 'Stärke', v: [val('40 %')] }]));
+    const EXTRA = { ve: [
+        sec('STIMMUNG', 'Punktraster', [{ k: 'Stimmung', v: opts(['Bäume', 'Halbton', 'Fläche', 'Punktraster', 'Pastell', 'Karte', 'Grau'], 'Punktraster') }]),
+        sec('WALD', 'Kronendach an', [{ k: 'Farbe', v: [mini('#6E8A4B')] }, { k: 'Kronendach', v: opts(['an', 'aus'], 'an') }, { k: 'Raster', v: [val('5 m')] }]),
+        sec('PARKS UND GÄRTEN', 'Grün aus Luftbild', [{ k: 'Farbe', v: [mini('#9FB474')] }, { k: 'Gärten', v: opts(['aus', 'Tönung', 'Grün aus Luftbild'], 'Grün aus Luftbild') }]),
+        sec('WIESEN UND FELDER', 'folgt Parks', [{ k: 'Farbe', v: [mini('#DFE7CB')] }, { k: 'Kopplung', v: opts(['folgt Parks', 'eigene Farbe'], 'folgt Parks') }]),
+        sec('BÄUME', 'Dichte 60 % · OSM', [{ k: 'Quelle', v: opts(['OpenStreetMap', 'Luftbild (CIR)'], 'OpenStreetMap') }, { k: 'Dichte', v: [val('60 %')] }, { k: 'Größe', v: [val('8 m')] }, { k: 'Varianz', v: [val('30 %')] }, { k: 'Baumgruppen', v: opts(['bündeln', 'einzeln'], 'bündeln') }, { k: 'Tonvariation', v: opts(['an', 'aus'], 'an') }])] };
+    const SP = sec(X[11].toUpperCase(), X[12].slice(0, 2).join(', '), [{ k: 'zeigen', v: X[12].map((t, i) => pill(t, i < 2)) }]);
+    const all = (EXTRA[X[1]] || [SP]).concat(S), defOpen = n => n === 0;
+    const isO = (t, i) => s.open[X[1] + t] != null ? s.open[X[1] + t] : defOpen(i);
+    const secs = all.map((x, i) => Object.assign(x, { open: isO(x.t, i), arrow: isO(x.t, i) ? '▾' : '▸', tog: () => set({ open: Object.assign({}, s.open, { [X[1] + x.t]: !isO(x.t, i) }) }) }));
+    const allOpen = () => set({ open: Object.assign({}, s.open, ...all.map(x => ({ [X[1] + x.t]: true }))) }), allShut = () => set({ open: Object.assign({}, s.open, ...all.map(x => ({ [X[1] + x.t]: false }))) });
     const M = [['ERREICHBARKEIT', 'Fahrzeiten 10 · 20 · 30 min', 'Isochronen', 0, '#B9C2CF'], ['', 'Radius 1 und 3 km', 'Kreise', 1, '#14284B'],
       ['FUNKTIONEN IM UMFELD', 'Nahversorgung', 'Gebäude + Häufung', 1, '#7FA35B'], ['', 'Bildung', 'Gebäude + Häufung', 1, '#F2C94C'], ['', 'Gesundheit', 'Gebäude', 0, '#D9757A'], ['', 'Gastronomie', 'Gebäude', 1, '#B7A58C'],
       ['HERVORHEBUNGEN', 'Rudower Chaussee', 'Straße', 1, '#F0642D'], ['', 'S-Bahn S45/S46', 'Bahnlinie', 1, '#255AA8'],
@@ -248,7 +282,7 @@ class Component {
     const pages = [{ k: 'FORSCHUNG & ENTWICKLUNG', t: 'Adlershof', no: 'Seite 1' }, { k: 'MAKROLAGE', t: 'Berlin · Region', no: 'Seite 2' }].concat(s.anh ? [{ k: 'ANHANG', t: 'Bewertung je Faktor', no: 'Anhang' }] : []);
     const isMap = s.tab !== 'dos';
     return { tabs, subs, assets, radii, extras, projects, blatt, rows, secs, maps, pages, scale, isMap, isDos: !isMap,
-      subBlatt: s.sub === 'blatt', subStil: s.sub === 'stil', subMap: s.sub === 'map', selN: X[2], minSc: X[13],
+      subBlatt: s.sub === 'blatt', subStil: s.sub === 'stil', subMap: s.sub === 'map', selN: X[2], minSc: X[13], pal, widths, allOpen, allShut,
       projOpen: s.proj, anhang: s.anh, toggleProj: () => set({ proj: !s.proj }), toggleAnh: () => set({ anh: !s.anh }) };
   }
   setState(o) { Object.assign(this.state, o); paint(); }
