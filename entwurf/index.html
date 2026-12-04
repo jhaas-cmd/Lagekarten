@@ -6380,7 +6380,7 @@ return maplibregl$1;
   // dem Umfeld (Bürotypen ×2) und dem Wirtschaftsprofil des Kreises (Standortquotient − 1)
   const ZB = [['Finanzen & Versicherungen', /finanz|bank|versicher|börse|aufsicht/i], ['IT & Tech', /\bIT\b|tech|software|\bKI\b|telekom|halbleiter|mikroelektronik|e-commerce|photonik|optik/i],
     ['Life Science & Medizin', /life science|biotech|medizin|pharma/i], ['Beratung & Recht', /beratung|recht|justiz|kanzlei|unternehmensdienst|verbände/i], ['Medien & Kreativwirtschaft', /medien|werbung|\bTV\b|streaming|start-up|coworking|agentur/i],
-    ['Industrie & Engineering', /automotive|engineering|ingenieur|produktion|industrie|antrieb|elektro|energie/i], ['Luft- und Raumfahrt', /luft|raumfahrt|verteidigung/i]];
+    ['Industrie & Engineering', /automotive|engineering|ingenieur|produktion|industrie|antrieb|elektro|energie/i], ['Luft- und Raumfahrt', /luft|raumfahrt|verteidigung|aerospace|defen[cs]e/i]];
   function zielMieter() {
     const sc = {}, add = (txt, w) => ZB.forEach(([n, re]) => { if (re.test(txt)) sc[n] = (sc[n] || 0) + w; });
     cluNear(10).forEach(c => { const x = c.d - c.r; if (x <= 0) add(c.br, 3); else if (x <= 4) add(c.br, 1.5 * (1 - x / 4)); });
