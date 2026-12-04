@@ -580,7 +580,7 @@ return maplibregl$1;
   .wiz .wz-step > button { margin: 4px 0 10px; }
   .eabox .ealist { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; } .eabox .ealist div { display: flex; gap: 6px; align-items: baseline; font-size: 12px; padding: 4px 6px; background: #F4F7FC; border-radius: 6px; }
   .eabox .ealist div b { flex: 1; font-weight: 600; } .eabox .ealist div small { color: #6A7486; } .eabox .ealist div button { border: 0; background: none; cursor: pointer; color: #8A97AB; font-size: 14px; padding: 0 2px; }
-  body:not(.kza-buero) #kzEa { display: none; } #wzDots i.wzd9 { display: none; } #wzDots.d9 i.wzd9 { display: inline-block; }
+  body:not(.kza-buero) #kzEa { display: none; } body:not(.kza-tech) #xt_pow { display: none; } #wzDots i.wzd9 { display: none; } #wzDots.d9 i.wzd9 { display: inline-block; }
   .wiz #wzBrwNA.on { border-color: #14284B; background: #EEF2F8; color: #14284B; font-weight: 600; } .wiz #wzBrwNA.on::before { content: '✓ '; color: #F0642D; }
   .wiz .wz-warn { font-size: 12px; color: #B3261E; background: #FCEDEC; border-radius: 8px; padding: 7px 10px; margin: 0; }
   .kzrep .prx { color: #C0392B; font-weight: 600; }
@@ -697,6 +697,7 @@ return maplibregl$1;
       <button id="srcTestGo">Datenquellen am Projektort prüfen</button>
       <div id="srcTestOut" class="srctest"></div>
       <p class="hint">Prüft, welche freien Luftbild- und Satellitendienste in diesem Browser laden und sich in die Karte übernehmen lassen. Gezeigt wird je ein Ausschnitt von ca. 400 × 400 m um den Projektpunkt. Grün = nutzbar, Rot = gesperrt oder kein Bild.</p>
+      <button id="bbaTestGo" style="margin-top:10px">Technische Infrastruktur prüfen (Breitbandatlas, Umspannwerk, Rechenzentren)</button><pre id="bbaTestOut" class="hint" style="white-space:pre-wrap;max-height:260px;overflow:auto"></pre>
       <button id="infTestGo" style="margin-top:10px">Einrichtungen am Projektort prüfen (OpenStreetMap)</button><pre id="infTestOut" class="hint" style="white-space:pre-wrap;max-height:260px;overflow:auto"></pre>
       <button id="mpGo" style="margin-top:10px">Marktprüfung: Was erklärt die Miete? (Umkreis 6 km)</button><pre id="mpOut" class="hint" style="white-space:pre-wrap;max-height:320px;overflow:auto"></pre>
       <button id="prTestGo" style="margin-top:10px">Planungsrecht-Dienste am Projektort prüfen</button>
@@ -747,6 +748,11 @@ return maplibregl$1;
           <label class="f">oder Freitext<input type="text" id="brwT" placeholder="z. B. nicht frei verfügbar – muss eingeholt werden"></label>
           <button id="brwNA" style="font-size:11px">„nicht frei verfügbar“ eintragen</button>
           <p class="hint">Der Knopf öffnet das amtliche Portal des Bundeslands: in Bayern den BayernAtlas direkt am Projektort mit Bodenrichtwerten, in Baden-Württemberg BORIS-BW, sonst BORIS-D (die Adresse liegt dann in der Zwischenablage). ATLAS liest dort nichts automatisch aus – den Wert bitte hier eintragen, er erscheint im Dossier.</p></div></div>
+<div class="tier xt" id="xt_pow"><button class="xh"><b>Stromanschluss</b><span class="xs" id="xs_pow"></span><i>bearbeiten</i></button><div class="xb">
+          <div class="row"><label class="f">freie Kapazität MW<input type="number" id="powMW" min="0" step="0.5"></label><label class="f">Stand<input type="text" id="powD" placeholder="12/2026"></label></div>
+          <label class="f">Quelle<input type="text" id="powS" placeholder="z. B. Kapazitätskarte Netze BW, Umspannwerk …"></label>
+          <button id="powOpen" style="font-size:11px">Netzbetreiber finden (VNBdigital)</button>
+          <p class="hint">Die Netzbetreiber veröffentlichen die freie Anschlusskapazität je Umspannwerk (Hoch-/Mittelspannung) in eigenen Karten, monatlich aktualisiert. ATLAS findet das nächste Umspannwerk automatisch; die freie Kapazität ist ein freiwilliger Eintrag und fließt dann in die Bewertung ein.</p></div></div>
 <div class="tier eabox xt" id="kzEa"><button class="xh"><b>Eigene Arbeitgeber</b><span class="xs" id="xs_ea"></span><i>bearbeiten</i></button><div class="xb">
           <div class="row"><label class="f">Unternehmen / Institution<input type="text" class="eaN" placeholder="z. B. dm-drogerie markt Zentrale"></label></div>
           <div class="row"><label class="f">Branche<input type="text" class="eaI" placeholder="z. B. Handel"></label><label class="f">Beschäftigte<input type="number" class="eaE" min="0" step="100" placeholder="optional"></label><button class="eaAdd">Hinzufügen</button></div>
@@ -4952,6 +4958,19 @@ return maplibregl$1;
   $('mpGo').onclick = async () => { const o = $('mpOut'), b = $('mpGo'); b.disabled = true;
     try { await marktPruefung(o); try { await navigator.clipboard.writeText(o.textContent); o.textContent += '\n(Bericht in die Zwischenablage kopiert)'; } catch (e) {} }
     catch (e) { o.textContent += '\nFehler: ' + e.message; } b.disabled = false; };
+  $('bbaTestGo').onclick = async () => {
+    const out = $('bbaTestOut'), lines = [], log = t => { lines.push(t); out.textContent = lines.join('\n'); };
+    if (P.lon == null) { log('Kein Projektpunkt gesetzt.'); return; }
+    log('ATLAS · Technische Infrastruktur · ' + new Date().toLocaleString('de-DE') + ' · Punkt ' + P.lat.toFixed(5) + ', ' + P.lon.toFixed(5));
+    try { const C = await bbaCaps(log, true);
+      log('Ebenen 100-m-Raster mit Glasfaser/5G: ' + C.L.filter(l => /100\s*m|100m/i.test(l.n + ' ' + l.t) && /glasfaser|fttb|5G/i.test(l.n + ' ' + l.t)).slice(0, 14).map(l => l.n + (l.q ? ' (q)' : '')).join(' | '));
+      for (const k of ['fib', 'g5']) { try { const r = await bbaAt(C, k, P.lon, P.lat, log); log('  → ' + (r.pt ? 'versorgt' : 'nicht versorgt') + ' (' + r.how + ')'); } catch (e) { log('  ' + k + ': ' + e.message); } }
+    } catch (e) { log('Breitbandatlas: ' + e.message); }
+    try { const U = await substation(P.lon, P.lat); log('Umspannwerk: ' + (U.none ? 'keins bis 20 km' : (U.nm || 'ohne Name') + ' · ' + U.kv + ' kV · ' + fmtK(U.d) + ' · Betreiber ' + (U.op || '–'))); } catch (e) { log('Umspannwerk: ' + e.message); }
+    try { await DBC.set('pdb:fac:DE', { t: 0, v: [] }); const D = await dcNear(P.lon, P.lat); log('Rechenzentren (' + D.dcSrc + '): ' + (D.dc ? D.dc.nm + ' ' + fmtK(D.dc.d) : '–') + ' · Internetknoten: ' + (D.ix ? D.ix.nm + ' ' + fmtK(D.ix.d) : '–')); } catch (e) { log('Rechenzentren: ' + e.message); }
+    P.tech = null; if (techOn()) loadTech().catch(() => {});
+    try { await navigator.clipboard.writeText(lines.join('\n')); log('(Bericht in der Zwischenablage)'); } catch (e) {}
+  };
   $('infTestGo').onclick = async () => {
     const out = $('infTestOut'); if (!P.lon) { out.textContent = 'Kein Projektpunkt gesetzt.'; return; }
     const L = `${P.lat.toFixed(5)},${P.lon.toFixed(5)}`, here = [P.lon, P.lat], lines = ['ATLAS Einrichtungen-Test ' + new Date().toLocaleString('de-DE'), 'Projekt: ' + (P.name || '') + ' · ' + (P.place || '') + ' · ' + L];
@@ -5576,7 +5595,8 @@ return maplibregl$1;
   const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || (K.asset === 'logistik' && !Z.r50) || Z.zv !== 5 || !!(Z.wl && Z.wl.none && !Z.wl.v2) || berlinOld(); };
   const berlinOld = () => { const I = P.kz && P.kz.ink; return !!(I && /^11(?!000)/.test(String(I.ags || ''))); };   // alter Berlin-Bezirk statt Kreis 11000 → neu rechnen   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
-    const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero' || K.asset === 'fue'); try { eaRender(); } catch (e) {}
+    const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero' || K.asset === 'fue'); document.body.classList.toggle('kza-tech', /^(fue|light|logistik)$/.test(K.asset));
+    { const S = P.strom || {}; $('powMW').value = S.mw || ''; $('powD').value = S.d || ''; $('powS').value = S.src || ''; } try { eaRender(); } catch (e) {}
     $('kzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === K.asset));
     $('kzR').value = String(K.r); $('kzShowR').checked = !!K.showR; $('kzAnh').checked = !!K.anh;
     try { mmSync(); brwLabel(); } catch (e) {}
@@ -5592,7 +5612,12 @@ return maplibregl$1;
     put('xs_mm', +M.v > 0 || M.t, +M.v > 0 ? '✓ ' + fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : M.t ? '✓ Text' : 'offen');
     put('xs_brw', +B.v > 0 || B.t, +B.v > 0 ? '✓ ' + fmtN(+B.v, 0, '') + ' €/m²' : B.t ? '✓ Text' : 'offen');
     put('xs_ea', E, E ? '✓ ' + E + ' eingetragen' : 'offen');
+    const S = P.strom || {}; put('xs_pow', +S.mw > 0, +S.mw > 0 ? '✓ ' + fmtN(+S.mw, 1, 'MW') : 'offen');
   }
+  // Stromanschluss (4.12.2026): freie Kapazität als eigener Eintrag
+  ['powMW', 'powD', 'powS'].forEach(id => $(id).onchange = () => { const mw = parseFloat($('powMW').value); P.strom = { mw: isFinite(mw) && mw > 0 ? mw : null, d: $('powD').value.trim(), src: $('powS').value.trim() }; snap(); renderKz(); xtSync(); });
+  $('powOpen').onclick = async () => { const adr = addrLines().line || ''; window.open('https://www.vnbdigital.de/', '_blank', 'noopener');
+    if (adr) { try { await navigator.clipboard.writeText(adr); status('VNBdigital geöffnet – Adresse in der Zwischenablage, dort in die Netzbetreibersuche einfügen.'); } catch (e) { status('VNBdigital geöffnet – Adresse: ' + adr); } } };
   document.querySelectorAll('.xt > .xh').forEach(h => h.onclick = () => h.parentElement.classList.toggle('open'));
   $('sec_kzx').addEventListener('change', () => setTimeout(xtSync, 50)); $('sec_kzx').addEventListener('click', () => setTimeout(xtSync, 300));
   $('kzAnh').onchange = () => { kzSet().anh = $('kzAnh').checked; saveS(); document.body.classList.toggle('kzv-anh', kzSet().anh); if (kzOn) setTimeout(() => fitFazit($('kzRep').querySelector('.dv-anh')), 50); };
@@ -5658,6 +5683,7 @@ return maplibregl$1;
         later.push(wohnlageAt(cx, cy).then(w => { if (P.kz) { P.kz.wl = w; renderKz(); } }).catch(() => {}));
         if (!P.kz.city || P.kz.city.err || (P.kz.city.s && !P.kz.city.s.rq)) later.push(loadCity());
         if (empStale() || P.kz.emp.err) later.push(loadEmployers());
+        if (techOn() && techStale()) later.push(loadTech().catch(() => {}));
         if (infraStale()) later.push(loadInfra().catch(e => { P.kz.infraErr = true; renderKz(); }));
         if (!kpiOk()) later.push(computeKpi().then(() => renderKz()));
         if (!P.kz.ra || opt.ra) later.push(loadRA().then(() => { renderKz(); snap(); }));
@@ -5849,6 +5875,18 @@ return maplibregl$1;
     emp: () => { const E = P.kz && P.kz.emp, own = eaList().filter(e => e.d == null || e.d <= 10000); if ((!E || !E.list) && !own.length) return null;   // eigene Angaben zählen mit (Julius 2.12.)
       const ok = own.map(e => e.n.toLowerCase().slice(0, 8)), n = own.length + ((E && E.list) || []).filter(e => e.d <= 10000 && e.emp >= 500 && !EMP_NOT.test(e.n) && !ok.some(k => e.n.toLowerCase().startsWith(k))).length;
       return { p: Math.min(100, n * 5), val: n + ' im Umkreis 10 km', ref: 'voll ab 20 (je ≥ 500 Beschäftigte)', src: 'Wikidata' }; },
+    // Technische Infrastruktur (4.12.2026): Glasfaser am Punkt (sonst Gigabit-Anteil Gemeinde), Strom (Umspannwerk + eingetragene freie Kapazität), Rechenzentrum/Internetknoten
+    tech: (f) => { const I = techInfo(), T = I.T;
+      if (f.k === 'fib') { if (I.F && I.F.pt != null) return { p: I.F.pt ? 100 : 15, val: I.F.pt ? 'Glasfaser am Standort' : 'keine Glasfaser am Standort', ref: 'Breitbandatlas, 100-m-Raster', src: 'BNetzA Breitbandatlas' };
+        return I.gb && I.gb.v != null ? { p: Math.max(0, Math.min(100, I.gb.v)), val: fmtN(I.gb.v, 0, '%') + ' Gigabit', ref: (I.gb.lvl || 'Gemeinde') + ', Haushalte', src: 'INKAR' } : null; }
+      if (f.k === 'pow') { const U = I.U, mw = +(P.strom || {}).mw > 0 ? +P.strom.mw : null;
+        const pd = U ? (U.none ? 0 : 100 * Math.max(0, Math.min(1, (12000 - U.d) / 10000))) : null, pm = mw != null ? Math.max(0, Math.min(100, 20 + 80 * Math.log(mw / 0.5) / Math.log(20))) : null;
+        if (pd == null && pm == null) return null;
+        return { p: pm != null ? (pd != null ? (2 * pm + pd) / 3 : pm) : pd, val: (U && !U.none ? 'Umspannwerk ' + fmtK(U.d) : U ? 'kein Umspannwerk bis 20 km' : '') + (mw != null ? (U ? ' · ' : '') + fmtN(mw, 1, 'MW') + ' frei' : ''), ref: 'voll bis 2 km bzw. ab 10 MW', src: 'OpenStreetMap' + (mw != null ? ', eigene Angabe' : '') }; }
+      if (f.k === 'dc') { if (!T || (!T.dc && !T.ix)) return null; const lin = (d, a, b) => d == null ? 0 : 100 * Math.max(0, Math.min(1, (b - d) / (b - a)));
+        const p = Math.max(T.dc && !T.dc.none ? lin(T.dc.d, 3000, 40000) : 0, T.ix ? lin(T.ix.d, 10000, 120000) : 0);
+        return { p, val: [T.dc && !T.dc.none ? 'RZ ' + fmtK(T.dc.d) : '', T.ix ? 'Internetknoten ' + fmtK(T.ix.d) : ''].filter(Boolean).join(' · ') || 'kein RZ bis 60 km', ref: 'RZ voll bis 3 km, Internetknoten bis 10 km', src: T.dcSrc || '' }; }
+      return null; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
       return { p: 20 + 80 * Math.min(1, G.share / 0.25), val: fmtN(G.share * 100, 0, '%') + ' Gewerbe/Industrie', ref: 'voll ab 25 % im Umkreis 1 km', src: 'OpenStreetMap, Flächennutzung' }; },
     wres: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
@@ -5929,7 +5967,7 @@ return maplibregl$1;
     light: [
       { n: 'Erreichbarkeit', w: 40, f: [{ t: 'anb', key: 'as', w: 3, n: 'Autobahn-Anschlussstelle' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anb', key: 'zc', n: 'Großstadtzentrum' }, { t: 'mik', id: 'opv', n: 'ÖPNV-Halt' }, { t: 'anb', key: 'fh', w: 0.5, n: 'Flughafen' }] },
       { n: 'Wirtschaft & Arbeitsmarkt', w: 25, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }, { t: 'ink', id: 'wissind', span: 0.6, n: 'Wissensintensive Industrie' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }] },
-      { n: 'Standortumfeld', w: 20, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
+      { n: 'Standortumfeld', w: 20, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }, { t: 'tech', k: 'pow', w: 1.5, n: 'Stromanschluss' }, { t: 'tech', k: 'fib', w: 0.5, n: 'Glasfaser am Standort' }] },
       { n: 'Markt & Absatz', w: 15, f: [{ t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }] }
     ],
     logistik: [
@@ -5939,13 +5977,14 @@ return maplibregl$1;
       { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }] }
     ],
     fue: [   // Julius 3.12.: Cluster und Nähe zu Hochschulen/Forschung (Fraunhofer, Max-Planck …) zählen mehr als Zentralität; Anbindung und Mikrolage wie Büro
-      { n: 'Cluster & Forschungsumfeld', w: 40, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }] },
+      { n: 'Cluster & Forschungsumfeld', w: 35, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }] },
       { n: 'Erreichbarkeit', w: 25, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'anbT', key: 'as', a: 5, b: 20, n: 'Autobahn' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
       { n: 'Standort & Umfeld', w: 15, f: [{ t: 'bdens', n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }, { t: 'zent', any: true, w: 0.5, n: 'Nähe Zentrum' },
         { t: 'mik', id: 'gastro', u: [150, 600], w: 0.5, n: 'Gastronomie' }, { t: 'mik', id: 'nahv', u: [300, 1000], w: 0.5, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', u: [500, 2000], w: 0.5, n: 'Hotel' }, { t: 'mik', id: 'kita', u: [400, 1200], w: 0.5, n: 'Kita' }] },
       { n: 'Talente & Wirtschaft', w: 10, f: [{ t: 'ink', id: 'stud', span: 1, kreis: true, n: 'Studierende (Kreis)' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT und Naturwissenschaften' },
         { t: 'ink', id: 'wissind', span: 0.5, n: 'Wissensintensive Industrie' }, { t: 'trend', id: 'sva', span: 10, tr: true, w: 0.5, n: 'Beschäftigtenentwicklung' }] },
-      { n: 'Markt', w: 10, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, tr: true, n: 'Bürobeschäftigte' }, { t: 'grund', tr: true, n: 'Gründungen wissensintensiv' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }] }
+      { n: 'Markt', w: 10, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, tr: true, n: 'Bürobeschäftigte' }, { t: 'grund', tr: true, n: 'Gründungen wissensintensiv' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }] },
+      { n: 'Technische Infrastruktur', w: 10, f: [{ t: 'tech', k: 'fib', w: 2, n: 'Glasfaser am Standort' }, { t: 'tech', k: 'dc', n: 'Rechenzentrum / Internetknoten' }, { t: 'tech', k: 'pow', n: 'Stromanschluss' }] }   // 4.12.2026
     ]
   };
   const SCORE_FINAL = { wohnen: true, buero: true, fue: true, light: true, logistik: true };   // Gewerbe abgestimmt 1.12.2026 (noch ungetestet an Musterlagen)            // abgestimmte Schemata; übrige vorläufig
@@ -6535,6 +6574,15 @@ return maplibregl$1;
   function umfProfile() { const ty = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.bdens && P.kz.infra.items.bdens.ty; if (!ty) return [];
     return UMF_PROF.map(([ks, min, nm, lb]) => ({ n: ks.reduce((a, k) => a + (ty[k] || 0), 0), min, nm, lb })).filter(x => x.n >= x.min).sort((a, b) => b.n / b.min - a.n / a.min); }
   // Mikrolage Büro: Bürolage-Kacheln und Liste „Wer sitzt im Umfeld?“ (Nummern wie in der Karte)
+  // Kachel „Technische Infrastruktur“ (F&E: Glasfaser vorn; Light/Logistik: Strom vorn)
+  function techTile() {
+    const I = techInfo(), T = I.T; if (!T && !(I.gb && I.gb.v != null)) return '<div class="mbox none"></div>';
+    const fib = I.F && I.F.pt != null ? (I.F.pt ? 'Glasfaser ✓' : 'keine Glasfaser') : I.gb && I.gb.v != null ? 'Gigabit ' + fmtN(I.gb.v, 0, '%') : '';
+    const uw = I.U && !I.U.none ? 'Umspannwerk ' + fmtK(I.U.d) : '', dc = T && T.dc && !T.dc.none ? 'Rechenzentrum ' + fmtK(T.dc.d) : T && T.ix ? 'Internetknoten ' + fmtK(T.ix.d) : '';
+    const light = /^(light|logistik)$/.test(kzSet().asset), box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
+    if (light && uw) { const k = fmtK(I.U.d); return box(k.replace(/ (m|km)$/, ''), / km$/.test(k) ? 'km' : 'm', 'Umspannwerk 110 kV', [fib, dc].filter(Boolean).join(' · ')); }
+    return box(fib || '–', '', 'Technische Infrastruktur', [uw, dc].filter(Boolean).join(' · '));
+  }
   function bueroLageHtml() {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
@@ -6543,7 +6591,7 @@ return maplibregl$1;
     const dbox = (x, l) => x ? box(fmtK(x.d).replace(/ (m|km)$/, ''), / km$/.test(fmtK(x.d)) ? 'km' : 'm', l, esc(cut(x.n, 30))) : '<div class="mbox none"></div>';
     const tiles = fue ? dbox(W && W.f[0], 'Nächste Forschungseinrichtung') + dbox(W && W.h[0], 'Nächste Hochschule')
         + (W ? box(fmtN(W.all.filter(x => x.d <= 3000).length, 0, ''), '', 'Hochschulen und Forschung', 'im Umkreis 3 km') : '<div class="mbox none"></div>')
-        + (st ? box(fmtK(st.d).replace(/ (m|km)$/, ''), / km$/.test(fmtK(st.d)) ? 'km' : 'm', 'Nächster ÖPNV-Halt', esc(cut(String(st.nm || '').replace(/^.*·\s*/, ''), 30))) : '<div class="mbox none"></div>')
+        + techTile()
       : (n != null ? box(fmtN(n, 0, ''), '', 'Büros und Firmen', 'im Umkreis 500 m' + (B.n == null ? ' (Kartendaten)' : '')) : '<div class="mbox none"></div>')
       + (G.n1 != null ? box(fmtN(G.n1, 0, ''), '', 'Gastronomie', 'im Umkreis 1 km · ' + fmtN(G.n1 / Math.PI, 0, '') + ' je km²') : '<div class="mbox none"></div>')
       + (st ? box(fmtK(st.d).replace(/ (m|km)$/, ''), / km$/.test(fmtK(st.d)) ? 'km' : 'm', 'Nächster ÖPNV-Halt', esc(cut(String(st.nm || '').replace(/^.*·\s*/, ''), 30))) : '<div class="mbox none"></div>')
@@ -6648,7 +6696,7 @@ return maplibregl$1;
       sub: 'Betriebe nach abhängig Beschäftigten · Kreis · ' + ny + ' · Unternehmensregister', mid: [fmtN((N.k[ags][ny] || {}).NILA01 / 1000, 1, 'Tsd.'), 'BETRIEBE'] }) : '';
     // Zeitreihen: Unternehmensinsolvenzen und Einpendler als Index (Kreis, Region, Deutschland)
     const ser1 = (T, key, ys) => { if (!ys) return null; const o = {}; for (const y in ys) if (ys[y] && ys[y][key] != null) o[y] = ys[y][key]; return Object.keys(o).length > 1 ? o : null; };
-    const I = rgT('ins'), Pd = rgT('pend'), hI = Math.round(rh * 330 / 88);
+    const I = rgT('ins'), Pd = rgT('pend'), hI = Math.round(rh * 330 / 88 * 0.7);   // Julius 4.12.: niedriger (Platz für Erschließung)
     const sz = inkSer('zentral'), RGz = regionOf();
     const cI = sz ? tsChart('Arbeitsplatzzentralität', 'Beschäftigte am Arbeitsort je Beschäftigte am Wohnort · ' + sz.lvl + ', Region, DE · INKAR', sz.loc, RGz ? RGz.ser('zentral') : null, sz.de, { d: 2, locN: sz.lvl, h: hI, w: 330 }) : '';
     const cP = Pd && Pd.k[ags] ? tsChart('Einpendler', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte mit Wohnort außerhalb des Kreises · 30.6.', ser1(Pd, 'PEN081', Pd.k[ags]), ser1(Pd, 'PEN081', rgRegSum(Pd, ags)), null, { idx: true, d: 0, locN: 'Kreis', h: hI, from: 2015, w: 330 }) : '';
@@ -6661,7 +6709,7 @@ return maplibregl$1;
     out.push({ cls: 'mp5 mpb', brk: true, h: secH('', 'Wirtschaft und Unternehmen', 'Branchen · Betriebe · Steuern · Pendler' + (x.pr ? ' · Planungsrecht' : '')) + leg
       + `<div class="mtiles">${tiles}</div>`
       + `<div class="m5"><div class="mgrid">${cB || NA('Beschäftigte nach Branchen', 150)}${pN || NA('Niederlassungen nach Größe', 150)}</div></div>`
-      + `<div class="m5"><div class="mgrid">${cI || NA('Arbeitsplatzzentralität', 150)}${cP || NA('Einpendler', 150)}</div></div>`
+      + `<div class="m5"><div class="mgrid">${cI || NA('Arbeitsplatzzentralität', 105)}${cP || NA('Einpendler', 105)}</div></div>`
       + '<div class="tsrc">Quelle: Regionaldatenbank Deutschland (Beschäftigtenstatistik, Unternehmensregister, Unternehmensdemografie, Realsteuervergleich) und INKAR · Region = Raumordnungsregion · Hebesatz-Mittel ungewichtet über die Gemeinden</div>'
       + (x.wt ? `<div class="m5x">${x.wt}</div>` : '') + (x.pr ? `<div class="m5x">${x.pr}</div>` : '') });
     return out;
@@ -7001,6 +7049,102 @@ return maplibregl$1;
     renderKz(); snap(); renderCalc();
   }
   loadPR = track('Planungsrecht', loadPR);
+  // ===================== Technische Infrastruktur (4.12.2026, F&E, Light Industrial, Logistik) =====================
+  // Glasfaser und 5G: Breitbandatlas der Bundesnetzagentur (WMS, 100-m-Raster; Sachauskunft, sonst Kartenbild am Punkt), Rückfall Gigabit-Anteil der Gemeinde (INKAR)
+  // Strom: nächstes Umspannwerk ab 110 kV aus OpenStreetMap (Betreiber = meist der Netzbetreiber); freie Kapazität nur als eigener Eintrag (P.strom)
+  // Rechenzentren und Internetknoten: PeeringDB (Rechenzentren, mit Internetknoten markiert), Rückfall OpenStreetMap (data_center)
+  // Ergebnis P.tech = {v, lon, lat, at, fib, g5, uw, dc, ix, …Err}
+  const BBA = ['https://breitbandatlas-wms.gigabitgrundbuch.online/WMS/Breitbandatlas', 'https://breitbandatlas-wms.gigabit-grundbuch.online/WMS/Breitbandatlas'];
+  const techOn = () => /^(fue|light|logistik)$/.test(kzSet().asset);
+  const techStale = () => { const T = P.tech; return P.lon != null && (!T || !samePt(T) || T.v !== 1 || (T.part && Date.now() - T.at > 6e5)); };
+  async function bbaCaps(log, fresh) {
+    const c = fresh ? null : await DBC.get('bba:caps'); if (c && Date.now() - c.t < 30 * 864e5) return c.v;
+    let last;
+    for (const u of BBA) { try {
+      const r = await fetchT(u + '?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0', 25000); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+      const L = [...x.getElementsByTagName('Layer')].map(l => { const kid = n => [...l.children].find(c => c.localName === n); return { n: kid('Name') ? kid('Name').textContent.trim() : '', t: kid('Title') ? kid('Title').textContent.trim() : '', q: l.getAttribute('queryable') === '1' }; }).filter(l => l.n);
+      const fmts = [...x.getElementsByTagName('GetFeatureInfo')].flatMap(g => [...g.getElementsByTagName('Format')].map(f => f.textContent.trim()));
+      const v = { wms: u, L, fmt: ['application/json', 'application/geo+json', 'text/xml', 'application/vnd.ogc.gml', 'text/html', 'text/plain'].find(f => fmts.includes(f)) || fmts[0] || null };
+      if (log) log('Dienst ' + u + ' · ' + L.length + ' Ebenen, davon ' + L.filter(l => l.q).length + ' abfragbar · Sachauskunft: ' + (v.fmt || 'keine'));
+      if (L.length) { DBC.set('bba:caps', { t: Date.now(), v }); return v; } throw new Error('keine Ebenen');
+    } catch (e) { last = e; if (log) log('Dienst ' + u + ': ' + e.message); } }
+    throw last || new Error('nicht erreichbar');
+  }
+  // Ebene im 100-m-Raster: Glasfaser (FTTB/H) bzw. 5G (alle Anbieter, außen)
+  const BBA_RE = { fib: [/glasfaser|fttb|ftth/i, /mobil|leerrohr|f[öo]rder/i], g5: [/5G/, /5G[\s_-]*SA|standalone|indoor|haushalt/i] };
+  function bbaLayer(C, k) {
+    const [re, not] = BBA_RE[k], s = l => l.n + ' ' + l.t, cand = C.L.filter(l => /100\s*m|100m/i.test(s(l)) && re.test(s(l)) && !not.test(s(l)));
+    return cand.find(l => /alle/i.test(s(l)) && !/haushalt/i.test(s(l))) || cand.find(l => /unternehmen|gewerbe/i.test(s(l))) || cand[0] || null;
+  }
+  async function bbaPixel(C, layer, lon, lat) {
+    const R = 6378137, X = lon * Math.PI / 180 * R, Y = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R, h = 25;
+    const r = await fetchT(C.wms + `?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${encodeURIComponent(layer)}&STYLES=&CRS=EPSG:3857&BBOX=${[X - h, Y - h, X + h, Y + h].join(',')}&WIDTH=5&HEIGHT=5&FORMAT=image/png&TRANSPARENT=TRUE`, 20000);
+    if (!r.ok) throw new Error('Kartenbild ' + r.status); const bl = await r.blob(); if (!/image/.test(bl.type)) throw new Error('Kartenbild: ' + bl.type);
+    const im = await createImageBitmap(bl), cv = document.createElement('canvas'); cv.width = cv.height = 5; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, 5, 5);
+    const d = g.getImageData(2, 2, 1, 1).data; return { a: d[3], rgb: [d[0], d[1], d[2]] };
+  }
+  async function bbaAt(C, k, lon, lat, log) {
+    const lay = bbaLayer(C, k); if (!lay) throw new Error('keine passende Ebene im 100-m-Raster');
+    if (log) log((k === 'fib' ? 'Glasfaser' : '5G') + ': Ebene „' + (lay.t || lay.n) + '“ (' + lay.n + ')' + (lay.q ? ', abfragbar' : ''));
+    if (lay.q && C.fmt) { try {
+      const f = await gfi({ wms: C.wms, fmt: C.fmt, src: 'Breitbandatlas' }, encodeURIComponent(lay.n), lon, lat);
+      if (log) log('  Sachauskunft: ' + f.length + ' Objekte' + (f.length ? ' · ' + JSON.stringify(f[0]).slice(0, 300) : ''));
+      const nums = f.flatMap(o => Object.entries(o).filter(([kk]) => !/id$|^id|gid|fid|objectid/i.test(kk)).map(([, v]) => parseFloat(String(v).replace(',', '.'))).filter(isFinite));
+      return { pt: f.length > 0 && (!nums.length || nums.some(n => n > 0)), how: 'Sachauskunft', lay: lay.t || lay.n, txt: f.length ? prTxt(f[0]) : '' };
+    } catch (e) { if (log) log('  Sachauskunft: ' + e.message); } }
+    const px = await bbaPixel(C, lay.n, lon, lat); if (log) log('  Kartenbild am Punkt: Deckkraft ' + px.a + ' · Farbe ' + px.rgb.join(','));
+    return { pt: px.a > 20, how: 'Kartenbild', lay: lay.t || lay.n, rgb: px.rgb };
+  }
+  async function substation(lon, lat) {
+    const e = await overpassQ(`[out:json][timeout:40];nwr["power"="substation"]["voltage"~"(110|220|380)000"](around:20000,${lat.toFixed(5)},${lon.toFixed(5)});out tags center qt;`);
+    const L = e.map(x => { const p = x.center || x, t = x.tags || {}; if (p.lat == null || t.frequency === '16.7' || /bahn/i.test((t.operator || '') + ' ' + (t.name || ''))) return null;
+      const kv = Math.max(0, ...String(t.voltage || '').split(/[;,]/).map(Number).filter(isFinite)) / 1000;
+      return { d: Math.round(crow([lon, lat], [p.lon, p.lat]) * 1000), nm: t.name || '', op: t.operator || '', kv, at: [+p.lon.toFixed(5), +p.lat.toFixed(5)] }; }).filter(Boolean).sort((a, b) => a.d - b.d);
+    return L[0] || { none: true, r: 20000 };
+  }
+  async function pdbFac() {
+    const c = await DBC.get('pdb:fac:DE'); if (c && Date.now() - c.t < 30 * 864e5) return c.v;
+    const r = await fetchT('https://www.peeringdb.com/api/fac?country=DE', 30000); if (!r.ok) throw new Error('PeeringDB ' + r.status);
+    const v = ((await r.json()).data || []).filter(f => f.latitude != null && f.longitude != null).map(f => [f.name, +f.latitude, +f.longitude, f.ix_count || 0, f.city || '']);
+    if (!v.length) throw new Error('PeeringDB leer'); DBC.set('pdb:fac:DE', { t: Date.now(), v }); return v;
+  }
+  async function dcNear(lon, lat) {
+    const here = [lon, lat], near = L => L.map(f => ({ nm: f.nm, d: Math.round(crow(here, f.at) * 1000), at: f.at, src: f.src })).sort((a, b) => a.d - b.d)[0] || null;
+    try { const F = (await pdbFac()).map(f => ({ nm: f[0] + (f[4] ? ' (' + f[4] + ')' : ''), at: [f[2], f[1]], ix: f[3] > 0, src: 'PeeringDB' }));
+      return { dc: near(F), ix: near(F.filter(f => f.ix)), dcSrc: 'PeeringDB' };
+    } catch (e) {
+      const el = await overpassQ(`[out:json][timeout:40];(nwr["telecom"="data_center"](around:60000,${lat.toFixed(5)},${lon.toFixed(5)});nwr["building"="data_center"](around:60000,${lat.toFixed(5)},${lon.toFixed(5)}););out tags center qt;`);
+      const F = el.map(x => { const p = x.center || x, t = x.tags || {}; return p.lat == null ? null : { nm: t.name || t.operator || 'Rechenzentrum', at: [p.lon, p.lat], src: 'OpenStreetMap' }; }).filter(Boolean);
+      return { dc: near(F) || { none: true, r: 60000 }, ix: null, dcSrc: 'OpenStreetMap' };
+    }
+  }
+  async function loadTech() {
+    const lon = P.lon, lat = P.lat, T = { v: 1, lon, lat, at: Date.now(), d: new Date().toLocaleDateString('de-DE') };
+    await Promise.all([
+      (async () => { try { const C = await bbaCaps(); T.fib = await bbaAt(C, 'fib', lon, lat); try { T.g5 = await bbaAt(C, 'g5', lon, lat); } catch (e) {} } catch (e) { T.fibErr = e.message; } })(),
+      (async () => { try { T.uw = await substation(lon, lat); } catch (e) { T.uwErr = e.message; } })(),
+      (async () => { try { Object.assign(T, await dcNear(lon, lat)); } catch (e) { T.dcErr = e.message; } })()
+    ]);
+    T.part = !!(T.fibErr || T.uwErr || T.dcErr);
+    if (P.lon !== lon || P.lat !== lat) return;
+    P.tech = T; renderKz(); snap();
+  }
+  loadTech = track('Technische Infrastruktur', loadTech);
+  // Textbausteine für Dossier (Erschließung) und Kachel
+  function techInfo() {
+    const T = P.tech && samePt(P.tech) ? P.tech : null, S = P.strom || {}, gb = (() => { try { return inkRaw('gbit'); } catch (e) { return null; } })();
+    const wait = !T ? (busyOn('Technische Infrastruktur') ? 'wird ermittelt …' : 'nicht ermittelt') : null;
+    const U = T && T.uw, F = T && T.fib;
+    const fibT = F && F.pt != null ? (F.pt ? 'Glasfaser (FTTB/H) am Standort verfügbar' : 'keine Glasfaser im 100-m-Raster am Standort') + (T.g5 && T.g5.pt ? ' · 5G' : '')
+      : gb && gb.v != null ? 'Gigabit-Anschluss ' + fmtN(gb.v, 0, '%') + ' der Haushalte (' + (gb.lvl || 'Gemeinde') + ')' : wait || 'nicht ermittelt';
+    const fibS = F && F.pt != null ? '© BNetzA, Breitbandatlas (100-m-Raster), ' + T.d : gb && gb.v != null ? 'INKAR (BBSR) – Breitbandatlas am Punkt ' + (T ? 'nicht erreichbar' : 'noch nicht abgefragt') : '';
+    const mw = +S.mw > 0 ? 'freie Kapazität ' + fmtN(+S.mw, 1, 'MW') + (S.d ? ' (Stand ' + esc(S.d) + ')' : '') : 'freie Kapazität nicht eingetragen';
+    const powT = U && !U.none ? 'Umspannwerk ' + (U.kv ? fmtN(U.kv, 0, 'kV') + ' ' : '') + '· ' + fmtK(U.d) + ' · ' + mw : U && U.none ? 'kein Umspannwerk ab 110 kV im Umkreis 20 km · ' + mw : (wait || 'nicht ermittelt') + ' · ' + mw;
+    const opT = U && !U.none && U.op ? esc(U.op) : U ? 'nicht ermittelt' : (wait || 'nicht ermittelt');
+    const dcT = T && (T.dc || T.ix) ? [T.dc && !T.dc.none ? 'Rechenzentrum ' + fmtK(T.dc.d) + ' (' + esc(cut(T.dc.nm, 32)) + ')' : 'kein Rechenzentrum bis 60 km', T.ix ? 'Internetknoten ' + fmtK(T.ix.d) : ''].filter(Boolean).join(' · ') : (wait || 'nicht ermittelt');
+    return { T, U, F, gb, fibT, fibS, powT, opT, dcT, dcS: T && T.dcSrc ? T.dcSrc + ', Luftlinie' : '', powS: (U && !U.none ? 'OpenStreetMap' : '') + (+S.mw > 0 ? (U && !U.none ? ' · ' : '') + 'Kapazität: ' + esc(S.src || 'eigene Angabe') : '') };
+  }
   function fazitAuto(sc) {
     if (!sc || sc.total == null) return '';
     const A = ANAME[sc.asset], th = sc.themes.filter(t => t.p != null).sort((a, b) => b.p - a.p);
@@ -7059,8 +7203,10 @@ return maplibregl$1;
     const prCell = (n, t, src) => `<td class="nm">${n}</td><td class="pv">${t}${src ? `<small>${src}</small>` : ''}</td>`;
     const prList = PR_ITEMS.map(([k, n]) => { const e = PR[k]; return prCell(n, e && e.t ? (k === 'fnp' && e.code && prConflict(e.code, kzSet().asset) ? `<span class="prx">${esc(e.t)} · passt nicht zur Nutzung</span>` : esc(e.t)) : '<span class="ng">nicht geprüft</span>', e && e.src ? esc(e.src) + (e.d ? ', ' + esc(e.d) : '') : ''); })
       .concat([prCell('Bodenrichtwert', B && +B.v > 0 ? fmtN(+B.v, 0, '€/m²') + (B.d ? ' · Stichtag ' + esc(B.d) : '') : B && B.t ? esc(B.t) : '<span class="ng">nicht eingetragen</span>', B && +B.v > 0 ? esc(B.src || 'BORIS') + ', eingetragen' : '')]);
+    if (techOn()) { const TI = techInfo(); prList.push(prCell('Stromanschluss', TI.powT, TI.powS), prCell('Netzbetreiber', TI.opT, TI.U && !TI.U.none && TI.U.op ? 'Betreiber Umspannwerk (OSM) · Kapazitätskarte über vnbdigital.de' : ''), prCell('Glasfaser', TI.fibT, TI.fibS), prCell('Rechenzentren', TI.dcT, TI.dcS)); }
     let prRows = ''; for (let i = 0; i < prList.length; i += 2) prRows += `<tr>${prList[i]}${prList[i + 1] || '<td></td><td></td>'}</tr>`;
-    const prHas = PR_ITEMS.some(([k]) => PR[k] && PR[k].t) || (B && (+B.v > 0 || B.t));
+    const prHas = PR_ITEMS.some(([k]) => PR[k] && PR[k].t) || (B && (+B.v > 0 || B.t)) || techOn();
+    const prName = techOn() ? 'Grundstück, Erschließung und Planungsrecht' : 'Grundstück und Planungsrecht';
     const prSub = P.prAuto && P.prAuto.items && Object.keys(P.prAuto.items).length ? 'automatisch abgefragt, manuell ergänzbar' : 'manuelle Angaben mit Quelle und Stand';
     const prTab = `<table class="dpr2">${prRows}</table><div class="tsrc">Angaben ohne Rechtsverbindlichkeit; maßgeblich sind die Unterlagen der Gemeinde.</div>`;
     // 5 Markt
@@ -7077,11 +7223,11 @@ return maplibregl$1;
         { n: 'Mietanstieg 5 Jahre', v: ix(AO.mt, AM.mt), t: (AO.mt >= 0 ? '+' : '') + fmtN(AO.mt, 1, '€/m²') + ' (Bund +' + fmtN(AM.mt, 1, '€') + ')' }].map(x => Object.assign(x, { v: x.v == null ? null : Math.min(300, x.v), col: x.v > 110 ? DC.hi : DC.loc })), { lw: 150, max: 320 })); }
     const M = (P.mm || {})[asset];
     const wtH = mItems.length || M ? `<div class="dsub">Weitere Marktkennzahlen</div><div class="dgrid">${mItems.join('')}</div>` + (M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>` : '') : '';
-    const prX = prHas ? `<div class="dsub">Grundstück und Planungsrecht <small>${prSub}</small></div>` + prTab : '';
+    const prX = prHas ? `<div class="dsub">${prName} <small>${prSub}</small></div>` + prTab : '';
     const MB = asset === 'wohnen' ? marketBlocks({ wt: wtH, pr: prX }) : /^(buero|fue)$/.test(asset) ? bueroBlocks({ pr: prX }) : [];
     if (MB.length) SEC.mkt.push(...MB);
     else if (/^(wohnen|buero|fue)$/.test(asset)) SEC.mkt.push({ brk: true, h: secH('', asset === 'wohnen' ? 'Markt' : 'Büromarkt', 'Kreis · Region · Deutschland') + (asset === 'wohnen' ? NA('Bauland, Mieten, Wohnungen und Haushalte', 300) : NA('Büroflächen, Bürobeschäftigte, Büroanteil, Wirtschaft und Unternehmen', 110)) });
-    else if (prHas) SEC.pr.push({ h: secH('04', 'Grundstück und Planungsrecht', prSub) + prTab });
+    else if (prHas) SEC.pr.push({ h: secH('04', prName, prSub) + prTab });
     if (!MB.length) {   // Gewerbe: Baulandpreise als Verlauf (mit Kaufwerten und Bodenrichtwert), Marktmiete aus eigener Eingabe
       const bc = baulChart(300), mmH = M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>`
         : `<p class="dnote ng"><b>Marktmiete ${esc(ANAME[asset])}:</b> nicht eingetragen – für ${esc(ANAME[asset])} gibt es keine frei verfügbaren Mieten; bei Bedarf aus Maklerbericht oder RIWIS ergänzen (01 Projekt → Lagekennzahlen).</p>`;
@@ -8694,6 +8840,7 @@ return maplibregl$1;
     if (kzStale()) runKz();
     else if (P.kz && infraStale() && !busyOn('Infrastruktur')) loadInfra().catch(() => {});
     if (!kzStale() && P.kz && empStale() && !busyOn('Arbeitgeber')) loadEmployers();
+    if (!kzStale() && P.kz && techOn() && techStale() && !busyOn('Technische Infrastruktur')) loadTech().catch(() => {});
     if (!kzStale() && P.kz && P.kz.ink && prStale() && !busyOn('Planungsrecht')) loadPR().catch(e => console.warn('Planungsrecht', e.message));
     if (!kzStale() && P.kz && (!P.kz.city || (P.kz.city.err && Date.now() - (P.kz.city.tried || 0) > 600000))) { if (P.kz.city) P.kz.city.tried = Date.now(); loadCity(); }
   }
