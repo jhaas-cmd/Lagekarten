@@ -5275,7 +5275,10 @@ return maplibregl$1;
   }
   const empStale = () => { const E = P.kz && P.kz.emp; return !E || !samePt(E) || E.v !== 4 || (kzSet().asset === 'fue' && wissStale()); };
   // F&E (3.12.2026): Hochschulen und Forschungseinrichtungen im Umkreis 15 km aus Wikidata – unabhängig von Overpass; Träger (Fraunhofer, Max-Planck …) über P749
-  const WISS_R = 15, WISS_NOT = /volkshochschule|musikschule|berufsschule|fahrschule|tanzschule|bibliothek|museum|archiv\b|gymnasium|grundschule/i;
+  const WISS_R = 15, WISS_NOT = /volkshochschule|musikschule|berufsschule|fahrschule|tanzschule|sprachschule|bibliothek|museum|archiv\b|gymnasium|grundschule|garten\b|denkmal|sammlung|heilpraktik|stadtakademie|bildungswerk|ausbildung|seminar|kunst|künste|musik|schauspiel|theater|kirche|evangelisch|katholisch/i;
+  // Julius' Prüfung 4.12. (Stachus: „Alter Botanischer Garten“, „Heilpraktiker-Ausbildung“): Einrichtung zählt nur mit eindeutigem Namen
+  const WISS_OK = { f: /institut|forschung|research|zentrum|center|centre|labor|\blab\b|fraunhofer|planck|helmholtz|leibniz|\bdlr\b|wista|akademie der wissenschaften|observatori|sternwarte|campus|universit|klinikum/i,
+    h: /universit|hochschule|fakultät|faculty|college|institut|\btum\b|\blmu\b|campus|school of/i };
   const WISS_TR = [[/fraunhofer/i, 'Fraunhofer'], [/max-planck/i, 'Max-Planck'], [/helmholtz/i, 'Helmholtz'], [/leibniz/i, 'Leibniz'], [/luft- und raumfahrt|\bDLR\b/i, 'DLR']];
   const wissStale = () => { const W = P.kz && P.kz.wiss; return !W || !samePt(W) || W.v !== 1; };
   async function loadResearch() {
@@ -5305,7 +5308,7 @@ return maplibregl$1;
       if (!L.length && X.d != null) L.push({ n: X.nm || (k === 'h' ? 'Hochschule' : 'Forschungseinrichtung'), k, d: X.d, tr: '' }); return L; };
     const o = osm('uni', 'h').concat(osm('forsch', 'f')); if (!WD && !o.length) return null;
     const key = t => String(t || '').toLowerCase().replace(/[^a-zäöüß0-9]/g, '').slice(0, 16), seen = new Set(), all = [];
-    for (const x of (WD || []).concat(o)) { if (!x.n || x.d == null) continue; const k = key(x.n); if (seen.has(k)) continue; seen.add(k);
+    for (const x of (WD || []).concat(o)) { if (!x.n || x.d == null || WISS_NOT.test(x.n) || !WISS_OK[x.k].test(x.n)) continue; const k = key(x.n); if (seen.has(k)) continue; seen.add(k);
       if (!x.tr) { const T = WISS_TR.find(([re]) => re.test(x.n)); if (T) x.tr = T[1]; } all.push(x); }
     all.sort((a, b) => a.d - b.d);
     return { all, h: all.filter(x => x.k === 'h'), f: all.filter(x => x.k === 'f'), R: WISS_R * 1000, full: !!WD, src: WD ? 'Wikidata und OpenStreetMap, Luftlinie' : 'OpenStreetMap, Luftlinie' };
@@ -7134,7 +7137,7 @@ return maplibregl$1;
       __opv: () => opvRow(),
       __wissF: () => { const W = wissAll(), x = W && W.f[0]; if (!x) return null; const t = fmtK(x.d); return kt(t.replace(/ (m|km)$/, ''), / km$/.test(t) ? 'km' : 'm', 'Forschungseinrichtung', esc(cut(x.n, 34))); },
       __wissH: () => { const W = wissAll(), x = W && W.h[0]; if (!x) return null; const t = fmtK(x.d); return kt(t.replace(/ (m|km)$/, ''), / km$/.test(t) ? 'km' : 'm', 'Hochschule', esc(cut(x.n, 34))); },
-      __lage: () => { const inC = cluNear(10).filter(c => c.in)[0], PF = umfProfile();
+      __lage: () => { const inC = cluNear(10).filter(c => c.in && (kzSet().asset !== 'fue' || /Wissens|Technologie/.test(c.typ)))[0], PF = kzSet().asset === 'fue' ? [] : umfProfile();   // F&E: nur Wissens-/Technologiecluster
         const big = (t, alt) => `<span class="${t.length > 13 ? 'sm' : ''}"${alt && alt !== t ? ` data-alt="${esc(alt)}"` : ''}>${esc(t)}</span>`;
         if (inC) return kt(big(cluTheme(inC), inC.br.split(/,\s*/)[0]), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
         if (PF.length) return kt(big(PF[0].nm.replace(/^.* und /, '')), '', 'Lage im Umfeld', `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
