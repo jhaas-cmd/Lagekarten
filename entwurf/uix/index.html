@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>ATLAS · Bedienung neu (Dummy)</title>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800;900&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#E6E9EE}
+button{font:inherit;cursor:pointer}
+.lr:hover{background:#F3F5F8}
+.tb:hover{background:#F3F5F8}
+</style>
+
+</head>
+<body>
+<div id="app"></div>
+<template id="tpl">
+<div style="display:flex;min-height:900px;height:900px;font-family:Inter, sans-serif;color:#14284B;font-size:12px">
+
+<aside style="width:460px;flex:none;background:#fff;border-right:1px solid #D3D8DF;display:flex;flex-direction:column;min-height:0;position:relative">
+<div style="display:flex;align-items:center;gap:10px;padding:16px 16px 12px">
+<svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="#14284B" stroke-width="1.5"></circle><path d="M17 2 L7 29 M17 2 L27 29" stroke="#14284B" stroke-width="3" fill="none"></path><path d="M27 29 L12 16" stroke="#F0642D" stroke-width="3"></path></svg>
+<div><div style="font:900 19px/1 Archivo, sans-serif;letter-spacing:.22em">ATLAS</div><div style="font-size:8px;letter-spacing:.2em;color:#6B7A90;margin-top:4px">AXPERON SITE ANALYSIS</div></div>
+</div>
+<button onClick="{{ toggleProj }}" style="margin:0 16px 12px;text-align:left;background:#fff;border:1px solid #D3D8DF;border-radius:3px;padding:7px 10px;display:flex;align-items:center;gap:10px;color:#14284B">
+<span style="flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"><b style="font-weight:600">Adlershof</b><span style="color:#6B7A90"> · Rudower Chaussee 17, Berlin</span></span><span style="color:#8A97AB">▾</span>
+</button>
+<sc-if value="{{ projOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;top:104px;left:16px;right:16px;z-index:5;background:#fff;border:1px solid #D3D8DF;border-radius:3px;box-shadow:0 8px 24px rgba(20,40,75,.14)">
+<div style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90;padding:8px 10px 4px">PROJEKTE</div>
+<sc-for list="{{ projects }}" as="p" hint-placeholder-count="3"><div class="lr" style="{{ p.st }}"><span>{{ p.n }}</span><span style="color:#8A97AB">{{ p.a }}</span></div></sc-for>
+<div style="border-top:1px solid #EEF0F3"></div>
+<div class="lr" style="padding:7px 10px;color:#255AA8;font-weight:500">Neues Projekt …</div>
+<div class="lr" style="padding:7px 10px">Ort ändern</div>
+<div class="lr" style="padding:7px 10px">Sichern · Einlesen</div>
+</div>
+</sc-if>
+<div style="border-bottom:1px solid #DDE1E7"></div>
+
+<sc-if value="{{ isDos }}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;min-height:0;overflow:auto">
+<div style="padding:12px 16px;border-bottom:1px solid #EEF0F3">
+<div style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90;margin-bottom:8px">STANDORT</div>
+<div style="display:grid;grid-template-columns:84px minmax(0,1fr);gap:7px 10px;align-items:center">
+<span style="color:#5A6B85">Nutzung</span><span style="display:flex;gap:4px;flex-wrap:wrap"><sc-for list="{{ assets }}" as="a" hint-placeholder-count="5"><button onClick="{{ a.pick }}" style="{{ a.st }}">{{ a.n }}</button></sc-for></span>
+<span style="color:#5A6B85">Radius</span><span style="display:flex;gap:4px"><sc-for list="{{ radii }}" as="r" hint-placeholder-count="4"><button onClick="{{ r.pick }}" style="{{ r.st }}">{{ r.n }}</button></sc-for></span>
+</div>
+</div>
+<div style="padding:12px 16px 6px">
+<div style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90;margin-bottom:4px">ERGÄNZUNGEN · FREIWILLIG</div>
+</div>
+<sc-for list="{{ extras }}" as="e" hint-placeholder-count="4">
+<div class="lr" style="display:grid;grid-template-columns:minmax(0,1fr) 120px 70px;gap:8px;align-items:center;padding:6px 16px;border-bottom:1px solid #F0F2F5">
+<span>{{ e.n }}</span><span style="{{ e.st }}">{{ e.s }}</span><span style="color:#255AA8;text-align:right">bearbeiten</span></div>
+</sc-for>
+<div style="padding:14px 16px;border-bottom:1px solid #EEF0F3">
+<div style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90;margin-bottom:8px">DOSSIER</div>
+<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" checked="{{ anhang }}" onChange="{{ toggleAnh }}">Anhang zeigen <span style="color:#8A97AB">· Bewertung je Faktor, Detailtabellen</span></label>
+<label style="display:flex;gap:8px;align-items:center;padding:3px 0"><input type="checkbox" checked>Lage in Kürze automatisch formulieren</label>
+</div>
+</div>
+<div style="padding:12px 16px;border-top:1px solid #DDE1E7"><button style="width:100%;background:#255AA8;color:#fff;border:0;border-radius:3px;padding:9px;font-weight:600">Als PDF sichern</button></div>
+</sc-if>
+
+<sc-if value="{{ isMap }}" hint-placeholder-val="{{ false }}">
+<div style="padding:10px 16px 0;display:flex;gap:4px;border-bottom:1px solid #DDE1E7">
+<sc-for list="{{ subs }}" as="s" hint-placeholder-count="3"><button onClick="{{ s.pick }}" style="{{ s.st }}">{{ s.n }}</button></sc-for>
+</div>
+
+<sc-if value="{{ subBlatt }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;min-height:0;overflow:auto">
+<sc-for list="{{ blatt }}" as="b" hint-placeholder-count="3">
+<div style="padding:12px 16px;border-bottom:1px solid #EEF0F3">
+<div style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90;margin-bottom:8px">{{ b.t }}</div>
+<div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:7px 10px;align-items:center">
+<sc-for list="{{ b.f }}" as="f" hint-placeholder-count="2"><span style="color:#5A6B85">{{ f.k }}</span><span style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><sc-for list="{{ f.v }}" as="o" hint-placeholder-count="2"><span style="{{ o.st }}">{{ o.t }}</span></sc-for></span></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ subStil }}" hint-placeholder-val="{{ true }}">
+<div style="padding:9px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #EEF0F3">
+<span style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90">VORLAGE</span>
+<span style="flex:1;border:1px solid #D3D8DF;border-radius:3px;padding:4px 8px;font-weight:500;display:flex;justify-content:space-between">2 · Diagrammatisch <span style="color:#8A97AB">▾</span></span>
+<span style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90;margin-left:4px">SCHRIFT</span>
+<span style="border:1px solid #D3D8DF;border-radius:3px;padding:4px 8px;font-weight:500;display:flex;gap:10px">Inter <span style="color:#8A97AB">▾</span></span>
+<span style="border:1px solid #D3D8DF;border-radius:3px;padding:3px 8px;color:#5A6B85">⋯</span>
+</div>
+<div style="padding:4px 16px;font-size:11px;color:#B5501F;border-bottom:1px solid #EEF0F3">● angepasst gegenüber der Vorlage</div>
+<div style="display:grid;grid-template-columns:18px minmax(0,1fr) 40px 58px 42px 22px;gap:0 8px;align-items:center;padding:5px 24px;font-size:9.5px;font-weight:600;letter-spacing:.06em;color:#8A97AB;border-bottom:1px solid #EEF0F3">
+<span></span><span>EBENE</span><span>FLÄCHE</span><span>KONTUR</span><span>DECKK.</span><span>Aa</span>
+</div>
+<div style="flex:0 1 auto;max-height:360px;overflow:auto;padding:0 8px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="12">
+<sc-if value="{{ r.head }}" hint-placeholder-val="{{ false }}"><div style="font:600 9.5px Inter, sans-serif;letter-spacing:.08em;color:#8A97AB;padding:8px 8px 3px;border-bottom:1px solid #F0F2F5">{{ r.g }}</div></sc-if>
+<button class="lr" onClick="{{ r.pick }}" style="{{ r.rowSt }}">
+<span style="{{ r.eye }}"></span>
+<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.n }}<span style="color:#8A97AB"> {{ r.sub }}</span></span>
+<span style="{{ r.fill }}"></span>
+<span style="display:flex;align-items:center;gap:4px"><span style="{{ r.str }}"></span><span style="color:#5A6B85">{{ r.w }}</span></span>
+<span style="color:#5A6B85">{{ r.op }}</span>
+<span style="{{ r.lbl }}">Aa</span>
+</button>
+</sc-for>
+</div>
+<div style="border-top:2px solid #DDE1E7;flex:1;min-height:0;overflow:auto">
+<div style="display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid #EEF0F3;background:#fff;position:sticky;top:0">
+<span style="font:600 10px Inter, sans-serif;letter-spacing:.08em;color:#6B7A90">EIGENSCHAFTEN</span><span style="font-weight:600">{{ selN }}</span><span style="margin-left:auto;color:#6B7A90">sichtbar ab 1 : {{ minSc }}</span>
+</div>
+<sc-for list="{{ secs }}" as="s" hint-placeholder-count="6">
+<div style="padding:8px 16px 10px;border-bottom:1px solid #EEF0F3">
+<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="{{ s.hSt }}">{{ s.t }}</span><span style="font-size:10.5px;color:#A3AEBD">{{ s.na }}</span></div>
+<sc-if value="{{ s.ok }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:84px minmax(0,1fr);gap:5px 10px;align-items:center">
+<sc-for list="{{ s.f }}" as="f" hint-placeholder-count="2"><span style="color:#5A6B85">{{ f.k }}</span><span style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><sc-for list="{{ f.v }}" as="o" hint-placeholder-count="3"><span style="{{ o.st }}">{{ o.t }}</span></sc-for></span></sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ subMap }}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:18px minmax(0,1fr) 110px 26px;gap:0 8px;align-items:center;padding:5px 24px;font-size:9.5px;font-weight:600;letter-spacing:.06em;color:#8A97AB;border-bottom:1px solid #EEF0F3">
+<span></span><span>ELEMENT</span><span>ART</span><span>FARBE</span>
+</div>
+<div style="flex:1;min-height:0;overflow:auto;padding:0 8px">
+<sc-for list="{{ maps }}" as="m" hint-placeholder-count="8">
+<sc-if value="{{ m.head }}" hint-placeholder-val="{{ false }}"><div style="font:600 9.5px Inter, sans-serif;letter-spacing:.08em;color:#8A97AB;padding:8px 8px 3px;border-bottom:1px solid #F0F2F5">{{ m.g }}</div></sc-if>
+<div class="lr" style="display:grid;grid-template-columns:18px minmax(0,1fr) 110px 26px;gap:0 8px;align-items:center;padding:5px 8px">
+<span style="{{ m.eye }}"></span><span>{{ m.n }}</span><span style="color:#5A6B85">{{ m.k }}</span><span style="{{ m.sw }}"></span></div>
+</sc-for>
+<div style="padding:10px 8px"><span style="display:inline-block;border:1px solid #D3D8DF;border-radius:3px;padding:5px 10px;color:#255AA8;font-weight:500">+ Mapping hinzufügen ▾</span></div>
+</div>
+</sc-if>
+
+<div style="padding:12px 16px;border-top:1px solid #DDE1E7"><button style="width:100%;background:#255AA8;color:#fff;border:0;border-radius:3px;padding:9px;font-weight:600">Exportieren …</button></div>
+</sc-if>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+<div style="display:flex;align-items:flex-end;gap:12px;padding:14px 20px 0;background:#E6E9EE;border-bottom:1px solid #D3D8DF;flex-wrap:wrap">
+<div style="display:flex;gap:4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.pick }}" style="{{ t.st }}">{{ t.n }}</button></sc-for></div>
+<div style="flex:1"></div>
+<div style="display:flex;align-items:center;gap:6px;padding-bottom:8px;flex-wrap:wrap">
+<span style="display:flex;align-items:center;gap:6px;color:#6B7A90;padding:0 6px"><span style="width:6px;height:6px;border-radius:50%;background:#F0642D"></span>Rechnet Kennzahlen …</span>
+<sc-if value="{{ isMap }}" hint-placeholder-val="{{ false }}"><span style="background:#fff;border:1px solid #D3D8DF;border-radius:3px;padding:5px 10px;font-weight:500">A2 · {{ scale }} <span style="color:#8A97AB">▾</span></span></sc-if>
+<span style="display:flex;background:#fff;border:1px solid #D3D8DF;border-radius:3px;overflow:hidden"><button class="tb" aria-label="Verkleinern" style="border:0;background:none;padding:5px 10px;color:#14284B">−</button><span style="padding:5px 8px;border-left:1px solid #E3E6EB;border-right:1px solid #E3E6EB;font-variant-numeric:tabular-nums">100 %</span><button class="tb" aria-label="Vergrößern" style="border:0;background:none;padding:5px 10px;color:#14284B">+</button></span>
+<button class="tb" aria-label="Auf Projekt zentrieren" style="background:#fff;border:1px solid #D3D8DF;border-radius:3px;padding:4px 8px;display:flex"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.5" fill="none" stroke="#14284B" stroke-width="1.3"></circle><path d="M8 1v3M8 12v3M1 8h3M12 8h3" stroke="#14284B" stroke-width="1.3"></path></svg></button>
+<span style="display:flex;background:#fff;border:1px solid #D3D8DF;border-radius:3px;overflow:hidden"><button class="tb" aria-label="Rückgängig" style="border:0;background:none;padding:4px 9px;color:#14284B">↶</button><button class="tb" aria-label="Wiederholen" style="border:0;border-left:1px solid #E3E6EB;background:none;padding:4px 9px;color:#B9C2CF">↷</button></span>
+<button class="tb" aria-label="Hilfe" style="background:#fff;border:1px solid #D3D8DF;border-radius:3px;padding:4px 10px;color:#14284B">?</button>
+</div>
+</div>
+<div style="flex:1;overflow:auto;padding:28px;display:flex;justify-content:center;align-items:flex-start;gap:24px;flex-wrap:wrap">
+<sc-if value="{{ isDos }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ pages }}" as="p" hint-placeholder-count="2">
+<div style="width:340px;height:481px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px">
+<div style="font:800 9px Archivo, sans-serif;letter-spacing:.14em;color:#F0642D">{{ p.k }}</div>
+<div style="font:900 20px/1.05 Archivo, sans-serif">{{ p.t }}</div>
+<div style="height:110px;background:#E9EDF2"></div>
+<div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px"><span style="height:36px;background:#F1F4F8"></span><span style="height:36px;background:#F1F4F8"></span><span style="height:36px;background:#F1F4F8"></span><span style="height:36px;background:#F1F4F8"></span></div>
+<div style="height:90px;background:#F1F4F8"></div>
+<div style="height:7px;background:#EEF0F3;width:80%"></div><div style="height:7px;background:#EEF0F3;width:60%"></div>
+<div style="flex:1"></div>
+<div style="font-size:8px;color:#8A97AB;display:flex;justify-content:space-between"><span>ATLAS · Adlershof</span><span>{{ p.no }}</span></div>
+</div>
+</sc-for>
+</sc-if>
+<sc-if value="{{ isMap }}" hint-placeholder-val="{{ false }}">
+<div style="width:min(100%, 700px);aspect-ratio:1;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06);position:relative;overflow:hidden">
+<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%" aria-hidden="true">
+<path d="M-5 62 C 20 55, 35 70, 60 58 S 95 50, 110 56 L110 68 C 90 64, 70 74, 55 70 S 20 66, -5 74 Z" fill="#DCE8F3"></path>
+<path d="M10 0 L42 100 M0 30 L100 44 M70 0 L58 100 M0 85 L100 78" stroke="#C9CFD8" stroke-width="2.2" fill="none"></path>
+<path d="M10 0 L42 100 M0 30 L100 44 M70 0 L58 100 M0 85 L100 78" stroke="#fff" stroke-width="1.4" fill="none"></path>
+<path d="M30 20 h14 v10 h-14z M52 30 h10 v8 h-10z M20 40 h9 v12 h-9z M66 18 h12 v9 h-12z M48 82 h12 v8 h-12z" fill="#5E6670"></path>
+<circle cx="50" cy="47" r="1.8" fill="#F0642D"></circle>
+</svg>
+<div style="position:absolute;left:52%;top:44%;font:800 11px Archivo, sans-serif;letter-spacing:.08em">ADLERSHOF</div>
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</template>
+<script>
+// Dummy zum Durchklicken – ohne Funktion. Kleiner Nachbau der Design-Vorlage (Platzhalter {{ … }}, sc-if, sc-for).
+class Component {
+  constructor(p) { this.state = { tab: 'dos', sub: 'stil', sel: 'rd', proj: false, anh: false, asset: 'F&E', rad: '3 km' }; }
+  renderVals() {
+    const s = this.state, set = o => this.setState(o);
+    const tabSt = on => 'border:1px solid ' + (on ? '#D3D8DF' : 'transparent') + ';border-bottom:0;border-radius:9px 9px 0 0;padding:10px 22px;font-weight:600;font-size:13px;margin-bottom:-1px;' + (on ? 'background:#fff;color:#14284B;box-shadow:0 -3px 10px rgba(20,40,75,.10)' : 'background:#D9DDE4;color:#5A6B85;box-shadow:inset 0 -3px 6px rgba(20,40,75,.06)');
+    const subSt = on => 'border:1px solid ' + (on ? '#DDE1E7' : 'transparent') + ';border-bottom:0;border-radius:7px 7px 0 0;padding:6px 16px;font-weight:500;font-size:12px;margin-bottom:-1px;' + (on ? 'background:#fff;color:#14284B;box-shadow:0 -2px 6px rgba(20,40,75,.08)' : 'background:#EEF0F3;color:#5A6B85');
+    const pillSt = on => 'border:1px solid ' + (on ? '#8E9BAD' : '#E1E5EA') + ';background:' + (on ? '#EEF2F7' : '#fff') + ';color:' + (on ? '#14284B' : '#4A5870') + ';border-radius:2px;padding:2px 7px;font-size:11px;font-weight:' + (on ? 600 : 400);
+    const pill = (t, on) => ({ t, st: pillSt(on) });
+    const val = t => ({ t, st: 'border:1px solid #D3D8DF;border-radius:2px;padding:2px 7px;font-size:11px;min-width:34px;font-variant-numeric:tabular-nums' });
+    const note = t => ({ t, st: 'color:#8A97AB;font-size:11px' });
+    const tabs = [['dos', 'Lagedossier'], ['ov', 'Landkarte'], ['mi', 'Makrolage'], ['mk', 'Mikrolage']].map(([k, n]) => ({ n, st: tabSt(s.tab === k), pick: () => set({ tab: k, proj: false }) }));
+    const subs = [['blatt', 'Blatt'], ['stil', 'Stil'], ['map', 'Mapping']].map(([k, n]) => ({ n, st: subSt(s.sub === k), pick: () => set({ sub: k }) }));
+    const assets = ['Wohnen', 'Büro', 'F&E', 'Light Industrial', 'Logistik'].map(n => ({ n, st: pillSt(s.asset === n), pick: () => set({ asset: n }) }));
+    const radii = ['1 km', '2 km', '3 km', '5 km'].map(n => ({ n, st: pillSt(s.rad === n), pick: () => set({ rad: n }) }));
+    const extras = [['Marktmiete', 0], ['Bodenrichtwert', 1], ['Planungsrecht', 1], ['Eigene Arbeitgeber', 0]].map(([n, on]) => ({ n, s: on ? '✓ eingetragen' : 'offen', st: 'font-size:11px;color:' + (on ? '#2E7D4F' : '#8A97AB') }));
+    const projects = [['Adlershof', 'F&E', 1], ['Martinsried', 'F&E', 0], ['Works Karlsruhe', 'Büro', 0]].map(([n, a, on]) => ({ n, a, st: 'display:flex;justify-content:space-between;padding:6px 10px;' + (on ? 'background:#EEF2F7;font-weight:600' : '') }));
+    const scale = { ov: '1 : 500.000', mi: '1 : 50.000', mk: '1 : 15.000', dos: '' }[s.tab];
+    const blatt = [
+      { t: 'AUSGABE', f: [{ k: 'Format', v: [val('A2 Pläne · 50 × 50 cm ▾')] }, { k: 'Auflösung', v: ['150 dpi', '300 dpi', '600 dpi'].map((t, i) => pill(t, i === 1)) }, { k: 'Hintergrund', v: [pill('weiß', true), pill('transparent', false)] }] },
+      { t: 'MASSSTAB', f: [{ k: 'Maßstab', v: [val(scale + ' ▾'), note('nach Lage vorgeschlagen')] }, { k: 'Ausschnitt', v: [pill('Projektpunkt mittig', true), pill('frei verschoben', false)] }] },
+      { t: 'BLATTELEMENTE', f: [{ k: 'Projekttitel', v: [pill('an', true), pill('aus', false), note('zweizeilig')] }, { k: 'Radius', v: [pill('an', false), pill('aus', true)] }, { k: 'Quellenvermerk', v: [pill('an', true), pill('aus', false)] }] }];
+    const L = [
+      ['KARTENDARSTELLUNG', 'pp', 'Projektpunkt', 'und Titel', 1, '#F0642D', '#fff', '0,5', 100, 1, 'fsl', 'Form', ['Punkt', 'Ring', 'Baufeld'], '25.000.000'],
+      ['', 'sb', 'Maßstab und Nordpfeil', '', 1, null, '#14284B', '0,25', 100, 1, 'sl', 'Nordpfeil', ['ATLAS', 'Kreis', 'Pfeil', 'Nadel', 'Kompass'], '25.000.000'],
+      ['', 'gr', 'Raster', '', 0, null, '#B9C2CF', '0,1', 60, 1, 'sl', 'Abstand', ['250 m', '500 m', '1 km', 'Gradnetz'], '100.000'],
+      ['', 'bo', 'Grenzen', '', 1, null, '#8A97AB', '0,25', 100, 0, 's', 'Ebenen', ['Land', 'Kreis', 'Gemeinde'], '25.000.000'],
+      ['', 'ph', 'Luftbild', '', 0, '#9AA79A', null, '', 100, 0, 'f', 'Quelle', ['amtlich DOP20', 'Sentinel-2'], '50.000'],
+      ['VERKEHR', 'mw', 'Autobahnen', 'mit Nummern', 1, '#255AA8', '#fff', '0,7', 100, 1, 'fsml', 'Schilder', ['Autobahn', 'Bundesstraße'], '25.000.000'],
+      ['', 'rd', 'Straßen', '3 Klassen', 1, '#FFFFFF', '#C9CFD8', '0,35', 100, 1, 'fsml', 'Straßenklassen', ['Haupt- und Nebenstraßen', 'Wohnstraßen', 'Wege'], '100.000'],
+      ['', 'rl', 'Bahn', 'mit Halten', 1, null, '#5E6670', '0,35', 100, 1, 'sl', 'Bahnarten', ['Fernbahn', 'S-Bahn', 'U-Bahn/Tram'], '500.000'],
+      ['STADT', 'st', 'Siedlungsflächen', '', 1, '#D4D8DE', null, '', 100, 0, 'fp', 'Nutzungen', ['Wohnen', 'Gewerbe', 'Industrie'], '2.000.000'],
+      ['', 'bd', 'Gebäude', 'mit Schatten', 1, '#5E6670', '#4A525C', '0,1', 100, 0, 'fsx', 'Schatten', ['Richtung NW', 'Länge 2 m'], '25.000'],
+      ['', 'cn', 'Städte und Stadtteile', '', 1, null, null, '', 100, 1, 'l', 'Auswahl', ['Großstadt', 'Mittelstadt', 'Kleinstadt', 'Stadtteile'], '25.000.000'],
+      ['LANDSCHAFT', 'wa', 'Gewässer', 'beschriftet', 1, '#9CC3E6', '#7FB0DB', '0,25', 100, 1, 'fslx', 'Beschriften', ['Flüsse', 'Kanäle', 'Bäche', 'Seen', 'Weiher'], '25.000.000'],
+      ['', 've', 'Vegetation', 'Punktraster', 1, '#A9C98A', null, '', 80, 0, 'fpx', 'Bestandteile', ['Wald', 'Parks', 'Wiesen und Felder', 'Bäume', 'Grün aus Luftbild'], '2.000.000'],
+      ['TOPOGRAPHIE', 'hs', 'Schummerung', 'braun', 1, '#B7A58C', null, '', 80, 0, 'f', 'Farbton', ['grau', 'braun', 'grün'], '25.000.000'],
+      ['', 'hl', 'Höhenlinien', '', 0, null, '#C9B79C', '0,1', 100, 1, 'sl', 'Abstand', ['5 m', '10 m', '25 m', 'auto'], '100.000']];
+    const sw = c => c ? 'width:16px;height:12px;border-radius:1px;border:1px solid #CDD3DB;background:' + c : 'width:16px;height:12px;border-radius:1px;border:1px dashed #E1E5EA';
+    const eye = on => 'width:11px;height:11px;border-radius:2px;box-sizing:border-box;' + (on ? 'background:#3D4A5E' : 'border:1px solid #B9C2CF');
+    const rows = L.map(([g, id, n, sub, on, f, st, w, op, lb]) => ({ g, head: !!g, n, sub, w: st ? w : '–', op: op + ' %', pick: () => set({ sel: id }),
+      rowSt: 'width:100%;display:grid;grid-template-columns:18px minmax(0,1fr) 40px 58px 42px 22px;gap:0 8px;align-items:center;border:0;text-align:left;padding:4px 8px;color:#14284B;' + (s.sel === id ? 'background:#EEF2F7;box-shadow:inset 2px 0 0 #255AA8' : 'background:none'),
+      eye: eye(on), fill: sw(f), str: 'width:14px;height:0;border-top:' + (st ? '3px solid ' + st : '1px dashed #E1E5EA'), lbl: 'font-weight:500;font-size:11px;color:' + (lb ? '#3D4A5E' : '#D3D8DF') }));
+    const X = L.find(x => x[1] === s.sel), cap = X[10];
+    const pal = ['#FFFFFF', '#E4E7EB', '#B9C2CF', '#5E6670', '#14284B', '#255AA8', '#9CC3E6', '#A9C98A', '#F0642D', '#F2C94C'];
+    const col = c => ({ t: '', st: 'width:15px;height:15px;border-radius:1px;border:1px solid #CDD3DB;background:' + c + (c === X[5] || c === X[6] ? ';outline:1px solid #14284B;outline-offset:1px' : '') });
+    const sec = (t, ok, f) => ({ t, ok, f, na: ok ? '' : 'für diese Ebene nicht verfügbar', hSt: 'font:600 10px Inter, sans-serif;letter-spacing:.08em;color:' + (ok ? '#3D4A5E' : '#C3CAD4') });
+    const secs = [
+      sec('FLÄCHE', cap.includes('f'), [{ k: 'Farbe', v: pal.map(col) }, { k: 'Deckkraft', v: [val(X[8] + ' %'), { t: '', st: 'flex:1;min-width:110px;height:2px;background:linear-gradient(90deg,#3D4A5E ' + X[8] + '%,#DDE1E7 0)' }] }].concat(cap.includes('p') ? [{ k: 'Muster', v: ['Fläche', 'Punkte', 'Schraffur', 'Halbton fein', 'Halbton grob'].map((t, i) => pill(t, i === 0)) }] : [])),
+      sec('KONTUR', cap.includes('s'), [{ k: 'Farbe', v: pal.slice(0, 6).map(col) }, { k: 'Stärke', v: ['0,1', '0,25', '0,35', '0,5', '0,7', '1,0'].map(t => pill(t, t === X[7])) }, { k: 'Linie', v: [pill('durchgezogen', true), pill('gestrichelt', false), pill('weißer Rand', false)] }]),
+      sec('DARSTELLUNG', cap.includes('m'), [{ k: 'Zeichnen als', v: ['Linie', 'Fläche', 'Kontur', 'beides'].map(t => pill(t, t === 'beides')) }]),
+      sec('BESCHRIFTUNG', cap.includes('l'), [{ k: 'Größe · Stil', v: [val('7 pt'), pill('Versalien', false), pill('fett', false)] }, { k: 'Hintergrund', v: [pill('aus', false), pill('Rechteck', true), pill('50 %', false)] }]),
+      sec('EFFEKTE', cap.includes('x'), [{ k: 'Schatten', v: [pill('aus', false), pill('außen', X[1] === 'bd'), pill('innen', X[1] === 'wa')] }, { k: 'Stärke', v: [val('40 %')] }]),
+      sec(X[11].toUpperCase(), true, [{ k: 'zeigen', v: X[12].map((t, i) => pill(t, i < 2)) }])];
+    const M = [['ERREICHBARKEIT', 'Fahrzeiten 10 · 20 · 30 min', 'Isochronen', 0, '#B9C2CF'], ['', 'Radius 1 und 3 km', 'Kreise', 1, '#14284B'],
+      ['FUNKTIONEN IM UMFELD', 'Nahversorgung', 'Gebäude + Häufung', 1, '#7FA35B'], ['', 'Bildung', 'Gebäude + Häufung', 1, '#F2C94C'], ['', 'Gesundheit', 'Gebäude', 0, '#D9757A'], ['', 'Gastronomie', 'Gebäude', 1, '#B7A58C'],
+      ['HERVORHEBUNGEN', 'Rudower Chaussee', 'Straße', 1, '#F0642D'], ['', 'S-Bahn S45/S46', 'Bahnlinie', 1, '#255AA8'],
+      ['EIGENE PUNKTE UND TEXTE', 'Bahnhof Adlershof', 'Punkt', 1, '#14284B'], ['', '„WISTA-Zentrum“', 'Text', 1, '#14284B']];
+    const maps = M.map(([g, n, k, on, c]) => ({ g, head: !!g, n, k, eye: eye(on), sw: sw(c) }));
+    const pages = [{ k: 'FORSCHUNG & ENTWICKLUNG', t: 'Adlershof', no: 'Seite 1' }, { k: 'MAKROLAGE', t: 'Berlin · Region', no: 'Seite 2' }].concat(s.anh ? [{ k: 'ANHANG', t: 'Bewertung je Faktor', no: 'Anhang' }] : []);
+    const isMap = s.tab !== 'dos';
+    return { tabs, subs, assets, radii, extras, projects, blatt, rows, secs, maps, pages, scale, isMap, isDos: !isMap,
+      subBlatt: s.sub === 'blatt', subStil: s.sub === 'stil', subMap: s.sub === 'map', selN: X[2], minSc: X[13],
+      projOpen: s.proj, anhang: s.anh, toggleProj: () => set({ proj: !s.proj }), toggleAnh: () => set({ anh: !s.anh }) };
+  }
+  setState(o) { Object.assign(this.state, o); paint(); }
+}
+const C = new Component({});
+const look = (sc, p) => p.trim().split('.').reduce((o, k) => o == null ? o : o[k], sc);
+const WHOLE = /^\s*\{\{([^}]+)\}\}\s*$/, ANY = /\{\{([^}]+)\}\}/g;
+function rend(n, sc, out) {
+  if (n.nodeType === 3) { out.push(document.createTextNode(n.nodeValue.replace(ANY, (m, p) => { const v = look(sc, p); return v == null ? '' : v; }))); return; }
+  if (n.nodeType !== 1) return;
+  const tag = n.tagName.toLowerCase();
+  if (tag === 'sc-if') { if (look(sc, n.getAttribute('value').replace(/[{}]/g, ''))) for (const c of n.childNodes) rend(c, sc, out); return; }
+  if (tag === 'sc-for') { const L = look(sc, n.getAttribute('list').replace(/[{}]/g, '')) || [], as = n.getAttribute('as');
+    L.forEach((it, i) => { const s2 = Object.create(sc); s2[as] = it; s2.$index = i; for (const c of n.childNodes) rend(c, s2, out); }); return; }
+  const el = n.cloneNode(false);
+  for (const a of [...n.attributes]) {
+    const w = WHOLE.exec(a.value);
+    if (w) { const v = look(sc, w[1]); el.removeAttribute(a.name);
+      if (/^on/i.test(a.name)) { if (typeof v === 'function') el.addEventListener(a.name.slice(2).toLowerCase(), v); }
+      else if (a.name === 'checked') el.checked = !!v;
+      else if (v != null && v !== false) el.setAttribute(a.name, v === true ? '' : v); }
+    else if (ANY.test(a.value)) { ANY.lastIndex = 0; el.setAttribute(a.name, a.value.replace(ANY, (m, p) => { const v = look(sc, p); return v == null ? '' : v; })); }
+    ANY.lastIndex = 0;
+  }
+  for (const c of n.childNodes) rend(c, sc, el.childNodes ? { push: x => el.appendChild(x) } : out);
+  out.push(el);
+}
+function paint() { const app = document.getElementById('app'), sc = C.renderVals(), out = [];
+  for (const c of document.getElementById('tpl').content.childNodes) rend(c, sc, out);
+  app.replaceChildren(...out); }
+paint();
+</script>
+</body>
+</html>
