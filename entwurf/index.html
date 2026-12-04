@@ -2527,15 +2527,15 @@ return maplibregl$1;
   const HBF = [['Berlin',52.5251,13.3694],['Hamburg',53.5528,10.0069],['München',48.1402,11.5586],['Köln',50.9430,6.9589],['Frankfurt (Main)',50.1069,8.6625],['Stuttgart',48.7842,9.1817],['Düsseldorf',51.2200,6.7942],['Leipzig',51.3455,12.3815],['Dortmund',51.5178,7.4594],['Essen',51.4513,7.0138],['Bremen',53.0832,8.8133],['Dresden',51.0404,13.7320],['Hannover',52.3766,9.7410],['Nürnberg',49.4459,11.0826],['Duisburg',51.4297,6.7754],['Bochum',51.4789,7.2233],['Wuppertal',51.2546,7.1497],['Bielefeld',52.0293,8.5327],['Bonn',50.7320,7.0971],['Münster (Westf)',51.9564,7.6352],['Mannheim',49.4794,8.4697],['Karlsruhe',48.9935,8.4020],['Augsburg',48.3653,10.8857],['Wiesbaden',50.0703,8.2434],['Mainz',50.0012,8.2588],['Freiburg (Breisgau)',47.9977,7.8412],['Kiel',54.3148,10.1317],['Regensburg',49.0118,12.0995],['Würzburg',49.8017,9.9354],['Ulm',48.3995,9.9827],['Heidelberg',49.4038,8.6757],['Darmstadt',49.8725,8.6297],['Ingolstadt',48.7445,11.4370],['Kassel',51.3183,9.4893],['Erfurt',50.9726,11.0381],['Magdeburg',52.1305,11.6270],['Rostock',54.0782,12.1311],['Saarbrücken',49.2410,6.9910],['Braunschweig',52.2523,10.5398],['Chemnitz',50.8398,12.9306],['Potsdam',52.3916,13.0667],['Lübeck',53.8676,10.6697],['Aachen',50.7678,6.0912],['Osnabrück',52.2725,8.0616],['Halle (Saale)',51.4774,11.9871],['Gelsenkirchen',51.5050,7.1022],['Mönchengladbach',51.1965,6.4467],['Oberhausen',51.4746,6.8519],['Heilbronn',49.1427,9.2081],['Pforzheim',48.8934,8.7027],['Reutlingen',48.4955,9.2135],['Offenbach (Main)',50.0995,8.7609],['Fürth',49.4699,10.9905]];
   // Autobahn ohne Overpass (Julius 3.12.): nächste Anschlussstellen aus den Kartenkacheln – Autobahnzufahrten (transportation, class motorway, ramp)
   // im Umkreis ~25 km, bis zu drei mit mindestens 1,5 km Abstand; ohne Zufahrten in den Kacheln die nächsten Punkte der Autobahn selbst.
-  async function asFromTiles() {
-    const z = 12, mpp = EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * 2 ** z), w = Math.min(4096, Math.ceil(50000 / mpp));
+  async function asFromTiles(z = 12) {   // 4.12.: Karte höchstens 2600 px (4096 px liefen in Berlin in die Zeitgrenze) – Zoom 12 deckt ~30 km, ohne Treffer Zoom 11 (~60 km)
+    const mpp = EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * 2 ** z), w = Math.min(2600, Math.ceil((z === 12 ? 30000 : 60000) / mpp));
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-30000px;top:0;width:${w}px;height:${w}px;pointer-events:none;`; document.body.appendChild(div);
     const map = new maplibregl.Map({ container: div, center: [P.lon, P.lat], zoom: z, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
       style: { version: 8, sources: { omt: { type: 'vector', url: TILES } }, layers: [
         { id: 't', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-opacity': 0.01 } },
         { id: 'n', type: 'line', source: 'omt', 'source-layer': 'transportation_name', filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-opacity': 0.01 } }] } });
     try {
-      await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('Kacheln laden nicht')), 30000); map.once('load', () => map.once('idle', () => { clearTimeout(t); res(); })); });
+      await new Promise((res, rej) => { const t = setTimeout(() => map.loaded() || map.isStyleLoaded() ? res() : rej(new Error('Kacheln laden nicht')), 30000); map.once('load', () => map.once('idle', () => { clearTimeout(t); res(); })); });   // Zeitgrenze: auswerten, was geladen ist
       const here = [P.lon, P.lat], ramps = [], road = [];
       const pts = g => g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.flat() : [];
       for (const f of map.querySourceFeatures('omt', { sourceLayer: 'transportation' })) {
@@ -2594,7 +2594,7 @@ return maplibregl$1;
         const ref = way ? T(way).ref.split(';')[0].replace(/^A\s*/, 'A ') : '';
         goals.push({ key: 'as', label: 'Autobahn' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
       }
-      if (!js.length) { try { (await asFromTiles()).forEach(g => goals.push(g)); } catch (e) { console.warn('Autobahn aus Kacheln nicht ermittelt', e.message); } }
+      if (!js.length) { try { let A = []; try { A = await asFromTiles(12); } catch (e) {} if (!A.length) A = await asFromTiles(11); A.forEach(g => goals.push(g)); } catch (e) { console.warn('Autobahn aus Kacheln nicht ermittelt', e.message); } }
       // nur Verkehrsflughäfen mit Linienverkehr (keine Sonder- und Werksflughäfen wie Oberpfaffenhofen)
       const byD = list => list.slice().sort((a, b) => crow(here, [a[3], a[2]]) - crow(here, [b[3], b[2]]));
       // Flughafen: die drei nächsten (Luftlinie) routen, der schnellste zählt (Schliersee: München statt Innsbruck)
@@ -2626,7 +2626,10 @@ return maplibregl$1;
       $('kpiHint').textContent = 'Fahrzeiten werden berechnet …';
       const spd = +Z('ov').speed || 40;
       let road = null, foot = null, luft = false;
-      try { road = await matrix('auto', goals); } catch (e) { try { road = await matrix('auto', goals.map(g => Object.assign({}, g, { loc: null }))); } catch (e2) { luft = true; } }   // zweiter Versuch ohne Einrast-Optionen
+      try { road = await matrix('auto', goals); } catch (e) { try { road = await matrix('auto', goals.map(g => Object.assign({}, g, { loc: null }))); } catch (e2) {
+        // Adlershof (4.12.): ein Ziel, das nicht einrastet oder zu weit ist, lässt die ganze Abfrage scheitern – dann jedes Ziel einzeln
+        const one = await Promise.all(goals.map(g => matrix('auto', [g]).catch(() => matrix('auto', [Object.assign({}, g, { loc: null })])).then(r => r[0]).catch(() => null)));
+        if (one.some(x => x && x.time != null)) road = one; else luft = true; } }   // zweiter Versuch ohne Einrast-Optionen
       // je Zielart nur das beste: Anschlussstelle / Flughafen mit der kürzesten Fahrzeit; Drehkreuz entfällt, wenn es schon der nächste Flughafen ist
       { const tOf = i => road && road[i] && road[i].time != null ? road[i].time : crow(here, goals[i].at) * 90, keep = new Set();
         for (const k of ['as', 'fh', 'kreuz', 'fhf', 'kv', 'hb', 'hs']) { const ix = goals.map((g, i) => g.key === k ? i : -1).filter(i => i >= 0); if (ix.length) keep.add(ix.reduce((a, b) => tOf(b) < tOf(a) ? b : a)); }
@@ -2648,7 +2651,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', ovf: ovFail || undefined }; $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -5280,25 +5283,30 @@ return maplibregl$1;
   const WISS_OK = { f: /institut|forschung|research|zentrum|center|centre|labor|\blab\b|fraunhofer|planck|helmholtz|leibniz|\bdlr\b|wista|akademie der wissenschaften|observatori|sternwarte|campus|universit|klinikum/i,
     h: /universit|hochschule|fakultät|faculty|college|institut|\btum\b|\blmu\b|campus|school of/i };
   const WISS_TR = [[/fraunhofer/i, 'Fraunhofer'], [/max-planck/i, 'Max-Planck'], [/helmholtz/i, 'Helmholtz'], [/leibniz/i, 'Leibniz'], [/luft- und raumfahrt|\bDLR\b/i, 'DLR']];
-  const wissStale = () => { const W = P.kz && P.kz.wiss; return !W || !samePt(W) || W.v !== 1; };
+  const wissStale = () => { const W = P.kz && P.kz.wiss; return !W || !samePt(W) || W.v !== 1 || (W.err && Date.now() - (W.at || 0) > 10 * 60000); };
   async function loadResearch() {
-    const Z = P.kz; if (!Z || P.lon == null) return;
+    const Z = P.kz; if (!Z || P.lon == null) return; let list = null, rUsed = WISS_R;
+    // Berlin/Adlershof (4.12.): Abfrage über 15 km lief in dichten Städten in die Zeitgrenze – zweiter Versuch mit 6 km
+    for (const R of [WISS_R, 6]) { list = await wissQuery(R); if (list) { rUsed = R; break; } }
+    if (P.kz === Z) Z.wiss = list ? { v: 1, at: Date.now(), lon: P.lon, lat: P.lat, list, r: rUsed } : { v: 1, err: 'Wikidata gerade nicht erreichbar', at: Date.now(), lon: P.lon, lat: P.lat };
+  }
+  async function wissQuery(R) {
     const q = `SELECT ?item ?itemLabel (MIN(?dist) AS ?d) (SAMPLE(?loc) AS ?ll) (MAX(?k) AS ?kind) (SAMPLE(?parL) AS ?par) WHERE {
       SERVICE wikibase:around { ?item wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(${P.lon.toFixed(5)} ${P.lat.toFixed(5)})"^^geo:wktLiteral .
-        bd:serviceParam wikibase:radius "${WISS_R}" . bd:serviceParam wikibase:distance ?dist . }
+        bd:serviceParam wikibase:radius "${R}" . bd:serviceParam wikibase:distance ?dist . }
       { ?item wdt:P31/wdt:P279* wd:Q31855 . BIND("f" AS ?k) } UNION { ?item wdt:P31/wdt:P279* wd:Q38723 . BIND("h" AS ?k) }
       FILTER NOT EXISTS { ?item wdt:P576 ?ende }
       OPTIONAL { ?item wdt:P749 ?pa . ?pa rdfs:label ?parL . FILTER(LANG(?parL) = "de") }
       SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en" . }
     } GROUP BY ?item ?itemLabel LIMIT 400`;
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000); let list = null;
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 55000); let list = null;
     try { const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), { headers: { Accept: 'application/sparql-results+json' }, signal: ctl.signal });
       if (r.ok) list = (await r.json()).results.bindings.map(b => { const m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec((b.ll || {}).value || ''), n = b.itemLabel.value, par = b.par ? b.par.value : '';
           const T = WISS_TR.find(([re]) => re.test(par + ' ' + n));
           return { n, k: b.kind && b.kind.value === 'h' ? 'h' : 'f', d: Math.round(+b.d.value * 1000), at: m ? [+(+m[1]).toFixed(5), +(+m[2]).toFixed(5)] : null, tr: T ? T[1] : '' }; })
         .filter(e => !/^Q\d+$/.test(e.n) && !WISS_NOT.test(e.n)).sort((a, b) => a.d - b.d).slice(0, 60);
     } catch (e) {} finally { clearTimeout(tm); }
-    if (P.kz === Z) Z.wiss = list ? { v: 1, at: Date.now(), lon: P.lon, lat: P.lat, list } : { v: 1, err: 'Wikidata gerade nicht erreichbar', lon: P.lon, lat: P.lat };
+    return list;
   }
   // Hochschulen und Forschung zusammengeführt: Wikidata + OpenStreetMap (Einrichtungssuche), gleiche Namen nur einmal, nach Entfernung
   function wissAll() {
