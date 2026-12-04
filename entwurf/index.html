@@ -464,6 +464,25 @@ return maplibregl$1;
   .lgrp[data-g] { cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: baseline; }
   .lgrp[data-g]::after { content: '▾'; font-size: 11px; color: var(--grau); transition: transform .15s; } .lgrp.closed::after { transform: rotate(-90deg); }
   .lgb.closed { display: none; }
+  .vcat .vhead { cursor: pointer; flex-wrap: nowrap !important; align-items: center; } .vcat .vhead::before { content: '▾'; font-size: 10px; color: var(--grau); width: 12px; flex: none; order: -1; } .vcat.shut .vhead::before { content: '▸'; }
+  .vcat.shut > :not(.vhead) { display: none !important; }
+  /* Stil (Bedienung neu, 4.12.): Ebenentabelle mit Fläche und Kontur, Eigenschaften einklappbar */
+  .lcols { display: grid; grid-template-columns: 18px 1fr 44px 84px; gap: 6px; font-size: 9.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A97AB; padding: 6px 4px 4px 0; border-bottom: 1px solid var(--linie); }
+  .layers .layer { grid-template-columns: 18px 1fr 44px 84px !important; }
+  .layer .lf, .layer .lk { display: flex; align-items: center; gap: 4px; }
+  .layer .lsw { width: 22px; height: 14px; min-height: 0; padding: 0; border: 1px solid rgba(0,0,0,.18); border-radius: 1px; flex: none; }
+  .layer .lk select { width: 52px; padding: 1px 2px; font-size: 11px; height: 20px; border-radius: 2px; }
+  .layer .lna { display: block; width: 22px; height: 0; border-top: 1px dashed #D5D8DC; }
+  .pbar { padding: 8px 0 !important; background: none !important; gap: 6px !important; }
+  .pline { display: grid; grid-template-columns: 58px 1fr 30px; gap: 6px; align-items: center; } .pline > .pmb { grid-column: 3; grid-row: 1; } .pline > :nth-child(3) { grid-row: 2; grid-column: 1; } .pline > :nth-child(4) { grid-row: 2; grid-column: 2 / 4; }
+  .pline label { font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #6B7A90; }
+  .pline select { padding: 4px 6px; font-size: 12px; min-width: 0; } .pmb { padding: 3px 0; } .pmb.on { background: #EEF2F7; }
+  .ptuned { margin: 0; font-size: 11px; color: #B5501F; } .pmore { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--linie); background: var(--flaeche); }
+  .msec { gap: 6px !important; } .msec > .mh { border: 0; background: none; padding: 2px 0; text-align: left; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+  .msec > .mh::before { content: '▾'; font-size: 10px; color: var(--grau); width: 10px; } .msec.shut > .mh::before { content: '▸'; }
+  .msec.shut > :not(.mh) { display: none !important; } .msec.shut { gap: 0 !important; }
+  .ihead { display: flex; gap: 6px; align-items: baseline; } .ihead .iname { font-weight: 600; color: var(--blau); } .iall { margin-left: auto; display: flex; gap: 6px; }
+  .iall button { border: 0; background: none; padding: 0; font-size: 11px; color: var(--blau); font-weight: 500; }
   .tier { padding: 6px 0 4px; border-bottom: 1px dashed var(--linie); } .tier b { font-size: 11px; font-weight: 600; }
   .layer { display: grid; grid-template-columns: 18px 1fr 22px; gap: 6px; align-items: center; padding: 2px 4px 2px 0; border-bottom: 1px solid var(--linie); }
   .layer.sel { background: #E8EEF7; box-shadow: inset 3px 0 0 var(--blau); }
@@ -625,7 +644,7 @@ return maplibregl$1;
       <p class="hint">Änderungen werden automatisch gespeichert. „Sichern“ schreibt alle Projekte, Vorlagen und Einstellungen in eine Datei – zum Umziehen in eine andere Version oder einen anderen Browser.</p>
     </section>
 
-    <section>
+    <section class="devonly">
       <h2>Kartenstil · alle Karten</h2>
       <div class="famgrid" id="famGrid"></div>
       <div class="famact" id="famAct" hidden></div>
@@ -3933,7 +3952,7 @@ return maplibregl$1;
   // Gliederung der Stil-Liste. Jede Ebene beschreibt nur, welche Standardattribute sie hat
   // (col = Farbe, fill = Füllfarbe, alpha = Deckkraft, w = Strichstärke, dash = Linienart) plus eigene Optionen (opt) und Beschriftung (lbl).
   // Das Attribut-Board zeigt sie immer in derselben Reihenfolge.
-  const GRP = [['darst', 'Kartendarstellung'], ['verk', 'Verkehr'], ['stadt', 'Stadt'], ['land', 'Landschaft'], ['topo', 'Schummerung und Gelände']];
+  const GRP = [['darst', 'Kartendarstellung'], ['verk', 'Verkehr'], ['stadt', 'Stadt'], ['land', 'Landschaft'], ['topo', 'Topographie']];
   // Hintergrund hinter Namen: ja/nein, Farbe, vollflächig oder halb transparent
   const bgRow = (on, col, a) => `<div class="tier"><b>Hintergrund</b><div class="row"><label class="check" style="align-self:end;padding-bottom:6px"><input type="checkbox" data-s="${on}"> zeigen</label>
     <label class="f">Farbe<button class="sw" data-s="${col}" aria-label="Hintergrundfarbe"></button></label>
@@ -4029,7 +4048,7 @@ return maplibregl$1;
         <p class="hint">Seen ab ca. 3 × 3 mm auf dem Blatt (1:100.000 ≈ 9 ha, 1:25.000 ≈ 0,6 ha), Weiher und Teiche auch kleiner.</p>`),
       opt: () => '<label class="f"><span>Schatten nach innen · <b data-out="water.inner"></b></span><input type="range" data-s="water.inner" min="0" max="80" step="5"></label><p class="hint">Gibt Seen und Flüssen Tiefe: das Ufer wirft einen weichen Schatten ins Wasser. 0 = aus.</p>' },
     { grp: 'land', id: 'veg', inact: k => k !== 'ov' && ST(k).crowns.on && k === 'mi' && scaleOf('mi') > 25000 ? 'Bäume erscheinen erst ab 1:25.000.' : null, name: () => 'Vegetation', eye: 'veg.on', col: 'park.color', nofarbe: true, keys: ['veg', 'wood', 'park', 'green', 'field', 'crowns'],
-      opt: k => `<label class="f">Stimmung<select data-s="veg.preset"><option value="eigen">eigene Einstellung</option><option value="karte">Kartografisch (Wald, Wiesen, Felder)</option><option value="baeume">Bäume mit Schatten auf zarter Fläche</option><option value="halbton">Halbtonraster</option><option value="flaeche">Grün zart (Flächen)</option><option value="schwarzplan">Schwarzplan (Punktraster grau)</option></select></label>
+      opt: k => `<label class="f">Stimmung<select data-s="veg.preset"><option value="eigen">eigene Einstellung</option><option value="karte">Kartografisch (Wald, Wiesen, Felder)</option><option value="baeume">Bäume mit Schatten auf zarter Fläche</option><option value="halbton">Halbtonraster</option><option value="flaeche">Grün zart (Flächen)</option><option value="pastell">Pastell</option><option value="landschaft">Landschaft</option><option value="grau">Grau mit Schraffuren</option><option value="schwarzplan">Schwarzplan (Punktraster grau)</option></select></label>
         <div class="vlist">
         ${vegRow('wood', 'Wald', VMODES)}
         ${vegRow('park', 'Öffentliches Grün', VMODES)}
@@ -4063,7 +4082,7 @@ return maplibregl$1;
   // Attribut-Board einer Ebene: immer Kopf · Farbe und Deckkraft · Strich · Darstellung · Beschriftung
   function boardOf(L, kind) {
     const n = L.name(kind), fill = typeof L.fill === 'function' ? L.fill(kind) : L.fill;
-    const sec = (t, body) => body && body.trim() ? `<div class="msec"><div class="mh">${t}</div>${body}</div>` : '';
+    const sec = (t, body) => body && body.trim() ? `<div class="msec" data-sec="${t}"><button class="mh">${t}</button>${body}</div>` : '';
     const farbe = L.nofarbe ? '' : (L.col || fill ? `<div class="row">${L.col ? `<label class="f">${fill ? 'Linie / Kontur' : 'Farbe'}<button class="sw" data-s="${L.col}" aria-label="Farbe ${n}"></button></label>` : ''}${fill ? `<label class="f">Füllung<button class="sw" data-s="${fill}" aria-label="Füllfarbe ${n}"></button></label>` : ''}</div>` : '')
       + (L.alpha ? `<label class="f"><span>Deckkraft · <b data-out="${L.alpha}"></b></span><input type="range" data-s="${L.alpha}" min="10" max="100" step="5"></label>` : '');
     const strich = L.w ? `<div class="row"><label class="f">Strichstärke (mm)<select data-s="${L.w}" data-num data-near>${WSTEPS.map(v => `<option value="${v}">${String(v).replace('.', ',')}</option>`).join('')}</select></label>${L.dash ? `<label class="f">Linienart<select data-s="${L.dash}">${DASH_OPTS}</select></label>` : ''}</div>` : '';
@@ -4078,13 +4097,17 @@ return maplibregl$1;
   function mapUI(kind) {
     const C = CAP(kind);
     const scOpts = SCALES[kind] ? SCALES[kind].map(v => `<option value="${v}">1:${v.toLocaleString('de-DE')}</option>`).join('') : '';
-    const layerRow = L => `<div class="layer" data-layer="${L.id}">
-        <input type="checkbox" data-s="${L.eye}" aria-label="${L.name(kind)} anzeigen" title="sichtbar">
-        <button class="lname">${L.name(kind)}</button>
-        ${L.col ? `<span class="chip" data-chip="${L.col}"></span>` : L.alpha ? `<span class="chip ghost" title="Deckkraft"></span>` : '<span></span>'}
-      </div>`;
+    // Ebenenzeile (Bedienung neu, 4.12.): Fläche und Kontur (Farbe, Stärke) direkt in der Zeile, alles Weitere in den Eigenschaften
+    const layerRow = L => { const fill = typeof L.fill === 'function' ? L.fill(kind) : L.fill, n = L.name(kind);
+      const fc = fill || (!L.w && !L.nofarbe ? L.col : null), sc = L.w ? L.col : (fill ? L.col : null);
+      return `<div class="layer" data-layer="${L.id}">
+        <input type="checkbox" data-s="${L.eye}" aria-label="${n} anzeigen" title="sichtbar">
+        <button class="lname">${n}</button>
+        <span class="lf">${fc ? `<button class="sw lsw" data-s="${fc}" aria-label="Fläche ${n}" title="Flächenfarbe"></button>` : '<i class="lna"></i>'}</span>
+        <span class="lk">${sc ? `<button class="sw lsw" data-s="${sc}" aria-label="Kontur ${n}" title="Konturfarbe"></button>` : '<i class="lna"></i>'}${L.w ? `<select data-s="${L.w}" data-num data-near aria-label="Strichstärke ${n}" title="Strichstärke (mm)">${WSTEPS.map(v => `<option value="${v}">${String(v).replace('.', ',')}</option>`).join('')}</select>` : ''}</span>
+      </div>`; };
     return `
-    <div class="subtabs" role="tablist"><button data-pane="ueb">Übersicht</button><button data-pane="stil">Stil</button><button data-pane="map">Mapping</button></div>
+    <div class="subtabs" role="tablist"><button data-pane="ueb">Blatt</button><button data-pane="stil">Stil</button><button data-pane="map">Mapping</button></div>
     <div class="pane" data-pane="ueb">
     <section><h2>Ausgabegröße · Maßstab</h2>
       <label class="f">Ausgabegröße<select id="${kind}Preset" class="preset"></select></label>
@@ -4099,6 +4122,7 @@ return maplibregl$1;
       ${kind === 'ov' ? '<p class="hint" id="genHint"></p>' : kind === 'mk' ? '<p class="hint">Direkte Nachbarschaft, immer mit Einzelgebäuden im Schwarzplan.</p>' : ''}
     </section>
     ${kind !== 'ov' ? '<div class="slot" data-slot="mark"></div>' : ''}
+    <div class="slot" data-slot="glob"></div>
     <section><h2>Projektpunkt · Projekttitel</h2>
       <div class="row">
         <label class="f">Punktfarbe<button class="sw" data-pp="color" aria-label="Farbe Projektpunkt"></button></label>
@@ -4116,17 +4140,20 @@ return maplibregl$1;
     </section>
     </div>
     <div class="pane" data-pane="stil" hidden>
-      <div class="slot" data-slot="glob"></div>
       <div class="pbar">
-        <label class="f">Vorlage<select data-p="sel" aria-label="Vorlage dieser Karte"></select></label>
+        <div class="pline"><label>Vorlage</label><select data-p="sel" aria-label="Vorlage dieser Karte"></select><label>Schrift</label><select data-s="font" aria-label="Grundschrift">${FONT_OPTS.replace('<option value="">wie Schrift</option>', '')}</select><button class="pmb" title="Vorlage sichern, übertragen, löschen" aria-label="Weitere Aktionen">⋯</button></div>
+        <p class="ptuned" hidden>● angepasst gegenüber der Vorlage</p>
+        <div class="pmore" hidden>
         <div class="row"><input type="text" data-p="name" aria-label="Name der Vorlage"><button data-p="new" style="flex:0 0 auto" title="aktuellen Stil als neue Vorlage speichern">Speichern unter …</button><button data-p="del" style="flex:0 0 auto" title="Vorlage löschen">Löschen</button></div>
-        <button data-p="all" title="Dieselbe Vorlage bzw. Vorlagenfamilie in Landkarte, Makro- und Mikrolage verwenden">Für alle Karten übernehmen</button>
+        <button data-p="all" title="Diese Vorlage auch in den anderen Karten verwenden">Auf andere Karten übertragen</button>
         <button data-p="exp" class="devonly" title="Vorübergehend: vollständigen Stil dieser Karte als Datei sichern – für den festen Einbau durch Claude">⇩ Stil dieser Karte exportieren</button>
         <p class="hint pinfo"></p>
+        </div>
       </div>
+      <div class="lcols"><span></span><span>Ebene</span><span>Fläche</span><span>Kontur</span></div>
       <div class="layers">${GRP.map(([gid, gname]) => `<div class="lgrp${LGC.has(gid) ? ' closed' : ''}" data-g="${gid}" role="button" tabindex="0">${gname}</div><div class="lgb${LGC.has(gid) ? ' closed' : ''}" data-g="${gid}">` + LAYERS.filter(L => L.grp === gid && (!L.only || L.only.includes(kind))).map(layerRow).join('') + '</div>').join('')}</div>
-      <div class="inspector" aria-live="polite"><div class="ihead">Attribute</div>${LAYERS.filter(L => !L.only || L.only.includes(kind)).map(L => boardOf(L, kind)).join('')}</div>
-      <p class="hint">Ebene anklicken – ihre Attribute erscheinen unten im Board.${kind === 'ov' ? ' Strichstärken gelten bei 1:1 Mio., kleinere Maßstäbe werden automatisch feiner.' : ' Flughäfen erscheinen automatisch maßstäblich.'}</p>
+      <div class="inspector" aria-live="polite"><div class="ihead">Eigenschaften <span class="iname"></span><span class="iall"><button data-ia="1">alle auf</button><button data-ia="0">zu</button></span></div>${LAYERS.filter(L => !L.only || L.only.includes(kind)).map(L => boardOf(L, kind)).join('')}</div>
+      <p class="hint">Fläche und Kontur direkt in der Zeile ändern; ein Klick auf den Namen zeigt alle Eigenschaften der Ebene. Änderungen wirken nur auf diese Karte.${kind === 'ov' ? ' Strichstärken gelten bei 1:1 Mio., kleinere Maßstäbe werden automatisch feiner.' : ''}</p>
     </div>
     <div class="pane" data-pane="map" hidden>
     <section><h2>Fahrzeiten · Erreichbarkeit</h2>
@@ -4201,6 +4228,7 @@ return maplibregl$1;
     const pr = S.presets[S.use[kind]];
     root.querySelector('[data-p=name]').disabled = !!pr.fixed; root.querySelector('[data-p=del]').disabled = !!pr.fixed;
     root.querySelector('.pinfo').textContent = (pr.fixed ? 'GIEAG-Vorlage (geschützt) – Änderungen landen automatisch in einer eigenen Kopie. ' : '') + root.querySelector('.pinfo').textContent;
+    { const tu = root.querySelector('.ptuned'); if (tu) tu.hidden = !!pr.fixed || !(S.use[kind].startsWith('mein_') || pr.own || /\(eigene\)|angepasst/.test(pr.name || '')); }
   }
   const syncAllPresets = () => { KINDS.forEach(syncStyleUI); try { renderFamGrid(); } catch (e) {} };
   function afterStyle(kind, path) {
@@ -4230,7 +4258,7 @@ return maplibregl$1;
       if (k === 'color') el.style.background = o.color || S.accent; else if (el.type === 'checkbox') el.checked = !!o[k]; else if (el.type === 'number') el.value = o[k];
     });
   }
-  const panes = store.get('panes', {}), selected = store.get('selLayer', {});
+  const panes = store.get('panes', {}), selected = store.get('selLayer', {}), MSO = store.get('msecOpen', {});
   function setPane(kind, pn) {
     const root = $('ui_' + kind);
     root.querySelectorAll('.subtabs [data-pane]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.pane === pn)));
@@ -4242,7 +4270,11 @@ return maplibregl$1;
   const famId = (fam, kk) => S.presets[myId(fam, kk)] ? myId(fam, kk) : 'gieag_' + fam + '_' + kk;
   const isTuned = fam => KINDS.some(kk => S.presets[myId(fam, kk)]);
   function guardFixed(kind) {
-    const id = S.use[kind], pr = S.presets[id]; if (!pr || !pr.fixed) return;
+    const id = S.use[kind], pr = S.presets[id]; if (!pr) return;
+    if (!pr.fixed && usersOf(id).length > 1) {   // Julius 4.12.: Änderungen wirken nur auf die gewählte Karte – geteilte eigene Vorlage für diese Karte kopieren
+      const nid = 'p' + Date.now() + kind; S.presets[nid] = { name: pr.name + ' · ' + KNAME[kind], base: kind, own: true, fam: pr.fam, famName: pr.famName, st: JSON.parse(JSON.stringify(pr.st)) };
+      S.use[kind] = nid; return; }
+    if (!pr.fixed) return;
     if (pr.fam && !isTuned(pr.fam) && !(FAMS[pr.fam] || {}).hide) {
       const fam = pr.fam, F = FAMS[fam];
       for (const kk of KINDS) {
@@ -4278,7 +4310,15 @@ return maplibregl$1;
       root.querySelectorAll('.board').forEach(x => { x.hidden = x.dataset.board !== id; });
       const ins = root.querySelector('.inspector'); if (ins && root.offsetParent) setTimeout(() => ins.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
       selected[kind] = id; store.set('selLayer', selected);
+      const L = LAYERS.find(x => x.id === id), inm = root.querySelector('.iname'); if (inm && L) inm.textContent = L.name(kind);
+      // Eigenschaften einklappbar (4.12.): gemerkter Zustand je Ebene, sonst nur der erste Abschnitt offen
+      const B = root.querySelector(`.board[data-board="${id}"]`); if (B) B.querySelectorAll('.msec').forEach((m, i) => { const k = id + ':' + m.dataset.sec; m.classList.toggle('shut', MSO[k] != null ? !MSO[k] : i > 0); });
     };
+    root.querySelectorAll('.vcat > .vhead').forEach(h => { h.parentElement.classList.add('shut'); h.addEventListener('click', e => { if (e.target.closest('input, select, button')) return; e.preventDefault(); h.parentElement.classList.toggle('shut'); }); });
+    root.querySelectorAll('.msec > .mh').forEach(h => h.onclick = () => { const m = h.parentElement, id = m.closest('.board').dataset.board; m.classList.toggle('shut'); MSO[id + ':' + m.dataset.sec] = !m.classList.contains('shut'); store.set('msecOpen', MSO); });
+    root.querySelectorAll('[data-ia]').forEach(b => b.onclick = () => { const on = b.dataset.ia === '1', B = root.querySelector(`.board[data-board="${selected[kind]}"]`); if (!B) return;
+      B.querySelectorAll('.msec').forEach(m => { m.classList.toggle('shut', !on); MSO[selected[kind] + ':' + m.dataset.sec] = on; }); store.set('msecOpen', MSO); });
+    { const mb = root.querySelector('.pmb'), pm = root.querySelector('.pmore'); if (mb && pm) mb.onclick = () => { pm.hidden = !pm.hidden; mb.classList.toggle('on', !pm.hidden); }; }
     root.querySelectorAll('.lname').forEach(b => b.onclick = () => selLayer(b.closest('.layer').dataset.layer));
     selLayer(root.querySelector(`.layer[data-layer="${selected[kind]}"]`) ? selected[kind] : 'txt');
     root.querySelectorAll('[data-reset]').forEach(b => b.onclick = () => {
@@ -8772,7 +8812,7 @@ return maplibregl$1;
   {
     const app = document.querySelector('.app'), rz = $('resizer'), aside = document.querySelector('aside');
     const setW = w => { w = Math.round(Math.max(260, Math.min(560, w))); app.style.setProperty('--sw', w + 'px'); return w; };
-    setW(+store.get('sidebarW', 320) || 320);
+    setW(Math.max(380, +store.get('sidebarW', 400) || 400));   // Bedienung neu (4.12.): mind. 380 px für die Ebenentabelle
     let drag = null;
     rz.addEventListener('mousedown', e => { e.preventDefault(); drag = { x: e.clientX, w: aside.getBoundingClientRect().width }; rz.classList.add('on'); });
     window.addEventListener('mousemove', e => { if (drag) setW(drag.w + e.clientX - drag.x); });
@@ -8780,7 +8820,7 @@ return maplibregl$1;
       if (!drag) return; drag = null; rz.classList.remove('on');
       store.set('sidebarW', aside.getBoundingClientRect().width); relayout();
     });
-    rz.addEventListener('dblclick', () => { store.set('sidebarW', setW(320)); relayout(); });
+    rz.addEventListener('dblclick', () => { store.set('sidebarW', setW(400)); relayout(); });
   }
   // Geführter Start: Ort, Titel, Zielgruppe
   // ---------- Projekteinstieg: Ort → Nutzung → Zweck → Zusammenfassung; Vorgaben zentral in START_DEF ----------
