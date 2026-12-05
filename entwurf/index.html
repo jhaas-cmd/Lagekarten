@@ -1311,7 +1311,7 @@ return maplibregl$1;
   for (const kk of KINDS) S.zone[kk] = Object.assign({ lblSize: 5.5, lblColor: '', lblBg: true, lblBgCol: '#FFFFFF', tspeed: 65 }, S.zone[kk]);
   // Logistik-Infrastruktur als Kartenzeichen (Julius 5.12.): Frachtflughäfen, KV-Terminals, Binnen-, Seehäfen
   S.lgi = S.lgi || {}; for (const kk of KINDS) S.lgi[kk] = Object.assign({ on: false, ap: true, kv: true, hb: true, hs: true, yard: false, grenze: false, kreuz: false, gvz: true, kep: false, rast: false, hpc: false, zoll: false,
-    lbl: true, size: 2.4, color: '#14284B', legend: true }, S.lgi[kk]);
+    lbl: true, size: 2.4, color: '#14284B', legend: true, font: '', fs: 5.5, fw: 600, fcol: '', caps: false, halo: true, italic: false }, S.lgi[kk]);   // Schrift (Julius 5.12. 16:14)
   // Fokus: Radius um den Projektpunkt farbig, außerhalb Graustufen
   S.focus = S.focus || {};
   for (const kk of KINDS) S.focus[kk] = Object.assign({ on: false, r: kk === 'ov' ? 60000 : kk === 'mi' ? 1500 : 300, fade: 20 }, S.focus[kk]);
@@ -2317,6 +2317,7 @@ return maplibregl$1;
     if (L.kep && GS && GS.gs) for (const g of GS.gs) if (/Logistik|Fracht|Paket/i.test(g.br || '') && !/Tower|Zentrale/i.test(g.n + (g.fn || ''))) out.push({ t: 'kep', n: g.n, lat: g.lat, lon: g.lon, big: true });
     return out;
   }
+  const lgiFont = (L, kind, px) => { const T = ST(kind) || {}, w = +L.fw || 600; return `${L.italic ? 'italic ' : ''}${w} ${px}px ${famOf(L.font || T.font, w)}`; };
   function drawLgi(g, map, kind, k, W, H) {
     const L = S.lgi && S.lgi[kind], boxes = []; if (!L || !L.on) return boxes;
     const mm = v => v * k, pt = v => v * 0.3528 * k, s = mm(+L.size || 2.4), used = new Set();
@@ -2343,17 +2344,18 @@ return maplibregl$1;
     for (const o of pts) { mark(o.t, o.p.x, o.p.y, s / 2); used.add(o.t); boxes.push({ x: o.p.x - s * 0.7, y: o.p.y - s * 0.7, w: s * 1.4, h: s * 1.4 }); }
     const many = pts.length > 60;
     if (L.lbl) {
-      const fs = pt(5.5); g.font = `600 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
-      for (const o of pts) { if (many && /^(kreuz|rast|hpc|zoll|kep)$/.test(o.t) && !o.big) continue; if (!o.n) continue; const x = o.p.x + s * 0.8, y = o.p.y, tw = g.measureText(o.n).width, b = { x: x - mm(0.4), y: y - fs * 0.7, w: tw + mm(0.8), h: fs * 1.4 };
+      const fs = pt(+L.fs || 5.5); g.font = lgiFont(L, kind, fs); g.textBaseline = 'middle'; g.textAlign = 'left';
+      for (const o of pts) { if (many && /^(kreuz|rast|hpc|zoll|kep)$/.test(o.t) && !o.big) continue; if (!o.n) continue; const nm = L.caps ? o.n.toUpperCase() : o.n, x = o.p.x + s * 0.8, y = o.p.y, tw = g.measureText(nm).width, b = { x: x - mm(0.4), y: y - fs * 0.7, w: tw + mm(0.8), h: fs * 1.4 };
         if (boxes.some(q => q.x < b.x + b.w && b.x < q.x + q.w && q.y < b.y + b.h && b.y < q.y + q.h && !(q.x === o.p.x - s * 0.7 && q.y === o.p.y - s * 0.7))) continue;
-        g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = mm(0.8); g.strokeText(o.n, x, y); g.fillStyle = L.color; g.fillText(o.n, x, y); boxes.push(b); }
+        if (L.halo !== false) { g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = mm(0.8); g.strokeText(nm, x, y); }
+        g.fillStyle = L.fcol || L.color; g.fillText(nm, x, y); boxes.push(b); }
     }
     if (L.legend && used.size) {
-      const fs = pt(5.5), lh = fs * 1.6, ks = [...used]; g.font = `500 ${fs}px ${FONT}`;
+      const fs = pt(+L.fs || 5.5), lh = fs * 1.6, ks = [...used], lf = lgiFont(Object.assign({}, L, { fw: Math.min(500, +L.fw || 500), italic: false }), kind, fs); g.font = lf;
       const ord = Object.keys(LGI_T); ks.sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
       const bw = Math.max(...ks.map(t => g.measureText(LGI_T[t][1]).width)) + mm(7), bh = lh * ks.length + mm(2.4), x0 = mm(4), y0 = H - mm(9) - bh;
       g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x0, y0, bw, bh); g.textBaseline = 'middle'; g.textAlign = 'left';
-      ks.forEach((t, i) => { const y = y0 + mm(1.2) + lh * (i + 0.5); mark(t, x0 + mm(2.5), y, mm(1.1)); g.fillStyle = '#1E1E1E'; g.font = `500 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(LGI_T[t][1], x0 + mm(5), y); });
+      ks.forEach((t, i) => { const y = y0 + mm(1.2) + lh * (i + 0.5); mark(t, x0 + mm(2.5), y, mm(1.1)); g.fillStyle = '#1E1E1E'; g.font = lf; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(LGI_T[t][1], x0 + mm(5), y); });
       boxes.push({ x: x0, y: y0, w: bw, h: bh });
     }
     g.restore();
@@ -4383,6 +4385,20 @@ return maplibregl$1;
         <label class="f">Größe (mm)<input type="number" data-lg="size" min="1" max="6" step="0.2"></label>
         <label class="f">Farbe<button class="sw" data-lg="color" aria-label="Farbe Logistik-Zeichen"></button></label>
       </div>
+      <p class="hint" style="margin:6px 0 2px"><b>Schrift der Namen und Legende</b></p>
+      <div class="row">
+        <label class="f">Schriftart<select data-lg="font">${FONT_OPTS}</select></label>
+        <label class="f">Schnitt<select data-lg="fw">${WEIGHT_OPTS.replace('<option value="700">', '<option value="600">Halbfett</option><option value="700">')}</select></label>
+      </div>
+      <div class="row">
+        <label class="f">Größe (pt)<input type="number" data-lg="fs" min="3" max="14" step="0.5"></label>
+        <label class="f">Schriftfarbe<button class="sw" data-lg="fcol" aria-label="Schriftfarbe Logistik-Namen"></button></label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" data-lg="caps"> Versalien</label>
+        <label class="check"><input type="checkbox" data-lg="italic"> kursiv</label>
+        <label class="check"><input type="checkbox" data-lg="halo"> weiße Freistellung</label>
+      </div>
       <p class="hint lghint">Flughäfen, Terminals, Häfen, Rangierbahnhöfe und Grenzübergänge: feste Liste für Deutschland und die Nachbarländer (Lage ±1–2 km). Kreuze, Güterverkehrszentren, Paketzentren, Rastanlagen, E-Lkw-Laden und Zoll: live aus OpenStreetMap im Kartenausschnitt.</p>
     </section>` : ''}
     ${kind !== 'ov' ? '<div class="slot" data-slot="funk"></div>' : ''}
@@ -4595,9 +4611,11 @@ return maplibregl$1;
     // Logistik-Infrastruktur
     root.querySelectorAll('[data-lg]').forEach(el => {
       const key = el.dataset.lg, L = () => S.lgi[kind];
-      if (el.classList.contains('sw')) { swatchBtn(el, () => L().color, col => { L().color = col; el.style.background = col; saveS(); repaint(); }, el.closest('.row')); el.style.background = L().color; return; }
-      if (el.type === 'checkbox') el.checked = !!L()[key]; else el.value = String(L()[key]);
-      el.onchange = () => { L()[key] = el.type === 'checkbox' ? el.checked : Math.min(6, Math.max(1, +el.value || 2.4)); saveS(); repaint(); };
+      if (el.classList.contains('sw')) { const cur = () => L()[key] || L().color; swatchBtn(el, cur, col => { L()[key] = col; el.style.background = col; saveS(); repaint(); }, el.closest('.row')); el.style.background = cur(); return; }
+      if (el.type === 'checkbox') el.checked = key === 'halo' ? L()[key] !== false : !!L()[key]; else el.value = String(L()[key] ?? '');
+      el.onchange = () => { const v = el.value;
+        L()[key] = el.type === 'checkbox' ? el.checked : key === 'font' ? v : key === 'fw' ? +v : key === 'fs' ? Math.min(14, Math.max(3, +v || 5.5)) : Math.min(6, Math.max(1, +v || 2.4));
+        saveS(); repaint(); };
     });
   }
   function renderZoneUI(kind) {
