@@ -2591,27 +2591,30 @@ return maplibregl$1;
   const HBF = [['Berlin',52.5251,13.3694],['Hamburg',53.5528,10.0069],['München',48.1402,11.5586],['Köln',50.9430,6.9589],['Frankfurt (Main)',50.1069,8.6625],['Stuttgart',48.7842,9.1817],['Düsseldorf',51.2200,6.7942],['Leipzig',51.3455,12.3815],['Dortmund',51.5178,7.4594],['Essen',51.4513,7.0138],['Bremen',53.0832,8.8133],['Dresden',51.0404,13.7320],['Hannover',52.3766,9.7410],['Nürnberg',49.4459,11.0826],['Duisburg',51.4297,6.7754],['Bochum',51.4789,7.2233],['Wuppertal',51.2546,7.1497],['Bielefeld',52.0293,8.5327],['Bonn',50.7320,7.0971],['Münster (Westf)',51.9564,7.6352],['Mannheim',49.4794,8.4697],['Karlsruhe',48.9935,8.4020],['Augsburg',48.3653,10.8857],['Wiesbaden',50.0703,8.2434],['Mainz',50.0012,8.2588],['Freiburg (Breisgau)',47.9977,7.8412],['Kiel',54.3148,10.1317],['Regensburg',49.0118,12.0995],['Würzburg',49.8017,9.9354],['Ulm',48.3995,9.9827],['Heidelberg',49.4038,8.6757],['Darmstadt',49.8725,8.6297],['Ingolstadt',48.7445,11.4370],['Kassel',51.3183,9.4893],['Erfurt',50.9726,11.0381],['Magdeburg',52.1305,11.6270],['Rostock',54.0782,12.1311],['Saarbrücken',49.2410,6.9910],['Braunschweig',52.2523,10.5398],['Chemnitz',50.8398,12.9306],['Potsdam',52.3916,13.0667],['Lübeck',53.8676,10.6697],['Aachen',50.7678,6.0912],['Osnabrück',52.2725,8.0616],['Halle (Saale)',51.4774,11.9871],['Gelsenkirchen',51.5050,7.1022],['Mönchengladbach',51.1965,6.4467],['Oberhausen',51.4746,6.8519],['Heilbronn',49.1427,9.2081],['Pforzheim',48.8934,8.7027],['Reutlingen',48.4955,9.2135],['Offenbach (Main)',50.0995,8.7609],['Fürth',49.4699,10.9905]];
   // Autobahn ohne Overpass (Julius 3.12.): nächste Anschlussstellen aus den Kartenkacheln – Autobahnzufahrten (transportation, class motorway, ramp)
   // im Umkreis ~25 km, bis zu drei mit mindestens 1,5 km Abstand; ohne Zufahrten in den Kacheln die nächsten Punkte der Autobahn selbst.
-  async function asFromTiles(z = 12) {   // 4.12.: Karte höchstens 2600 px (4096 px liefen in Berlin in die Zeitgrenze) – Zoom 12 deckt ~30 km, ohne Treffer Zoom 11 (~60 km)
+  // cls 'trunk' (Julius 5.12., Königsbrunn/B 17): autobahnähnliche Schnellstraße – nur Abschnitte mit Auffahrten (planfreie Anschlüsse) zählen
+  async function asFromTiles(z = 12, cls = 'motorway') {   // 4.12.: Karte höchstens 2600 px (4096 px liefen in Berlin in die Zeitgrenze) – Zoom 12 deckt ~30 km, ohne Treffer Zoom 11 (~60 km)
     const mpp = EARTH * Math.cos(P.lat * Math.PI / 180) / (512 * 2 ** z), w = Math.min(2600, Math.ceil((z === 12 ? 30000 : 60000) / mpp));
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-30000px;top:0;width:${w}px;height:${w}px;pointer-events:none;`; document.body.appendChild(div);
     const map = new maplibregl.Map({ container: div, center: [P.lon, P.lat], zoom: z, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
       style: { version: 8, sources: { omt: { type: 'vector', url: TILES } }, layers: [
-        { id: 't', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-opacity': 0.01 } },
-        { id: 'n', type: 'line', source: 'omt', 'source-layer': 'transportation_name', filter: ['==', ['get', 'class'], 'motorway'], paint: { 'line-opacity': 0.01 } }] } });
+        { id: 't', type: 'line', source: 'omt', 'source-layer': 'transportation', filter: ['==', ['get', 'class'], cls], paint: { 'line-opacity': 0.01 } },
+        { id: 'n', type: 'line', source: 'omt', 'source-layer': 'transportation_name', filter: ['==', ['get', 'class'], cls], paint: { 'line-opacity': 0.01 } }] } });
     try {
       await new Promise((res, rej) => { const t = setTimeout(() => map.loaded() || map.isStyleLoaded() ? res() : rej(new Error('Kacheln laden nicht')), 30000); map.once('load', () => map.once('idle', () => { clearTimeout(t); res(); })); });   // Zeitgrenze: auswerten, was geladen ist
       const here = [P.lon, P.lat], ramps = [], road = [];
       const pts = g => g.type === 'LineString' ? g.coordinates : g.type === 'MultiLineString' ? g.coordinates.flat() : [];
       for (const f of map.querySourceFeatures('omt', { sourceLayer: 'transportation' })) {
-        if (f.properties.class !== 'motorway') continue;
+        if (f.properties.class !== cls) continue;
         (+f.properties.ramp === 1 ? ramps : road).push(...pts(f.geometry));
       }
       const refs = [];
-      for (const f of map.querySourceFeatures('omt', { sourceLayer: 'transportation_name' })) if (f.properties.class === 'motorway' && f.properties.ref) pts(f.geometry).forEach(c => refs.push([c, f.properties.ref]));
-      const src = (ramps.length ? ramps : road).map(c => [c, crow(here, c)]).filter(x => x[1] < 30).sort((a, b) => a[1] - b[1]), pick = [];
+      for (const f of map.querySourceFeatures('omt', { sourceLayer: 'transportation_name' })) if (f.properties.class === cls && f.properties.ref) pts(f.geometry).forEach(c => refs.push([c, f.properties.ref]));
+      if (cls === 'trunk' && !ramps.length) return [];   // Bundesstraße ohne planfreie Anschlüsse: keine Schnellstraße
+      const src = (ramps.length ? ramps : road).map(c => [c, crow(here, c)]).filter(x => x[1] < (cls === 'trunk' ? 20 : 30)).sort((a, b) => a[1] - b[1]), pick = [];
       for (const [c] of src) { if (pick.every(p => crow(p, c) > 1.5)) pick.push(c); if (pick.length >= 3) break; }
       return pick.map(c => { const r = refs.map(x => [x[1], crow(c, x[0])]).sort((a, b) => a[1] - b[1])[0];
-        const ref = r && r[1] < 3 ? String(r[0]).split(';')[0].replace(/^A\s*/, 'A ') : '';
+        const ref = r && r[1] < 3 ? String(r[0]).split(';')[0].replace(/^A\s*/, 'A ').replace(/^B\s*/, 'B ') : '';
+        if (cls === 'trunk') return { key: 'sx', label: 'Schnellstraße' + (ref ? ' ' + ref : '') + ' · Anschlussstelle', at: [+c[0].toFixed(5), +c[1].toFixed(5)], tiles: true };
         return { key: 'as', label: 'Autobahn' + (ref ? ' ' + ref : '') + (ramps.length ? ' · Anschlussstelle' : ''), at: [+c[0].toFixed(5), +c[1].toFixed(5)], tiles: true }; });
     } finally { map.remove(); div.remove(); }
   }
@@ -2627,7 +2630,7 @@ return maplibregl$1;
         `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:25000,${A});out body;` +
         (city ? `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:6000,${CA});out body;` : '') +
         `node["railway"~"^(station|halt)$"](around:8000,${A});out body;` +
-        `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"="motorway"];out body;` +
+        `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"~"^(motorway|trunk)$"];out body;` +
         (needLg() ? `node["highway"="motorway_junction"]["name"~"Kreuz|Dreieck"](around:60000,${A});out body;` : '')); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
       const at = e => e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
       const near = list => list.filter(at).sort((a, b) => crow(here, at(a)) - crow(here, at(b)))[0];
@@ -2652,9 +2655,17 @@ return maplibregl$1;
       }
       // Autobahn: die drei nächsten Anschlussstellen routen, die schnellste zählt; Ziel rastet auf der Zufahrt ein, nicht auf der Fahrbahn
       // (sonst führt die Route zur nächsten Ausfahrt und zurück)
-      const js = els.filter(e => T(e).highway === 'motorway_junction' && at(e)).sort((a, b) => crow(here, at(a)) - crow(here, at(b))).slice(0, 3);
+      // Anschlüsse an autobahnähnlichen Bundesstraßen (highway=trunk, z. B. B 17 Augsburg–Landsberg) getrennt als Schnellstraße (Julius 5.12.)
+      const jw = j => els.filter(e => e.type === 'way' && (e.nodes || []).includes(j.id)), isTr = j => { const W = jw(j); return W.length && W.every(w => T(w).highway === 'trunk'); };
+      const jAll = els.filter(e => T(e).highway === 'motorway_junction' && at(e)).sort((a, b) => crow(here, at(a)) - crow(here, at(b)));
+      const js = jAll.filter(j => !isTr(j)).slice(0, 3), jsx = jAll.filter(isTr).filter(j => crow(here, at(j)) < 20).slice(0, 3);
+      if (needLg()) for (const j of jsx) {
+        const way = jw(j).find(w => T(w).ref), ref = way ? T(way).ref.split(';')[0].replace(/^B\s*/, 'B ') : '';
+        goals.push({ key: 'sx', label: 'Schnellstraße' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
+      }
+      if (needLg() && !jsx.length) { try { (await asFromTiles(12, 'trunk')).forEach(g => goals.push(g)); } catch (e) {} }
       for (const j of js) {
-        const way = els.find(e => e.type === 'way' && (e.nodes || []).includes(j.id) && T(e).ref);
+        const way = jw(j).find(w => T(w).ref);
         const ref = way ? T(way).ref.split(';')[0].replace(/^A\s*/, 'A ') : '';
         goals.push({ key: 'as', label: 'Autobahn' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
       }
@@ -2696,9 +2707,9 @@ return maplibregl$1;
         if (one.some(x => x && x.time != null)) road = one; else luft = true; } }   // zweiter Versuch ohne Einrast-Optionen
       // je Zielart nur das beste: Anschlussstelle / Flughafen mit der kürzesten Fahrzeit; Drehkreuz entfällt, wenn es schon der nächste Flughafen ist
       { const tOf = i => road && road[i] && road[i].time != null ? road[i].time : crow(here, goals[i].at) * 90, keep = new Set();
-        for (const k of ['as', 'fh', 'kreuz', 'fhf', 'kv', 'hb', 'hs']) { const ix = goals.map((g, i) => g.key === k ? i : -1).filter(i => i >= 0); if (ix.length) keep.add(ix.reduce((a, b) => tOf(b) < tOf(a) ? b : a)); }
+        for (const k of ['as', 'sx', 'fh', 'kreuz', 'fhf', 'kv', 'hb', 'hs']) { const ix = goals.map((g, i) => g.key === k ? i : -1).filter(i => i >= 0); if (ix.length) keep.add(ix.reduce((a, b) => tOf(b) < tOf(a) ? b : a)); }
         const fhAp = (goals[[...keep].find(i => goals[i].key === 'fh')] || {}).ap;
-        const sel = goals.map((g, i) => ({ g, r: road && road[i] })).filter((x, i) => (!/^(as|fh|kreuz|fhf|kv|hb|hs)$/.test(x.g.key) || keep.has(i)) && !(x.g.key === 'fhx' && x.g.ap === fhAp));
+        const sel = goals.map((g, i) => ({ g, r: road && road[i] })).filter((x, i) => (!/^(as|sx|fh|kreuz|fhf|kv|hb|hs)$/.test(x.g.key) || keep.has(i)) && !(x.g.key === 'fhx' && x.g.ap === fhAp));
         goals.length = 0; sel.forEach(x => goals.push(x.g)); if (road) road = sel.map(x => x.r); }
       // Bahnzeit zum Hauptbahnhof (und zum Großstadtzentrum) aus dem Fahrplan
       const rail = {};
@@ -2715,7 +2726,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: needLg() || undefined, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -5495,7 +5506,7 @@ return maplibregl$1;
     { g: 'anb', n: 'Bahnhof', anb: 'st', src: 'OpenStreetMap · Valhalla' }, { g: 'anb', n: 'Hauptbahnhof', anb: 'hbf' },
     { g: 'anb', n: 'Autobahn-Anschlussstelle', anb: 'as' }, { g: 'anb', n: 'Verkehrsflughafen', anb: 'fh' }, { g: 'anb', n: 'Internationales Drehkreuz', anb: 'fhx', assets: ['buero', 'light', 'logistik', 'fue'] },
     { g: 'anb', n: 'Messegelände', anb: 'messe', assets: ['buero', 'light', 'logistik', 'fue'] }, { g: 'anb', n: 'Zentrum', anb: 'zt' }, { g: 'anb', n: 'Großstadtzentrum', anb: 'zc' },
-    { g: 'anb', n: 'Autobahnkreuz', anb: 'kreuz', assets: ['light', 'logistik'] }, { g: 'anb', n: 'Frachtflughafen', anb: 'fhf', assets: ['logistik'] },
+    { g: 'anb', n: 'Autobahnkreuz', anb: 'kreuz', assets: ['light', 'logistik'] }, { g: 'anb', n: 'Schnellstraße (autobahnähnlich)', anb: 'sx', assets: ['light', 'logistik'] }, { g: 'anb', n: 'Frachtflughafen', anb: 'fhf', assets: ['logistik'] },
     { g: 'anb', n: 'KV-Terminal Schiene', anb: 'kv', assets: ['logistik'] }, { g: 'anb', n: 'Binnenhafen', anb: 'hb', assets: ['logistik'] }, { g: 'anb', n: 'Seehafen', anb: 'hs', assets: ['logistik'] }
   ];
   // Einschätzung der Verkehrsanbindung (km Straße bzw. Fußweg): gut bis, ordentlich bis; Gewicht je Assetklasse
@@ -5503,6 +5514,7 @@ return maplibregl$1;
     st: { good: 1, ok: 2.5, w: { wohnen: 0.5, buero: 0.5, fue: 0.5 } }, hbf: { good: 10, ok: 30, w: { buero: 0.5, fue: 0.5 } },
     as: { good: 5, ok: 15, w: { wohnen: 0.25, buero: 0.5, light: 1.5, logistik: 2, fue: 0.5 } }, fh: { good: 30, ok: 70, w: { buero: 1, light: 0.5, logistik: 0.5, fue: 1 } },
     fhx: { good: 60, ok: 150, w: { buero: 0.5, fue: 0.5 } }, messe: { good: 25, ok: 60, w: { buero: 0.25 } }, zt: { good: 3, ok: 10, w: { wohnen: 0.5 } }, zc: { good: 15, ok: 40, w: { wohnen: 0.25, buero: 0.5, fue: 0.5 } },
+    sx: { good: 5, ok: 15, w: {} },   // autobahnähnliche Schnellstraße (zählt über SF.fern)
     kreuz: { good: 5, ok: 20, w: { light: 0.5, logistik: 1 } }, fhf: { good: 40, ok: 120, w: { logistik: 0.75 } }, kv: { good: 15, ok: 50, w: { logistik: 0.75 } },
     hb: { good: 20, ok: 70, w: { logistik: 0.5 } }, hs: { good: 80, ok: 250, w: { logistik: 0.25 } }
   };
@@ -5553,7 +5565,7 @@ return maplibregl$1;
   const KZKEY = {
     wohnen: ['__amiete', '__baul', '__dichte', '__entw'],          // fest (Julius, 1.12.): Angebotsmiete, Baulandpreise, Dichte und Entwicklung im Radius
     buero: ['__mmx', '__lage', '__bbesch', '__heb', '__bbil', '__opv'],   // Julius 2.12. 20:40: erste vier vorhandene; mit Marktmiete und Lage entfällt die Flächenbilanz               // fest (2.12.): Marktmiete (sonst ÖPNV), Büroflächenbilanz, Bürobeschäftigte, Hebesatz
-    light: ['__mmx', 'Autobahn-Anschlussstelle', '__lisch', '__libil', '__heb'],   // Julius 5.12.: Marktmiete (wenn eingetragen), Autobahn, Industriebesatz, Hallenflächenbilanz
+    light: ['__mmx', '__fern', '__lisch', '__libil', '__heb'],   // Julius 5.12.: Marktmiete (wenn eingetragen), Autobahn, Industriebesatz, Hallenflächenbilanz
     logistik: ['Autobahn-Anschlussstelle', 'Einwohner im Umkreis 25 km', 'Arbeitsplatzdichte (Erwerbstätige je 1.000 EW)', 'Verkehrsflughafen'],
     fue: ['__mmx', '__lage', '__wissF', '__wissH', '__bbesch', '__opv']   // Julius 3.12.: Marktmiete (wenn eingetragen), Cluster, Forschung, Hochschule
   };
@@ -5584,7 +5596,7 @@ return maplibregl$1;
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
-    && (!needLg() || P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset);   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
+    && (!needLg() || ((P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset) && P.kpiAt.sxs));   // 5.12.: Schnellstraßen gesucht   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
   const fmtM = m => m == null ? '' : m < 60 ? Math.max(1, Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min';
   // Einschätzung nach Entfernung: 1 gut, 0 ordentlich, −1 weit
@@ -5954,6 +5966,11 @@ return maplibregl$1;
         const reach = r.length ? r.reduce((a, b) => a + b, 0) / r.length : 50; if (reach < 40) cp = Math.min(cp, 40 + reach); }
       if (zp == null && cp == null) return null; const useC = cp != null && (zp == null || cp > zp);
       return { p: Math.max(zp == null ? 0 : zp, cp == null ? 0 : cp), val: useC ? c.val : z.val, ref: 'Zentrum oder Cluster, das Bessere zählt (' + (useC ? 'Cluster' : 'Zentrum') + ')', src: useC ? c.src : z.src }; },
+    // Julius 5.12. (Königsbrunn, B 17): autobahnähnliche Bundesstraße zählt als Fernstraßenanschluss – das Bessere zählt, Schnellstraße höchstens 85 %
+    fern: (f) => { const B = f.time ? SF.anbT : SF.anb, a = B(Object.assign({}, f, { key: 'as' })), x = B(Object.assign({}, f, { key: 'sx' })), xp = x && x.p != null ? x.p * 0.85 : null;
+      if (xp != null && (!a || a.p == null || xp > a.p)) { const S = (P.kpiList || []).find(k => k.key === 'sx');
+        return Object.assign({}, x, { p: xp, val: x.val + (S ? ' · ' + cut(S.label.replace(/ · AS .*$/, ''), 24) : ''), ref: 'Schnellstraße zählt 85 % · ' + x.ref }); }
+      return a; },
     anb: (f) => { const km = anbKm(f.key), A = ANB[f.key]; if (km == null || !A) return null;
       return { p: ptsDist(km, A.good, 2 * A.ok - A.good), val: fmtN(km, km < 10 ? 1 : 0, 'km'), ref: 'voll bis ' + A.good + ' km', src: 'Valhalla/OSM, Straße' }; },
     gap: () => { const G = supplyGap(); if (!G) return null;
@@ -5987,7 +6004,7 @@ return maplibregl$1;
     ],
     // Light Industrial (Julius 5.12.2026): Gewerbehöfe, kleinteilige Produktion, Werkstätten, Lager – Kaufkraft und Prognose ohne Einfluss; Cluster und Großstandort zählen (nicht doppelt)
     light: [
-      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'anbT', key: 'as', a: 5, b: 20, w: 3, n: 'Autobahn-Anschlussstelle' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anbT', key: 'zc', a: 20, b: 50, n: 'Großstadt (Absatzraum)' },
+      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'fern', time: true, a: 5, b: 20, w: 3, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anbT', key: 'zc', a: 20, b: 50, n: 'Großstadt (Absatzraum)' },
         { t: 'mik', id: 'opv', u: [400, 1500], l: [800, 3000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'fh', a: 30, b: 75, w: 0.5, n: 'Flughafen' }] },
       { n: 'Gewerbestandort', w: 25, f: [{ t: 'lish', w: 1.5, n: 'Industriebesatz' }, { t: 'clus', w: 1.5, n: 'Cluster' }, { t: 'gs', n: 'Prägender Großstandort' }, { t: 'gdyn', tr: true, n: 'Gewerbedynamik' }, { t: 'gfl', n: 'Gewerbeflächenanteil' }] },
       { n: 'Flächenmarkt', w: 15, f: [{ t: 'libil', w: 2, n: 'Hallenflächenbilanz' }, { t: 'liTr', w: 1.5, tr: true, n: 'Beschäftigte Produktion' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }] },
@@ -5995,7 +6012,7 @@ return maplibregl$1;
       { n: 'Umfeld und Erschließung', w: 15, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }, { t: 'tech', k: 'pow', w: 1.5, n: 'Stromanschluss' }, { t: 'tech', k: 'fib', w: 0.5, n: 'Glasfaser am Standort' }] }
     ],
     logistik: [
-      { n: 'Verkehrsinfrastruktur', w: 55, f: [{ t: 'anb', key: 'as', w: 3, n: 'Autobahn-Anschlussstelle' }, { t: 'anb', key: 'kreuz', w: 2, n: 'Autobahnkreuz' }, { t: 'anb', key: 'fhf', w: 1.5, n: 'Frachtflughafen' }, { t: 'anb', key: 'kv', w: 1.5, n: 'KV-Terminal Schiene' }, { t: 'anb', key: 'hb', n: 'Binnenhafen' }, { t: 'anb', key: 'hs', w: 0.5, n: 'Seehafen' }] },
+      { n: 'Verkehrsinfrastruktur', w: 55, f: [{ t: 'fern', w: 3, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', w: 2, n: 'Autobahnkreuz' }, { t: 'anb', key: 'fhf', w: 1.5, n: 'Frachtflughafen' }, { t: 'anb', key: 'kv', w: 1.5, n: 'KV-Terminal Schiene' }, { t: 'anb', key: 'hb', n: 'Binnenhafen' }, { t: 'anb', key: 'hs', w: 0.5, n: 'Seehafen' }] },
       { n: 'Arbeitskräfte', w: 20, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
       { n: 'Standortumfeld', w: 10, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
       { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }] }
@@ -6842,10 +6859,10 @@ return maplibregl$1;
   function lightLageHtml() {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
-    const GU = I.gewu, AS = kpiOk() ? (P.kpiList || []).find(x => x.key === 'as') : null, gs = gsNear(15)[0];
+    const GU = I.gewu, AS = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min)[0] : null, gs = gsNear(15)[0];
     const tiles = (GU ? box(fmtN(GU.share * 100, 0, ''), '%', 'Gewerbe und Industrie', 'Flächenanteil im Umkreis 1 km') : '<div class="mbox none"></div>')
       + (GU ? box(GU.dres >= 1000 ? '> 1' : fmtK(GU.dres).replace(/ (m|km)$/, ''), GU.dres >= 1000 || / km$/.test(fmtK(GU.dres)) ? 'km' : 'm', 'Abstand Wohnbebauung', 'nächste Wohnbaufläche') : '<div class="mbox none"></div>')
-      + (AS ? box(fmtN(AS.min, 0, ''), 'min', 'Autobahn', esc(cut(AS.label || '', 30)) + ' · ' + fmtN(AS.km, AS.km < 10 ? 1 : 0, 'km')) : '<div class="mbox none"></div>')
+      + (AS ? box(fmtN(AS.min, 0, ''), 'min', AS.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut((AS.label || '').replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(AS.km, AS.km < 10 ? 1 : 0, 'km')) : '<div class="mbox none"></div>')
       + techTile();
     const L = umfeldList(8); let tab = '';
     if (L.length) { const td = o => `<td class="no">${o.no ? `<i>${o.no}</i>` : ''}</td><td class="nm">${esc(cut(o.nm, 34))}<small>${esc(cut(o.t, 26))}</small></td><td class="v">${o.d == null ? 'im Cluster' : fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
@@ -7555,6 +7572,8 @@ return maplibregl$1;
         if (inC) return kt(big(cluTheme(inC), inC.br.split(/,\s*/)[0]), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
         if (PF.length) return kt(big(PF[0].nm.replace(/^.* und /, '')), '', 'Lage im Umfeld', `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
         return null; },
+      __fern: () => { const L = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min) : [], A = L[0]; if (!A) return null;
+        return kt(fmtN(A.min, 0, ''), 'min', A.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut(A.label.replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(A.km, A.km < 10 ? 1 : 0, 'km')); },
       __lisch: () => { const A = liA(), R = A && liRegion(A.ags); if (!A || A.sh == null) return null;
         return kt(fmtN(A.sh, 0, ''), '%', 'Industriebesatz', 'Produzierendes Gewerbe ' + A.y1 + ' · Kreis' + (R && R.sh != null ? ' · Region ' + fmtN(R.sh, 0, '%') : '')); },
       __libil: () => { const A = liA(); if (!A || A.sup == null) return null; const r = A.dem > 0 ? A.sup / A.dem : null, M = rgMed();
