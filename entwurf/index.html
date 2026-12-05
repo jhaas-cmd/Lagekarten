@@ -2543,7 +2543,7 @@ return maplibregl$1;
     const c = Z(kind), mins = zOn(kind);
     if (c.calc === 'luft' || !mins.length) return null;
     const key = isoKey(kind);
-    if (!ISO[key]) { ISO[key] = { st: 'load' }; fetchIso(kind, key, mins); isoHint(); }
+    if (!ISO[key] || (ISO[key].st === 'err' && Date.now() - ISO[key].t > 120e3)) { ISO[key] = { st: 'load' }; fetchIso(kind, key, mins); isoHint(); }
     return ISO[key];
   }
   // Grenzen des freien Routing-Dienstes (FOSSGIS Valhalla, Standardwerte): Zeit in Minuten ohne Verkehrszuschlag, Strecke in km
@@ -2562,49 +2562,59 @@ return maplibregl$1;
   }
   async function fetchIso(kind, key, mins) {
     const c = Z(kind), md = c.mode, km = zkm(kind), walk = md === 'walk' || md === 'bike', f = walk || km ? 1 : md === 'truck' ? 1.1 : (TRAFFIC[c.speed] || 1.3);
-    const ask = async part => {
-      const body = { locations: [{ lat: P.lat, lon: P.lon }], costing: { walk: 'pedestrian', bike: 'bicycle', drive: 'auto', truck: 'truck' }[md],
-        contours: part.map(m => km ? { distance: m } : { time: Math.round(m / f * 10) / 10 }), polygons: true, denoise: 0.3,
-        generalize: md === 'walk' ? 8 : (km ? Math.max(...part) : Math.max(...part) / f) > 60 ? 120 : 40 };
+    const errs = [];
+    // o.cost: Routing-Profil (Rückfall Lkw → Pkw), o.asTime: Strecken-Stufen als Fahrzeit bei Ø-Tempo anfragen (Rückfall, wenn der Dienst keine Strecken-Zonen rechnet)
+    const ask = async (part, o = {}) => {
+      const cost = o.cost || { walk: 'pedestrian', bike: 'bicycle', drive: 'auto', truck: 'truck' }[md];
+      const tm = m => o.asTime ? m * 1000 / zSpeed(kind) : m / f;
+      const body = { locations: [{ lat: P.lat, lon: P.lon }], costing: cost,
+        contours: part.map(m => km && !o.asTime ? { distance: m } : { time: Math.round(tm(m) * 10) / 10 }), polygons: true, denoise: 0.3,
+        generalize: md === 'walk' ? 8 : (km && !o.asTime ? Math.max(...part) : tm(Math.max(...part))) > 60 ? 120 : 40 };
       if (md === 'walk') body.costing_options = { pedestrian: { walking_speed: Math.round(zSpeed(kind) * 0.06 * 10) / 10 } };
       if (md === 'bike') body.costing_options = { bicycle: { cycling_speed: Math.round(zSpeed(kind) * 0.06 * 10) / 10 } };
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
-      const r = await fetch(VALHALLA + '/isochrone?json=' + encodeURIComponent(JSON.stringify(body)), { signal: ctl.signal });
-      clearTimeout(t);
-      if (!r.ok) throw new Error('Routing ' + r.status);
-      return (await r.json()).features || [];
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000);
+      let r;
+      try { r = await fetch(VALHALLA + '/isochrone?json=' + encodeURIComponent(JSON.stringify(body)), { signal: ctl.signal }); }
+      catch (e) { const m = e.name === 'AbortError' ? 'keine Antwort in 60 s' : 'nicht erreichbar'; errs.push(cost + ' ' + part.join('/') + ': ' + m); throw new Error('Routing ' + m); }
+      finally { clearTimeout(t); }
+      if (!r.ok) { let tx = ''; try { tx = (await r.text()).replace(/\s+/g, ' ').slice(0, 140); } catch (e) {}
+        errs.push(cost + ' ' + part.join('/') + ': ' + r.status + (tx ? ' ' + tx : '')); throw new Error('Routing ' + r.status); }
+      const fs = (await r.json()).features || [];
+      for (const ft of fs) { const cc = +ft.properties.contour; let best = part[0], bd = Infinity;
+        for (const m of part) { const d = Math.abs((km && !o.asTime ? m : tm(m)) - cc); if (d < bd) { bd = d; best = m; } }
+        ft.properties.min = best; }
+      return fs;
     };
     try {
       // Der freie Routing-Dienst rechnet höchstens 4 Zonen je Anfrage und nur bis ca. 2 h bzw. 200 km (ISO_LIM).
-      // Anfragen laufen nacheinander mit Pause (isoAsk) – gleichzeitige Anfragen werden als Überlast gesperrt.
-      // Stufen über der Grenze werden aus der größten gerechneten Zone hochgerechnet (est, „≈“), sonst Kreis (miss).
+      // Anfragen nacheinander mit Pause (isoAsk). Gelingt eine Stufe nicht, wird sie aus der größten gerechneten Zone hochgerechnet (est, „≈“).
+      // Gelingt gar nichts: Lkw → Pkw-Profil; Strecken-Zonen → Fahrzeit bei Ø-Tempo; erst danach Kreise.
       const over = m => km ? m > ISO_LIM.km : m / f > ISO_LIM.min;
-      const real = mins.filter(m => !over(m)), far = mins.filter(over);
-      const parts = []; for (let i = 0; i < real.length; i += 4) parts.push(real.slice(i, i + 4));
-      const miss = [], feats = [];
-      for (const pt of parts) {
-        try { feats.push(...await isoAsk(() => ask(pt))); }
-        catch (e) { for (const m of pt) { if (pt.length === 1) { miss.push(m); break; } try { feats.push(...await isoAsk(() => ask([m]))); } catch (e2) { miss.push(m); } } }
-      }
-      for (const ft of feats) {
-        const cc = +ft.properties.contour; let best = real[0], bd = Infinity;
-        for (const m of real) { const d = Math.abs((km ? m : m / f) - cc); if (d < bd) { bd = d; best = m; } }
-        ft.properties.min = best;
-      }
-      // Hochrechnung: größte gerechnete Zone um den Projektpunkt gestreckt (gleiche mittlere Geschwindigkeit bzw. gleicher Umweg)
-      const est = [], top = feats.filter(ft => /Polygon|LineString/.test(ft.geometry.type)).sort((a, b) => b.properties.min - a.properties.min)[0];
-      for (const m of far) {
-        if (!top) { miss.push(m); continue; }
+      const real = mins.filter(m => !over(m));
+      const run = async o => {
+        const got = [];
+        // kleinste Stufen zuerst und einzeln (große Zonen scheitern eher – dann bleiben wenigstens die kleinen)
+        for (const m of [...real].sort((x, y) => x - y)) { try { got.push(...await isoAsk(() => ask([m], o))); } catch (e) { if (/ 4\d\d/.test(e.message) && !/ 429/.test(e.message)) break; } }
+        return got;
+      };
+      let feats = await run({}), alt = '';
+      if (!feats.length && md === 'truck') { feats = await run({ cost: 'auto' }); if (feats.length) alt = 'Pkw-Profil (Lkw-Profil nicht verfügbar)'; }
+      if (!feats.length && km) { feats = await run({ asTime: true, cost: md === 'truck' && alt ? 'auto' : undefined }); if (feats.length) alt = (alt ? alt + ', ' : '') + 'Strecke über Ø-Tempo als Fahrzeit'; }
+      const ok = new Set(feats.map(ft => ft.properties.min));
+      const est = [], miss = [], top = feats.filter(ft => /Polygon|LineString/.test(ft.geometry.type)).sort((a, b) => b.properties.min - a.properties.min)[0];
+      for (const m of mins) {
+        if (ok.has(m)) continue;
+        if (!top || m < top.properties.min * 0.5) { miss.push(m); continue; }
         const sc = m / top.properties.min, y0 = mercY(P.lat);
-        const tr = c => [P.lon + (c[0] - P.lon) * sc, unMercY(y0 + (mercY(c[1]) - y0) * sc)];
-        const deep = a => typeof a[0] === 'number' ? tr(a) : a.map(deep);
+        const tr = cc => [P.lon + (cc[0] - P.lon) * sc, unMercY(y0 + (mercY(cc[1]) - y0) * sc)];
+        const deep = q => typeof q[0] === 'number' ? tr(q) : q.map(deep);
         feats.push({ type: 'Feature', properties: { min: m, est: true }, geometry: { type: top.geometry.type, coordinates: deep(top.geometry.coordinates) } }); est.push(m);
       }
-      if (!feats.length) throw new Error('Routing nicht verfügbar');
+      if (!feats.length) { const e = new Error('Routing nicht verfügbar'); e.errs = errs; throw e; }
       const fc = { type: 'FeatureCollection', features: feats };
-      ISO[key] = { st: 'ok', fc, miss: miss.sort((a, b) => a - b), est };
+      ISO[key] = { st: 'ok', fc, miss: miss.sort((a, b) => a - b), est, alt, errs };
       setTimeout(updateZones, 0);
-    } catch (e) { console.warn('Isochrone', e); ISO[key] = { st: 'err' }; }
+    } catch (e) { console.warn('Isochrone', e, errs); ISO[key] = { st: 'err', t: Date.now(), errs }; }
     isoHint(); repaint();
   }
   // wartet vor dem Export, bis laufende Berechnungen fertig sind
@@ -2623,7 +2633,9 @@ return maplibregl$1;
       ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + ' (Routing: FOSSGIS Valhalla).'
         + (e.est && e.est.length ? ' Stufen ' + e.est.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' liegen über der Reichweite des freien Routing-Dienstes (ca. 2 h bzw. 200 km) – hochgerechnet aus der größten gerechneten Zone, mit „≈“ beschriftet.' : '')
         + (e.miss && e.miss.length ? ' Stufen ' + e.miss.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' rechnet der Routing-Dienst nicht so weit – dafür Kreise nach Luftlinie' + (c.mode === 'truck' || zkm(kind) ? ' (Umwegfaktor 1,25)' : '') + '.' : ''),
-      load: 'Zonen werden berechnet …', err: 'Routing gerade nicht erreichbar – gezeigt werden Kreise nach Luftlinie.' })[e.st];
+      load: 'Zonen werden berechnet …', err: 'Routing gerade nicht erreichbar – gezeigt werden Kreise nach Luftlinie. Neuer Versuch nach 2 min.' })[e.st]
+      + (e && e.alt ? ' Ersatzweise: ' + e.alt + '.' : '')
+      + (e && e.errs && e.errs.length ? ' Antwort des Dienstes: ' + e.errs.slice(0, 3).join(' · ') : '');
   }
   // gemeinsame Zeichenroutine für Geh- und Fahrzeit: Zonenlinien oder Kreise, Beschriftung an einer freien Stelle
   function drawZones(g, map, k, proj, W, H, cfg, mins, radiusM, txt, iso) {
