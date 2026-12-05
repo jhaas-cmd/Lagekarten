@@ -2659,11 +2659,11 @@ return maplibregl$1;
       const jw = j => els.filter(e => e.type === 'way' && (e.nodes || []).includes(j.id)), isTr = j => { const W = jw(j); return W.length && W.every(w => T(w).highway === 'trunk'); };
       const jAll = els.filter(e => T(e).highway === 'motorway_junction' && at(e)).sort((a, b) => crow(here, at(a)) - crow(here, at(b)));
       const js = jAll.filter(j => !isTr(j)).slice(0, 3), jsx = jAll.filter(isTr).filter(j => crow(here, at(j)) < 20).slice(0, 3);
-      if (needLg()) for (const j of jsx) {
+      for (const j of jsx) {   // alle Nutzungen (Julius 5.12. 11:39)
         const way = jw(j).find(w => T(w).ref), ref = way ? T(way).ref.split(';')[0].replace(/^B\s*/, 'B ') : '';
         goals.push({ key: 'sx', label: 'Schnellstraße' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
       }
-      if (needLg() && !jsx.length) { try { (await asFromTiles(12, 'trunk')).forEach(g => goals.push(g)); } catch (e) {} }
+      if (!jsx.length) { try { (await asFromTiles(12, 'trunk')).forEach(g => goals.push(g)); } catch (e) {} }
       for (const j of js) {
         const way = jw(j).find(w => T(w).ref);
         const ref = way ? T(way).ref.split(';')[0].replace(/^A\s*/, 'A ') : '';
@@ -2726,7 +2726,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: needLg() || undefined, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -4227,10 +4227,12 @@ return maplibregl$1;
     const root = $('ui_' + kind), T = ST(kind);
     const sel = root.querySelector('[data-p=sel]');
     const fit = ([id, pr]) => id === S.use[kind] || !pr.base || pr.base === kind;
-    const own = Object.entries(S.presets).filter(e => fit(e) && !e[1].fixed), fixed = Object.entries(S.presets).filter(e => fit(e) && e[1].fixed && (!e[1].hide || e[0] === S.use[kind]));
+    const dos = Object.entries(S.presets).filter(e => fit(e) && e[1].dos);
+    const own = Object.entries(S.presets).filter(e => fit(e) && !e[1].fixed && !e[1].dos), fixed = Object.entries(S.presets).filter(e => fit(e) && e[1].fixed && (!e[1].hide || e[0] === S.use[kind]));
     sel.innerHTML = (fixed.length ? '<optgroup label="GIEAG-Vorlagen">' + fixed.map(([id]) => `<option value="${id}"></option>`).join('') + '</optgroup>' : '')
-      + '<optgroup label="Eigene Vorlagen">' + own.map(([id]) => `<option value="${id}"></option>`).join('') + '</optgroup>';
-    [...sel.options].forEach(o => { const p0 = S.presets[o.value]; o.textContent = p0.fixed ? (p0.famName || p0.name) : p0.name; });     // Namen als Text, nie als Markup
+      + '<optgroup label="Eigene Vorlagen">' + own.map(([id]) => `<option value="${id}"></option>`).join('') + '</optgroup>'
+      + (dos.length ? '<optgroup label="Dossier-Karten · zum Anpassen">' + dos.map(([id]) => `<option value="${id}"></option>`).join('') + '</optgroup>' : '');
+    [...sel.options].forEach(o => { const p0 = S.presets[o.value]; o.textContent = p0.dos ? '◆ ' + p0.name : p0.fixed ? (p0.famName || p0.name) : p0.name; });     // Namen als Text, nie als Markup
     sel.value = S.use[kind];
     root.querySelector('[data-p=name]').value = S.presets[S.use[kind]].name;
     const us = usersOf(S.use[kind]);
@@ -4360,7 +4362,10 @@ return maplibregl$1;
     });
     // Preset wählen, umbenennen, kopieren, löschen
     const sel = root.querySelector('[data-p=sel]'), nm = root.querySelector('[data-p=name]');
-    sel.onchange = () => { S.use[kind] = sel.value; saveS(); syncAllPresets(); relayout(); };
+    sel.onchange = () => { S.use[kind] = sel.value; saveS(); syncAllPresets(); relayout();
+      const D = S.presets[sel.value] && S.presets[sel.value].dos, ss = D && $(SCALE_ID[kind]);   // Dossier-Vorlage: Maßstab der Dossier-Karte übernehmen
+      if (ss && +ss.value !== D.sc) { if (![...ss.options].some(o => +o.value === D.sc)) ss.add(new Option('1:' + D.sc.toLocaleString('de-DE'), String(D.sc)));
+        ss.value = String(D.sc); ss.onchange(); syncBar(); status('Dossier-Vorlage: Maßstab 1:' + D.sc.toLocaleString('de-DE') + ' übernommen.'); } };
     nm.onchange = () => { const t = nm.value.trim(); if (!t) { nm.value = S.presets[S.use[kind]].name; return; } S.presets[S.use[kind]].name = t; saveS(); syncAllPresets(); };
     root.querySelector('[data-p=new]').onclick = () => {
       const src = S.presets[S.use[kind]], id = 'p' + Date.now();
@@ -5506,7 +5511,7 @@ return maplibregl$1;
     { g: 'anb', n: 'Bahnhof', anb: 'st', src: 'OpenStreetMap · Valhalla' }, { g: 'anb', n: 'Hauptbahnhof', anb: 'hbf' },
     { g: 'anb', n: 'Autobahn-Anschlussstelle', anb: 'as' }, { g: 'anb', n: 'Verkehrsflughafen', anb: 'fh' }, { g: 'anb', n: 'Internationales Drehkreuz', anb: 'fhx', assets: ['buero', 'light', 'logistik', 'fue'] },
     { g: 'anb', n: 'Messegelände', anb: 'messe', assets: ['buero', 'light', 'logistik', 'fue'] }, { g: 'anb', n: 'Zentrum', anb: 'zt' }, { g: 'anb', n: 'Großstadtzentrum', anb: 'zc' },
-    { g: 'anb', n: 'Autobahnkreuz', anb: 'kreuz', assets: ['light', 'logistik'] }, { g: 'anb', n: 'Schnellstraße (autobahnähnlich)', anb: 'sx', assets: ['light', 'logistik'] }, { g: 'anb', n: 'Frachtflughafen', anb: 'fhf', assets: ['logistik'] },
+    { g: 'anb', n: 'Autobahnkreuz', anb: 'kreuz', assets: ['light', 'logistik'] }, { g: 'anb', n: 'Schnellstraße (autobahnähnlich)', anb: 'sx' }, { g: 'anb', n: 'Frachtflughafen', anb: 'fhf', assets: ['logistik'] },
     { g: 'anb', n: 'KV-Terminal Schiene', anb: 'kv', assets: ['logistik'] }, { g: 'anb', n: 'Binnenhafen', anb: 'hb', assets: ['logistik'] }, { g: 'anb', n: 'Seehafen', anb: 'hs', assets: ['logistik'] }
   ];
   // Einschätzung der Verkehrsanbindung (km Straße bzw. Fußweg): gut bis, ordentlich bis; Gewicht je Assetklasse
@@ -5596,7 +5601,8 @@ return maplibregl$1;
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
-    && (!needLg() || ((P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset) && P.kpiAt.sxs));   // 5.12.: Schnellstraßen gesucht   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
+    && !!P.kpiAt.sxs                                                                // 5.12.: Schnellstraßen gesucht (alle Nutzungen)
+    && (!needLg() || P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset);   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
   const fmtM = m => m == null ? '' : m < 60 ? Math.max(1, Math.round(m)) + ' min' : Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') + ' min';
   // Einschätzung nach Entfernung: 1 gut, 0 ordentlich, −1 weit
@@ -5995,7 +6001,7 @@ return maplibregl$1;
     // Gewerbe (Julius 1.12.2026): Erreichbarkeit und Zentralität stärker; Arbeitslosenquote und Lohnniveau ohne Einfluss
     // Büro (Julius 2.12.2026): Erreichbarkeit 30 · Bürolage & Zentralität 25 · Büromarkt 20 · Wirtschaft 15 (Hebesatz klein) · Umfeld 10 – Nachjustieren an Musterlagen
     buero: [   // Julius 2.12. 23:32: Lage vor Kreiswerten, strengere Schwellen, Zentrum ODER Cluster, Umfeld nur noch 5 %
-      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'anbT', key: 'as', a: 5, b: 20, n: 'Autobahn' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
+      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'fern', time: true, a: 5, b: 20, n: 'Autobahn / Schnellstraße' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
       { n: 'Bürolage & Zentralität', w: 35, f: [{ t: 'zclus', w: 3, n: 'Zentrum oder Cluster' }, { t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }, { t: 'gs', zent: true, u: 1000, l: 8000, n: 'Konzernzentrale im Umfeld' }] },
       { n: 'Büromarkt', w: 15, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, tr: true, n: 'Bürobeschäftigte' }, { t: 'grund', tr: true, n: 'Gründungen wissensintensiv' }] },
       { n: 'Wirtschaft & Arbeitsmarkt', w: 15, f: [{ t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' },
@@ -6019,7 +6025,7 @@ return maplibregl$1;
     ],
     fue: [   // Julius 3.12.: Cluster und Nähe zu Hochschulen/Forschung (Fraunhofer, Max-Planck …) zählen mehr als Zentralität; Anbindung und Mikrolage wie Büro
       { n: 'Cluster & Forschungsumfeld', w: 35, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }, { t: 'gs', w: 1.5, n: 'Prägender Großstandort' }] },
-      { n: 'Erreichbarkeit', w: 25, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'anbT', key: 'as', a: 5, b: 20, n: 'Autobahn' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
+      { n: 'Erreichbarkeit', w: 25, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'fern', time: true, a: 5, b: 20, n: 'Autobahn / Schnellstraße' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
       { n: 'Standort & Umfeld', w: 15, f: [{ t: 'bdens', n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }, { t: 'zent', any: true, w: 0.5, n: 'Nähe Zentrum' },
         { t: 'mik', id: 'gastro', u: [150, 600], w: 0.5, n: 'Gastronomie' }, { t: 'mik', id: 'nahv', u: [300, 1000], w: 0.5, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', u: [500, 2000], w: 0.5, n: 'Hotel' }, { t: 'mik', id: 'kita', u: [400, 1200], w: 0.5, n: 'Kita' }] },
       { n: 'Talente & Wirtschaft', w: 10, f: [{ t: 'ink', id: 'stud', span: 1, kreis: true, n: 'Studierende (Kreis)' }, { t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'ink', id: 'it', span: 0.5, n: 'IT und Naturwissenschaften' },
@@ -7740,8 +7746,19 @@ return maplibregl$1;
   for (const id in DOSM) { const D = DOSM[id], base = { sc: D.sc, rings: D.rings, h: D.h };
     for (const k of ['sc', 'rings', 'h']) Object.defineProperty(D, k, { get: () => { const A = DOSA[kzSet().asset]; return A && A[id] && A[id][k] != null ? A[id][k] : base[k]; } }); }
   const DOSFIG = { ov: 'kzMap', mak: 'kzMap3', mik: 'kzMap2' };
-  // eigene, nicht gespeicherte Vorlage je Dossier-Karte (erscheint in keiner Liste)
-  const dosSid = id => { const sid = '__dos_' + id; if (!S.presets[sid]) Object.defineProperty(S.presets, sid, { value: { name: 'Dossier-Karte', base: DOSM[id].kind, fixed: true, st: dm(stDef(DOSM[id].kind), JSON.parse(JSON.stringify(DOSM[id].st))) }, enumerable: false, configurable: true }); return sid; };
+  // Julius 5.12.: Dossier-Karten für Light Industrial und Logistik als bearbeitbare Vorlagen (Gruppe „Dossier-Karten“ in der Vorlagenauswahl,
+  // ◆ markiert). Ausgangspunkt = Wohnen-Stile; solange sie existieren, zeichnet das Dossier dieser Nutzung mit ihnen. Nach dem Feintuning exportieren → fest einbauen.
+  const DOS_ED = { light: 'Light Industrial', logistik: 'Logistik' }, DOS_NM = { ov: 'Titelkarte', mak: 'Makrolage', mik: 'Mikrolage' };
+  const dosPid = (a, id) => 'dos_' + a + '_' + id;
+  { let add = false;
+    for (const a in DOS_ED) for (const id in DOSM) { const pid = dosPid(a, id); if (S.presets[pid]) continue; const sc = DOSA[a][id].sc;
+      S.presets[pid] = { name: 'Dossier ' + DOS_ED[a] + ' · ' + DOS_NM[id] + ' (1:' + sc.toLocaleString('de-DE') + ')', base: DOSM[id].kind, own: true, dos: { a, id, sc },
+        st: dm(stDef(DOSM[id].kind), JSON.parse(JSON.stringify(DOSM[id].st))) }; add = true; }
+    if (add) saveS(); }
+  const dosStSig = id => { const t = JSON.stringify(S.presets[dosSid(id)].st); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return h; };
+  // eigene, nicht gespeicherte Vorlage je Dossier-Karte (erscheint in keiner Liste); Light/Logistik: die bearbeitbare Dossier-Vorlage
+  const dosSid = id => { const up = dosPid(kzSet().asset, id); if (S.presets[up] && S.presets[up].dos) return up;
+    const sid = '__dos_' + id; if (!S.presets[sid]) Object.defineProperty(S.presets, sid, { value: { name: 'Dossier-Karte', base: DOSM[id].kind, fixed: true, st: dm(stDef(DOSM[id].kind), JSON.parse(JSON.stringify(DOSM[id].st))) }, enumerable: false, configurable: true }); return sid; };
   // während des Zeichnens: Vorlage und Maßstab der Dossier-Karte statt der Arbeitskarte
   function dosWith(D, sid, fn) {
     const kind = D.kind, sk = kind === 'mi' ? 'scale' : 'mkScale', keepUse = S.use[kind], keepSc = S[sk];
@@ -7750,7 +7767,7 @@ return maplibregl$1;
   }
   const SHOT_SC = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000];
   const DSH = { ov: { key: '' }, mak: { key: '' }, mik: { key: '' } }, DBASE = {};
-  const dosBaseKey = id => [P.lon, P.lat, id, DOSM[id].sc, JSON.stringify(DOSM[id].st).length, P.region || '', 2].concat(id === 'mik' ? [kzSet().asset, (P.kz && P.kz.infra || {}).at || 0, MAPCATS.map(c => S.map[c.id].color).join(), S.cluster.r] : []).join('|');
+  const dosBaseKey = id => [P.lon, P.lat, id, DOSM[id].sc, dosStSig(id), P.region || '', 2].concat(id === 'mik' ? [kzSet().asset, (P.kz && P.kz.infra || {}).at || 0, MAPCATS.map(c => S.map[c.id].color).join(), S.cluster.r] : []).join('|');
   const dosKey = id => { const I = P.kz && P.kz.infra; return dosBaseKey(id) + '|' + esc(P.name || '') + (id === 'mik' ? '|' + (I ? I.at : 0) + '|' + kzSet().asset + (/^(buero|fue)$/.test(kzSet().asset) ? '|' + (P.kz.emp ? P.kz.emp.at || 0 : 0) + '|' + eaList().map(e => e.n + (e.d || '')).join(',') : '') : ''); };
   function dosFigHtml(id) {
     const D = DOSM[id], X = DSH[id], ok = X.key === dosKey(id), hs = id === 'mik' ? ` style="height:${D.h}mm"` : '';
