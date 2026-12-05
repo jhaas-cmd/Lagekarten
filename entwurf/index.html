@@ -5872,6 +5872,10 @@ return maplibregl$1;
       if (!L.length) return { p: 0, val: 'keine bekannte Lage im Umkreis 20 km', ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' };
       const b = L.map(c => ({ c, p: cluP(c) })).sort((a, b) => b.p - a.p)[0];
       return { p: b.p, in: !!b.c.in, val: cut(b.c.n.split(' · ')[0], 22) + (b.c.in ? '' : ' ' + fmtN(b.c.d, 1, 'km')), ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' }; },
+    gs: () => { if (!GS || !GS.gs) return null; const L = gsNear(15);
+      if (!L.length) return { p: 0, val: 'kein Großstandort bis 15 km', ref: 'voll bis 2 km, null ab 15 km; ohne eigene F&E halb', src: 'ATLAS-Liste Großstandorte' };
+      const b = L.map(g => ({ g, p: ptsDist(g.d, 2000, 15000) * (g.fe ? 1 : 0.5) })).sort((x, y) => y.p - x.p)[0];
+      return { p: b.p, val: cut(b.g.n, 20) + ' · ' + fmtK(b.g.d), ref: 'voll bis 2 km, null ab 15 km; ohne eigene F&E halb', src: 'ATLAS-Liste Großstandorte' }; },
     emp: () => { const E = P.kz && P.kz.emp, own = eaList().filter(e => e.d == null || e.d <= 10000); if ((!E || !E.list) && !own.length) return null;   // eigene Angaben zählen mit (Julius 2.12.)
       const ok = own.map(e => e.n.toLowerCase().slice(0, 8)), n = own.length + ((E && E.list) || []).filter(e => e.d <= 10000 && e.emp >= 500 && !EMP_NOT.test(e.n) && !ok.some(k => e.n.toLowerCase().startsWith(k))).length;
       return { p: Math.min(100, n * 5), val: n + ' im Umkreis 10 km', ref: 'voll ab 20 (je ≥ 500 Beschäftigte)', src: 'Wikidata' }; },
@@ -5977,7 +5981,7 @@ return maplibregl$1;
       { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }] }
     ],
     fue: [   // Julius 3.12.: Cluster und Nähe zu Hochschulen/Forschung (Fraunhofer, Max-Planck …) zählen mehr als Zentralität; Anbindung und Mikrolage wie Büro
-      { n: 'Cluster & Forschungsumfeld', w: 35, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }] },
+      { n: 'Cluster & Forschungsumfeld', w: 35, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }, { t: 'gs', w: 1.5, n: 'Prägender Großstandort' }] },
       { n: 'Erreichbarkeit', w: 25, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'anbT', key: 'as', a: 5, b: 20, n: 'Autobahn' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
       { n: 'Standort & Umfeld', w: 15, f: [{ t: 'bdens', n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }, { t: 'zent', any: true, w: 0.5, n: 'Nähe Zentrum' },
         { t: 'mik', id: 'gastro', u: [150, 600], w: 0.5, n: 'Gastronomie' }, { t: 'mik', id: 'nahv', u: [300, 1000], w: 0.5, n: 'Lebensmittelmarkt' }, { t: 'mik', id: 'hotel', u: [500, 2000], w: 0.5, n: 'Hotel' }, { t: 'mik', id: 'kita', u: [400, 1200], w: 0.5, n: 'Kita' }] },
@@ -6503,12 +6507,14 @@ return maplibregl$1;
     const E = P.kz && P.kz.emp && samePt(P.kz.emp) ? P.kz.emp : null, R = E && E.r ? Math.round(E.r / 1000) : 25, own = eaList().slice(0, 5);
     if (!E && !own.length) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
     if (E && E.err && !own.length) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
-    const seen = own.map(e => e.n.toLowerCase().slice(0, 8));
-    const L = own.map(e => Object.assign({ own: true }, e)).concat(empPick(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))), Math.max(2, 7 - own.length))).slice(0, 7).sort((a, b) => (a.d == null) - (b.d == null) || a.d - b.d); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
-    const isGP = e => !e.own && e.g === 0 && e.emp >= EMP_GP, gp = L.filter(isGP).length;
-    const tr = e => `<tr${isGP(e) ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${isGP(e) ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}</td><td class="c">${esc(cut(e.ind || (e.g === 1 ? 'Hochschule, Forschung' : e.g === 2 ? 'öffentlich, gemeinnützig' : '–'), 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
+    const gsl = gsNear(R).filter(g => !own.some(o => o.n.toLowerCase().startsWith(g.n.toLowerCase().slice(0, 6)))).sort((a, b) => (b.ma || 1000) - (a.ma || 1000)).slice(0, 3)
+      .map(g => ({ n: g.n + ' · ' + g.ort, ind: g.br, emp: g.ma, d: g.d, gsx: true }));
+    const seen = own.map(e => e.n.toLowerCase().slice(0, 8)).concat(gsl.map(g => g.n.toLowerCase().split(/[ (·/]/)[0].slice(0, 8)));
+    const L = own.map(e => Object.assign({ own: true }, e)).concat(gsl, empPick(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))), Math.max(2, 7 - own.length - gsl.length))).slice(0, 7).sort((a, b) => (a.d == null) - (b.d == null) || a.d - b.d); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
+    const isGP = e => !e.own && !e.gsx && e.g === 0 && e.emp >= EMP_GP, gp = L.filter(isGP).length;
+    const tr = e => `<tr${isGP(e) ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${isGP(e) ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}${e.gsx ? ' <span class="gpt own">Großstandort</span>' : ''}</td><td class="c">${esc(cut(e.ind || (e.g === 1 ? 'Hochschule, Forschung' : e.g === 2 ? 'öffentlich, gemeinnützig' : '–'), 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') + (e.gsx ? '¹' : '') : e.gsx ? 'über 1.000¹' : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
     return `<table class="demp"><tr><th class="g">${gp ? 'Global Player und große Arbeitgeber' : 'Große Arbeitgeber'} im Umkreis ${R} km</th><th>Branche</th><th>Beschäftigte*</th><th>Entfernung</th></tr>${L.map(tr).join('')}</table>`
-      + `<div class="tsrc">Quelle: Wikidata · *Unternehmen insgesamt, nicht am Standort · ab 500 Beschäftigten, dazu bedeutende Institutionen · Sitz = Entfernung zur Gemeindemitte · Global Player ab ${fmtN(EMP_GP, 0, '')} · Luftlinie</div>`;
+      + `<div class="tsrc">Quelle: Wikidata${L.some(e => e.gsx) ? ', ATLAS-Liste Großstandorte (¹ Beschäftigte am Standort)' : ''} · *Unternehmen insgesamt, nicht am Standort · ab 500 Beschäftigten, dazu bedeutende Institutionen · Sitz = Entfernung zur Gemeindemitte · Global Player ab ${fmtN(EMP_GP, 0, '')} · Luftlinie</div>`;
   }
   // „Wer sitzt im Umfeld?“: große Arbeitgeber bis 1,5 km zuerst, dann Unternehmen (IT, Finanzen, Beratung …), dann übrige Büros; nach Entfernung nummeriert
   function umfeldList(max = 12) {
@@ -7342,6 +7348,7 @@ return maplibregl$1;
     // INKAR-Daten (Kreise, Gemeinden) nach dem Neuladen der Seite nachholen – sonst fehlen Makrolage-Kacheln und -Diagramme
     if (KW === null && !renderKz.kwP) renderKz.kwP = kwData().then(() => { renderKz.kwP = null; renderKz(); });
     if (!CLU && !cluData.busy) { cluData.busy = true; cluData(); }
+    if (!GS && !gsData.busy) { gsData.busy = true; gsData(); }
     if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
     if (P.kz && P.kz.ink && P.kz.ink.ags && !renderKz.inkP && (!INK || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))))
       renderKz.inkP = inkData().then(d => d.missing ? null : P.kz.ink.gem ? inkGem(P.kz.ink.gem.slice(0, 2)) : null).then(() => { renderKz.inkP = null; renderKz(); }).catch(() => { renderKz.inkP = null; });
@@ -7943,6 +7950,14 @@ return maplibregl$1;
   // Cluster mit Entfernung (km, Luftlinie zur Mitte) und Lage: drin (≤ Radius) oder nah
   function cluNear(maxKm = 15, re) { if (!CLU || !CLU.cl || P.lon == null) return []; const here = [P.lon, P.lat];
     return CLU.cl.filter(c => !re || re.test(c.typ)).map(c => { const d = crow(here, [c.lon, c.lat]); return Object.assign({ d, in: d <= c.r }, c); }).filter(c => c.d <= maxKm).sort((a, b) => (a.d - a.r) - (b.d - b.r)); }
+  // Großstandorte (daten/grossstandorte.json, Julius 5.12.2026): Unternehmen ab 1.000 Beschäftigten am Standort, die nicht als Cluster gelten (z. B. Roche Penzberg); vorerst Bayern
+  // {gs: [{n, ort, br, ma (Beschäftigte am Standort, null = nicht veröffentlicht), fn, fe (eigene F&E), tr, st, lat, lon}]}
+  let GS = null;
+  async function gsData() { if (GS) return GS;
+    try { const r = await fetch(ZBASE.replace(/zensus\/$/, '') + 'grossstandorte.json'); GS = r.ok ? await r.json() : { gs: [] }; } catch (e) { GS = { gs: [] }; }
+    renderKz(); return GS; }
+  function gsNear(maxKm = 25) { if (!GS || !GS.gs || P.lon == null) return []; const here = [P.lon, P.lat];
+    return GS.gs.map(g => Object.assign({ d: crow(here, [g.lon, g.lat]) * 1000 }, g)).filter(g => g.d <= maxKm * 1000).sort((a, b) => a.d - b.d); }
   // Punkte: in der Lage 100, bis 4 km außerhalb linear auf 20, bis 10 km auf 0
   const cluP = c => { const x = c.d - c.r; return x <= 0 ? 100 : x <= 4 ? 100 - x / 4 * 80 : x <= 10 ? 20 - (x - 4) / 6 * 20 : 0; };
   async function kwData() {
