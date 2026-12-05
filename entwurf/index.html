@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 23:15</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 23:55</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -2638,13 +2638,13 @@ return maplibregl$1;
   // je Strahl und Stufe die Reichweite zwischen den Probepunkten interpoliert → Vieleck. Gröber als echte Zonen, folgt aber Autobahnen und Engstellen.
   async function isoMatrix(kind, mins, o) {
     const { md, km, f, errs } = o, cost = { walk: 'pedestrian', bike: 'bicycle', drive: 'auto', truck: 'auto' }[md];
-    const NR = 24, lat0 = P.lat, lon0 = P.lon, cl = Math.cos(lat0 * Math.PI / 180);
+    const NR = o.NR || 24, lat0 = P.lat, lon0 = P.lon, cl = Math.cos(lat0 * Math.PI / 180);
     // Luftlinien-Reichweite je Stufe grob schätzen (km), Probe-Radien um diese Schätzung verteilen
     const vmax = md === 'walk' ? 6 : md === 'bike' ? 20 : 100;   // km/h Luftlinie, großzügig
     const reach = m => km ? m : (m / f) / 60 * vmax;
     const rs = new Set();
-    for (const m of mins) for (const q of [0.35, 0.6, 0.8, 1.0]) rs.add(Math.round(reach(m) * q * 100) / 100);
-    const radii = [...rs].filter(r => r > 0.05 && r <= 190).sort((a, b) => a - b);
+    for (const m of mins) for (const q of (reach(m) > 80 ? [0.45, 0.6, 0.72, 0.84, 0.95] : [0.35, 0.6, 0.8, 1.0])) rs.add(Math.round(reach(m) * q * 100) / 100);
+    const radii = [...rs].filter(r => r > 0.05 && r <= 330).sort((a, b) => a - b);
     const pts = [];
     for (let i = 0; i < NR; i++) { const a = i / NR * 2 * Math.PI;
       for (const r of radii) pts.push({ i, r, lat: lat0 + Math.cos(a) * r / 111.32, lon: lon0 + Math.sin(a) * r / (111.32 * cl) }); }
@@ -2724,29 +2724,15 @@ return maplibregl$1;
       };
       const vDown = Date.now() - VAL_DOWN < 600e3;
       let feats = [], alt = '', src = 'val';
-      // Liegt eine Stufe über der Grenze des Servers, rechnet ATLAS alle Stufen selbst aus dem Straßennetz (Julius 5.12.: hochgerechnete Zonen folgten nicht den Autobahnen)
-      // Julius 5.12. 22:16: das OSM-Routing (Valhalla) ist feiner → Stufen bis zur Grenze des Servers über Valhalla, nur die größeren aus den Kartendaten
-      let big = [];
-      if (mins.some(over)) { try { big = await tileIso(kind, mins.filter(m => over(m) && (km ? m <= 320 : true)), { md, km, f }); } catch (e) { errs.push('Kartendaten: ' + e.message); } }
+      // Julius 5.12. 23:02: lieber nichts Falsches zeigen – Stufen bis zur Grenze des Servers über Valhalla (fein),
+      // größere über Einzelfahrten in 36 Richtungen (Fahrzeit-/Streckenmatrix, echtes Routing); was nicht gerechnet werden kann, als Kreis (Luftlinie).
+      // Keine eigene Berechnung aus den Kartendaten mehr und keine Hochrechnung.
       if (!vDown && real.length) feats = await run({});
-      if (big.length) { if (feats.length) { feats = feats.concat(big); src = 'mix'; } else if (!real.length) { feats = big; src = 'tiles'; } }
       if (!feats.length && errs.some(x => /nicht erreichbar|keine Antwort| 50\d/.test(x))) VAL_DOWN = Date.now();
-      // Eigene Berechnung aus den Kartendaten – alle Stufen, auch über der Grenze des Routing-Servers
-      if ((!feats.length || (real.length && src === 'tiles')) && src !== 'mix') { try { const tf = await tileIso(kind, mins.filter(m => km ? m <= 320 : true), { md, km, f }); if (tf.length) { feats = tf; src = 'tiles'; alt = ''; } }
-        catch (e) { errs.push('Kartendaten: ' + e.message); } }
-      // Rückfall (Julius 5.12.: Zonen-Dienst „nicht erreichbar“): Strahlen-Verfahren über die Fahrzeit-Matrix – dieselbe, die die Verkehrsanbindung nutzt
-      if (!feats.length && real.length) { try { feats = await isoMatrix(kind, real, { md, km, f, errs }); if (feats.length) { alt = 'Zonen aus Einzelfahrzeiten in 24 Richtungen angenähert'; src = 'mx'; } } catch (e) { errs.push('Matrix: ' + e.message); } }
-      if (!feats.length && km && !vDown && Date.now() - VAL_DOWN > 600e3) { feats = await run({ asTime: true, cost: md === 'truck' && alt ? 'auto' : undefined }); if (feats.length) alt = (alt ? alt + ', ' : '') + 'Strecke über Ø-Tempo als Fahrzeit'; }
+      const got0 = new Set(feats.map(ft => ft.properties.min)), rest = mins.filter(m => !got0.has(m));
+      if (rest.length) { try { const mx = await isoMatrix(kind, rest, { md, km, f, errs, NR: 36 }); if (mx.length) { feats = feats.concat(mx); src = feats.length > mx.length ? 'mix' : 'mx'; } } catch (e) { errs.push('Matrix: ' + e.message); } }
       const ok = new Set(feats.map(ft => ft.properties.min));
-      const est = [], miss = [], top = feats.filter(ft => /Polygon|LineString/.test(ft.geometry.type)).sort((a, b) => b.properties.min - a.properties.min)[0];
-      for (const m of mins) {
-        if (ok.has(m)) continue;
-        if (!top || m < top.properties.min * 0.5) { miss.push(m); continue; }
-        const sc = m / top.properties.min, y0 = mercY(P.lat);
-        const tr = cc => [P.lon + (cc[0] - P.lon) * sc, unMercY(y0 + (mercY(cc[1]) - y0) * sc)];
-        const deep = q => typeof q[0] === 'number' ? tr(q) : q.map(deep);
-        feats.push({ type: 'Feature', properties: { min: m, est: true }, geometry: { type: top.geometry.type, coordinates: deep(top.geometry.coordinates) } }); est.push(m);
-      }
+      const est = [], miss = mins.filter(m => !ok.has(m));
       if (!feats.length) { const e = new Error('Routing nicht verfügbar'); e.errs = errs; throw e; }
       const fc = { type: 'FeatureCollection', features: feats };
       ISO[key] = { st: 'ok', fc, miss: miss.sort((a, b) => a - b), est, alt, errs: /tiles|mix/.test(src) ? [] : errs, src };
@@ -2767,7 +2753,7 @@ return maplibregl$1;
     const luft = zkm(kind) ? 'Kreise nach Luftlinie mit dem gewählten Radius.'
       : 'Kreise nach Luftlinie: 10 min ≈ ' + Math.round(10 * zSpeed(kind)).toLocaleString('de-DE') + ' m.';
     el.textContent = !c.on || !zOn(kind).length ? 'Stufen wählen, um Zonen zu zeigen.' : !e ? luft : ({
-      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + (e.src === 'mix' ? ' (Routing: FOSSGIS Valhalla bis 60 min bzw. 100 km, größere Stufen von ATLAS selbst aus dem Straßennetz der Kartendaten berechnet).' : e.src === 'tiles' ? ' – von ATLAS selbst aus dem Straßennetz der Kartendaten berechnet (der Routing-Server rechnet nur bis 60 min bzw. 100 km).' : e.src === 'mx' ? '.' : ' (Routing: FOSSGIS Valhalla).')
+      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + (e.src === 'mix' ? ' (Routing: FOSSGIS Valhalla bis 60 min bzw. 100 km, größere Stufen aus Einzelfahrten in 36 Richtungen).' : e.src === 'mx' ? ' (aus Einzelfahrten in 36 Richtungen).' : e.src === 'tiles' ? ' – von ATLAS selbst aus dem Straßennetz der Kartendaten berechnet (der Routing-Server rechnet nur bis 60 min bzw. 100 km).' : e.src === 'mx' ? '.' : ' (Routing: FOSSGIS Valhalla).')
         + (Z(kind).mode === 'truck' && !zkm(kind) ? (e.src === 'tiles' ? ' Lkw-Tempo: Autobahn 80, Bundesstraße 70, Landstraße 55–60 km/h.' : ' Lkw-Zonen: Straßennetz wie Pkw, Fahrzeiten um 25 % verlängert (Lkw-Tempo).') : '')
         + (e.est && e.est.length ? ' Stufen ' + e.est.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' liegen über der Reichweite des freien Routing-Dienstes (ca. 2 h bzw. 200 km) – hochgerechnet aus der größten gerechneten Zone, mit „≈“ beschriftet.' : '')
         + (e.miss && e.miss.length ? ' Stufen ' + e.miss.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' rechnet der Routing-Dienst nicht so weit – dafür Kreise nach Luftlinie' + (c.mode === 'truck' || zkm(kind) ? ' (Umwegfaktor 1,25)' : '') + '.' : ''),
@@ -6539,6 +6525,14 @@ return maplibregl$1;
         const p = Math.max(T.dc && !T.dc.none ? lin(T.dc.d, 3000, 40000) : 0, T.ix ? lin(T.ix.d, 10000, 120000) : 0);
         return { p, val: [T.dc && !T.dc.none ? 'RZ ' + fmtK(T.dc.d) : '', T.ix ? 'Internetknoten ' + fmtK(T.ix.d) : ''].filter(Boolean).join(' · ') || 'kein RZ bis 60 km', ref: 'RZ voll bis 3 km, Internetknoten bis 10 km', src: T.dcSrc || '' }; }
       return null; },
+    // Logistik (Julius 5.12. 23:02): bester multimodaler Knoten zählt (Frachtflughafen, KV-Terminal, Binnen- oder Seehafen)
+    multi: () => { let best = null; for (const k of ['fhf', 'kv', 'hb', 'hs']) { const x = SF.anb({ key: k }); if (x && x.p != null && (!best || x.p > best.p)) best = Object.assign({ k }, x); }
+      if (!best) return null; const nm = { fhf: 'Frachtflughafen', kv: 'KV-Terminal', hb: 'Binnenhafen', hs: 'Seehafen' }[best.k];
+      return Object.assign({}, best, { val: nm + ' ' + best.val, ref: 'bester Knoten zählt · ' + best.ref }); },
+    popR: (f) => { const v = popWithin(f.km); if (!(v > 0)) return null; const p = 100 * Math.max(0, Math.min(1, Math.log(v / f.lo) / Math.log(f.hi / f.lo)));
+      return { p, val: fmtN(v / 1e6, 1, 'Mio. EW'), ref: 'Luftlinie ' + f.km + ' km ≈ ' + Math.round(f.km * 1.25) + ' km Straße · null bis ' + fmtN(f.lo / 1e6, 0, '') + ' Mio., voll ab ' + fmtN(f.hi / 1e6, 0, 'Mio.'), src: 'Zensus 2022, nur Deutschland' }; },
+    lgdens: () => { const n = lgDens(); if (n == null) return null; const p = n <= 2 ? 0 : 100 * Math.min(1, Math.log(n / 2) / Math.log(25 / 2));
+      return { p, val: n + ' Logistikbetriebe', ref: 'Umkreis 10 km · null bis 2, voll ab 25', src: 'OpenStreetMap-Mitwirkende, Ortssuche, ATLAS-Großstandorte' }; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
       return { p: 20 + 80 * Math.min(1, G.share / 0.25), val: fmtN(G.share * 100, 0, '%') + ' Gewerbe/Industrie', ref: 'voll ab 25 % im Umkreis 1 km', src: 'OpenStreetMap, Flächennutzung' }; },
     wres: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
@@ -6644,10 +6638,11 @@ return maplibregl$1;
       { n: 'Umfeld und Erschließung', w: 15, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }, { t: 'tech', k: 'pow', w: 1.5, n: 'Stromanschluss' }, { t: 'tech', k: 'fib', w: 0.5, n: 'Glasfaser am Standort' }] }
     ],
     logistik: [
-      { n: 'Verkehrsinfrastruktur', w: 55, f: [{ t: 'fern', w: 3, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', w: 2, n: 'Autobahnkreuz' }, { t: 'anb', key: 'fhf', w: 1.5, n: 'Frachtflughafen' }, { t: 'anb', key: 'kv', w: 1.5, n: 'KV-Terminal Schiene' }, { t: 'anb', key: 'hb', n: 'Binnenhafen' }, { t: 'anb', key: 'hs', w: 0.5, n: 'Seehafen' }] },
+      // Julius 5.12. 23:02: bester Knoten zählt (Seehafen nicht mehr einzeln), Absatzmarkt über Lkw-Reichweite, neues Thema Logistikstandort
+      { n: 'Verkehrsinfrastruktur', w: 45, f: [{ t: 'fern', w: 3, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', w: 1.5, n: 'Autobahnkreuz' }, { t: 'multi', w: 2.5, n: 'Multimodaler Knoten' }] },
+      { n: 'Logistikstandort', w: 20, f: [{ t: 'lgdens', w: 2, n: 'Logistikumfeld (10 km)' }, { t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
       { n: 'Arbeitskräfte', w: 20, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
-      { n: 'Standortumfeld', w: 10, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
-      { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, w: 2, n: 'Einwohner im Umkreis 50 km' }, { t: 'ink', id: 'kauf', span: 0.25, n: 'Kaufkraft je EW' }, { t: 'ink', id: 'prog30', mode: 'diff', span: 6, tr: true, n: 'Bevölkerungsprognose 2030' }] }
+      { n: 'Absatzmarkt', w: 15, f: [{ t: 'popR', km: 240, lo: 10e6, hi: 40e6, w: 2, n: 'Einwohner in Lkw-Reichweite' }, { t: 'pop', k: 'r50', lo: 600000, hi: 6000000, n: 'Einwohner im Umkreis 50 km' }] }
     ],
     fue: [   // Julius 3.12.: Cluster und Nähe zu Hochschulen/Forschung (Fraunhofer, Max-Planck …) zählen mehr als Zentralität; Anbindung und Mikrolage wie Büro
       { n: 'Cluster & Forschungsumfeld', w: 35, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }, { t: 'gs', w: 1.5, n: 'Prägender Großstandort' }] },
@@ -7554,9 +7549,17 @@ return maplibregl$1;
       .concat(E.filter(e => e.at && e.d <= 10000 && !e.hq && !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n)).map(e => ({ n: e.n, t: e.ind || 'großer Arbeitgeber', emp: e.emp, d: e.d, at: e.at })))
       .sort((a, b) => (b.emp || 1000) - (a.emp || 1000));
     const seen = new Set(), sel = [];
-    for (const o of big) { const k = key(o.n); if (seen.has(k)) continue; seen.add(k); sel.push(o); if (sel.length >= 6) break; }
+    // Julius 5.12. 23:02: keine Paketschränke, Kliniken, sozialen Einrichtungen; dasselbe Werk unter zwei Namen nur einmal
+    const NOT = /locker|packstation|paketshop|paketbox|klinik|krankenhaus|hospital|diakon|caritas|lebenshilfe|ringeisen|stiftung|schule|kirche|pflege|senior/i;
+    const GEN = /^(werk|werke|logistik|logistics|logistikzentrum|gmbh|zentrum|lager|halle|standort|produktion|spedition|services?|group|gruppe|deutschland|international|internationale)$/;
+    const toks = n => String(n || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').split(/\s+/).filter(t => t.length >= 4 && !GEN.test(t));
+    const lev1 = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return d + (a.length - i) + (b.length - j) <= 1; };
+    const dup = o => sel.some(q => { const t1 = toks(o.n), t2 = toks(q.n); if (t1[0] && t2[0] && t1[0].length >= 5 && lev1(t1[0], t2[0])) return true;
+      return (o.gs || q.gs) && o.at && q.at && crow(o.at, q.at) < 2 && t1.some(t => t2.includes(t)); });
+    const okN = o => !NOT.test(o.n + ' ' + (o.t || ''));
+    for (const o of big) { const k = key(o.n); if (seen.has(k) || !okN(o) || dup(o)) continue; seen.add(k); sel.push(o); if (sel.length >= 6) break; }
     const L = (P.kz && P.kz.lgf && samePt(P.kz.lgf) && P.kz.lgf.list || []).slice().sort((a, b) => b.ha - a.ha);
-    for (const o of L) { if (sel.length >= max) break; const k = key(o.n); if (seen.has(k)) continue; seen.add(k); sel.push(o); }
+    for (const o of L) { if (sel.length >= max) break; const k = key(o.n); if (seen.has(k) || !okN(o) || dup(o)) continue; seen.add(k); sel.push(o); }
     return sel.sort((a, b) => a.d - b.d).map((o, i) => Object.assign({ no: i + 1 }, o));
   }
   function lgFirmTable() {
@@ -8201,9 +8204,11 @@ return maplibregl$1;
     // Autobahn immer aufführen (Julius 3.12.): fehlt sie (OSM-Server ausgefallen), Zeile „nicht ermittelt“ statt Weglassen
     if (kpiOk() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push({ g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'nicht ermittelt', bm: { m: 'OSM-Dienst nicht erreichbar – später neu berechnen', t: null }, p: null });
     // Verkehrsanbindung strikt nach Reisezeit (Julius 2.12.: sonst Flughafen Frankfurt vor Messe Stuttgart), höchstens 7 (Autobahn bleibt immer drin)
-    const na = out.filter(r => r.g === 'n'), aAll = out.filter(r => r.g === 'a').sort((x, y) => x.tt - y.tt), asR = aAll.find(r => /^Autobahn(?!kreuz)/.test(r.n));
+    // Schnellstraße nur, wenn sie schneller erreichbar ist als die Autobahn (Julius 5.12. 23:02)
+    { const asMin = Math.min(...out.filter(r => r.key === 'as' && r.min != null).map(r => r.min)); for (let i = out.length - 1; i >= 0; i--) if (out[i].key === 'sx' && out[i].min != null && out[i].min >= asMin) out.splice(i, 1); }
+    const na = out.filter(r => r.g === 'n'), aAll = out.filter(r => r.g === 'a').sort((x, y) => asset === 'logistik' ? (x.min != null ? x.min : 999) - (y.min != null ? y.min : 999) : x.tt - y.tt), asR = aAll.find(r => /^Autobahn(?!kreuz)/.test(r.n));
     let aa = aAll.slice(0, 7); if (asR && !aa.includes(asR)) aa = aa.slice(0, 6).concat(asR).sort((x, y) => x.tt - y.tt);
-    if (asset === 'logistik') { aa = aAll.filter(r => /^(as|sx|kreuz|fhf|fh|kv|hb|hs|hbf)$/.test(r.key || '')).slice(0, 9); if (asR && !aa.includes(asR)) aa = aa.slice(0, 8).concat(asR).sort((x, y) => x.tt - y.tt); let no = 0; aa.forEach(r => { if (r.at) r.no = ++no; }); }   // Logistik: Nummern wie in der Karte Verkehrsanbindung
+    if (asset === 'logistik') { aa = aAll.filter(r => /^(as|sx|kreuz|fhf|fh|kv|hb|hs|hbf)$/.test(r.key || '')).slice(0, 9); if (asR && !aa.includes(asR)) aa = aa.slice(0, 8).concat(asR).sort((x, y) => (x.min != null ? x.min : 999) - (y.min != null ? y.min : 999)); let no = 0; aa.forEach(r => { if (r.at) r.no = ++no; }); }   // Logistik: Nummern wie in der Karte Verkehrsanbindung
     return na.concat(aa);
   }
   const ACC_SRC = '<div class="tsrc">Einrichtungen: OpenStreetMap-Mitwirkende, Luftlinie · Anbindung über das Straßennetz (Valhalla, Zuschlag für üblichen Verkehr) · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst ÖPNV geschätzt · zu Fuß 4,8 km/h, Rad 15 km/h · bestes Verkehrsmittel: zu Fuß bis 12 min, sonst Rad bis 15 min, sonst ÖPNV oder Auto</div>';
@@ -8232,6 +8237,7 @@ return maplibregl$1;
     if (KW === null && !renderKz.kwP) renderKz.kwP = kwData().then(() => { renderKz.kwP = null; renderKz(); });
     if (!CLU && !cluData.busy) { cluData.busy = true; cluData(); }
     if (!GS && !gsData.busy) { gsData.busy = true; gsData(); }
+    if (kzSet().asset === 'logistik' && !ZC.kew && !renderKz.kewP) renderKz.kewP = zjson('kacheln_ew.json').then(d => { ZC.kew = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && P.kz && samePt(P.kz) && lgfStale() && !busyOn('Unternehmen')) loadLgFirms();
     if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
     if (P.kz && P.kz.ink && P.kz.ink.ags && !renderKz.inkP && (!INK || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))))
@@ -8733,6 +8739,12 @@ return maplibregl$1;
         let top = null; for (const pl of polys) for (const q of pl[0]) { const [x, y] = dosProj(B, q[0], q[1]); if (x > mm(8) && x < B.w - mm(8) && y > mm(4) && (!top || y < top[1])) top = [x, y]; }
         if (top) zlab.push([top[0], top[1], (e.est && e.est.includes(ft.properties.min) ? '≈ ' : '') + zTxt('dnet', ft.properties.min).replace(' KM', ' km').replace(' MIN', ' min').replace(' H', ' h')]);
         znOk = true; }
+      // Stufen ohne Routing (Julius 5.12. 23:02): Kreis nach Luftlinie, gestrichelt, Beschriftung mit Hinweis
+      for (const m of e.miss || []) { const rr = zRadius('dnet', m) / mpp;
+        g.save(); g.globalAlpha = o * 0.7; g.fillStyle = col; g.beginPath(); g.arc(px, py, rr, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 0.7; g.strokeStyle = col; g.lineWidth = mm(0.25); g.setLineDash([mm(1.4), mm(0.9)]); g.stroke(); g.restore();
+        if (py - rr > mm(4)) zlab.push([px, py - rr, zTxt('dnet', m).replace(' KM', ' km').replace(' MIN', ' min').replace(' H', ' h') + ' (Luftlinie)']);
+        znOk = true; }
     }
     if (B.lbl) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(B.lbl, 0, 0); g.restore(); }
     if (zlab.length) { const col = marks.zones.c.color || '#255AA8'; g.font = `700 ${mm(2.1)}px ${famOf('inter', 700)}`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -8936,6 +8948,15 @@ return maplibregl$1;
   // Großstandorte (daten/grossstandorte.json, Julius 5.12.2026): Unternehmen ab 1.000 Beschäftigten am Standort, die nicht als Cluster gelten (z. B. Roche Penzberg); alle Bundesländer
   // {gs: [{n, ort, br, ma (Beschäftigte am Standort, null = nicht veröffentlicht), fn, fe (eigene F&E), tr, st, lat, lon}]}
   let GS = null;
+  // Einwohner im Umkreis (Luftlinie) aus den Einwohnersummen der 10-km-Zensuskacheln (`kacheln_ew.json`, nur Deutschland)
+  function popWithin(km) { if (!ZC.kew || P.lon == null) return null; const [x, y] = laea(P.lon, P.lat), R2 = (km * 1000) ** 2; let s = 0;
+    for (const k in ZC.kew) { const i = k.indexOf('_'), dx = +k.slice(0, i) * 1e4 + 5e3 - x, dy = +k.slice(i + 1) * 1e4 + 5e3 - y; if (dx * dx + dy * dy <= R2) s += ZC.kew[k]; } return s; }
+  // Logistikbetriebe im Umkreis 10 km (je Unternehmen einmal): OSM/Ortssuche (Art „Lager und Logistik“) + Logistik-Großstandorte
+  function lgDens() { const L = P.kz && P.kz.lgf; if (!L || !samePt(L) || L.err) return null;
+    const w1 = n => String(n || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').trim().split(/\s+/)[0], S = new Set();
+    for (const o of L.list || []) if (o.t === 'Lager und Logistik' && o.d <= 10000 && !/locker|packstation|paketshop|paketbox|klinik/i.test(o.n)) S.add(w1(o.n));
+    for (const g of gsNear(10)) if (/logist|fracht|paket|post/i.test(g.br || '')) S.add(w1(g.n));
+    return S.size; }
   async function gsData() { if (GS) return GS;
     try { const r = await fetch(ZBASE.replace(/zensus\/$/, '') + 'grossstandorte.json'); GS = r.ok ? await r.json() : { gs: [] }; } catch (e) { GS = { gs: [] }; }
     renderKz(); return GS; }
