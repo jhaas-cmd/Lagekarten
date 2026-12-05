@@ -1307,7 +1307,9 @@ return maplibregl$1;
       dash: d.dash || 'dashed', color: d.color || '#255AA8', labels: d.labels !== false, calc: d.calc || 'netz', style: d.style || 'fill', speed: d.speed || 40, wspeed: 80, bspeed: 250 },
       mi: fromW('mi'), mk: fromW('mk') };
   }
-  for (const kk of KINDS) S.zone[kk] = Object.assign({ lblSize: 5.5, lblColor: '', lblBg: true, lblBgCol: '#FFFFFF' }, S.zone[kk]);
+  for (const kk of KINDS) S.zone[kk] = Object.assign({ lblSize: 5.5, lblColor: '', lblBg: true, lblBgCol: '#FFFFFF', tspeed: 65 }, S.zone[kk]);
+  // Logistik-Infrastruktur als Kartenzeichen (Julius 5.12.): Frachtflughäfen, KV-Terminals, Binnen-, Seehäfen
+  S.lgi = S.lgi || {}; for (const kk of KINDS) S.lgi[kk] = Object.assign({ on: false, ap: true, kv: true, hb: true, hs: true, lbl: true, size: 2.4, color: '#14284B', legend: true }, S.lgi[kk]);
   // Fokus: Radius um den Projektpunkt farbig, außerhalb Graustufen
   S.focus = S.focus || {};
   for (const kk of KINDS) S.focus[kk] = Object.assign({ on: false, r: kk === 'ov' ? 60000 : kk === 'mi' ? 1500 : 300, fade: 20 }, S.focus[kk]);
@@ -1765,9 +1767,10 @@ return maplibregl$1;
     drawCrowns(g, map, kind, k, W, H, inF);
     const hlB = drawHl(g, map, kind, k); if (view) view.hlBoxes = hlB;
     if (kind !== 'ov' && T.rail.on && T.rail.st) drawStations(g, map, k, W, H, T, inF);
+    const lgiB = drawLgi(g, map, kind, k, W, H);
     const poiHits = drawPois(g, map, kind, k); if (view) view.poiHits = poiHits;
     const pr0 = (+pp.r || 1.2) + 0.7, dotBox = { x: proj.x - mm(pr0), y: proj.y - mm(pr0), w: mm(2 * pr0), h: mm(2 * pr0) };
-    const obst = [dotBox].concat(box0 ? [box0] : [], zoneBoxes, poiHits.flatMap(h => [h.dotB, h.lab].filter(Boolean)), hlB.map(h => h.b));
+    const obst = [dotBox].concat(box0 ? [box0] : [], zoneBoxes, lgiB, poiHits.flatMap(h => [h.dotB, h.lab].filter(Boolean)), hlB.map(h => h.b));
     if (T.scalebar.on) obst.push({ x: W - mm(34), y: H - mm(14), w: mm(34), h: mm(14) });   // Maßstabsleiste freihalten
     if (T.north.on) obst.push(northBox(k, W, H, T));
     if (T.txt) {
@@ -2250,6 +2253,48 @@ return maplibregl$1;
     }
     return hits;
   }
+  // Logistik-Infrastruktur (Julius 5.12.): ▲ Frachtflughafen · ■ KV-Terminal · ◆ Binnenhafen · ● Seehafen, Namen und Legende
+  const LGI_T = { ap: ['▲', 'Frachtflughafen'], kv: ['■', 'KV-Terminal Schiene'], hb: ['◆', 'Binnenhafen'], hs: ['●', 'Seehafen'] };
+  function lgiList(L) {
+    const out = [];
+    if (L.ap) { for (const c of CARGO_AP) { const a = AIRPORTS.find(x => x[0] === c); if (a) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3] }); }
+      for (const a of CARGO_EU) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3] }); }
+    if (L.kv) for (const x of KV_TERM) out.push({ t: 'kv', n: x[0].replace(/^KV-Terminal /, ''), lat: x[1], lon: x[2] });
+    if (L.hb) for (const x of PORT_IN) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2] });
+    if (L.hs) for (const x of PORT_SEA) out.push({ t: 'hs', n: x[0], lat: x[1], lon: x[2] });
+    return out;
+  }
+  function drawLgi(g, map, kind, k, W, H) {
+    const L = S.lgi && S.lgi[kind], boxes = []; if (!L || !L.on) return boxes;
+    const mm = v => v * k, pt = v => v * 0.3528 * k, s = mm(+L.size || 2.4), used = new Set();
+    const mark = (t, x, y, r) => { g.beginPath();
+      if (t === 'ap') { g.moveTo(x, y - r * 1.15); g.lineTo(x + r, y + r * 0.75); g.lineTo(x - r, y + r * 0.75); g.closePath(); }
+      else if (t === 'kv') g.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+      else if (t === 'hb') { g.moveTo(x, y - r * 1.1); g.lineTo(x + r * 1.1, y); g.lineTo(x, y + r * 1.1); g.lineTo(x - r * 1.1, y); g.closePath(); }
+      else g.arc(x, y, r * 0.95, 0, Math.PI * 2);
+      g.fillStyle = L.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = mm(0.35); g.fill(); g.stroke();
+      if (t === 'hs') { g.beginPath(); g.arc(x, y, r * 0.38, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill(); } };   // Seehafen als Ring, nicht mit Ortspunkten verwechselbar
+    g.save();
+    // nahe beieinander liegende Zeichen gleicher Lage (z. B. Hafen und KV-Terminal Mannheim) leicht versetzen
+    const pts = lgiList(L).map(o => Object.assign(o, { p: map.project([o.lon, o.lat]) })).filter(o => o.p.x > -s && o.p.y > -s && o.p.x < W + s && o.p.y < H + s);
+    pts.forEach((o, i) => { for (let j = 0; j < i; j++) { const q = pts[j]; if (Math.hypot(q.p.x - o.p.x, q.p.y - o.p.y) < s * 1.6) { o.p = { x: o.p.x + s * 1.9, y: o.p.y }; } } });
+    for (const o of pts) { mark(o.t, o.p.x, o.p.y, s / 2); used.add(o.t); boxes.push({ x: o.p.x - s * 0.7, y: o.p.y - s * 0.7, w: s * 1.4, h: s * 1.4 }); }
+    if (L.lbl) {
+      const fs = pt(5.5); g.font = `600 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+      for (const o of pts) { const x = o.p.x + s * 0.8, y = o.p.y, tw = g.measureText(o.n).width, b = { x: x - mm(0.4), y: y - fs * 0.7, w: tw + mm(0.8), h: fs * 1.4 };
+        if (boxes.some(q => q.x < b.x + b.w && b.x < q.x + q.w && q.y < b.y + b.h && b.y < q.y + q.h && !(q.x === o.p.x - s * 0.7 && q.y === o.p.y - s * 0.7))) continue;
+        g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = mm(0.8); g.strokeText(o.n, x, y); g.fillStyle = L.color; g.fillText(o.n, x, y); boxes.push(b); }
+    }
+    if (L.legend && used.size) {
+      const fs = pt(5.5), lh = fs * 1.6, ks = [...used]; g.font = `500 ${fs}px ${FONT}`;
+      const bw = Math.max(...ks.map(t => g.measureText(LGI_T[t][1]).width)) + mm(7), bh = lh * ks.length + mm(2.4), x0 = mm(4), y0 = H - mm(9) - bh;
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x0, y0, bw, bh); g.textBaseline = 'middle'; g.textAlign = 'left';
+      ks.forEach((t, i) => { const y = y0 + mm(1.2) + lh * (i + 0.5); mark(t, x0 + mm(2.5), y, mm(1.1)); g.fillStyle = '#1E1E1E'; g.fillText(LGI_T[t][1], x0 + mm(5), y); });
+      boxes.push({ x: x0, y: y0, w: bw, h: bh });
+    }
+    g.restore();
+    return boxes;
+  }
   // Hervorhebungen: einzelne Straßen, Bahnlinien, Gebäude in eigener Farbe, mit Schild oder Text
   const HL_DEF = { on: true, lbl: '', color: '#255AA8', w: 1.2, alpha: 100, casing: true, dash: false, lst: 'schild', ls: 7, ov: false, mi: true, mk: true, dx: 0, dy: 0 };
   function drawHl(g, map, kind, k) {
@@ -2370,19 +2415,21 @@ return maplibregl$1;
   const TRAFFIC = { 30: 1.6, 40: 1.3, 55: 1.1 };          // Zuschlag auf die freie Fahrzeit je Verkehrslage
   // Stufen je Fortbewegung und Einheit (Minuten oder Kilometer)
   const ZOPT = { walk: { min: [5, 10, 15, 20, 30], km: [0.1, 0.25, 0.5, 1, 2, 3] }, bike: { min: [5, 10, 15, 20, 30], km: [1, 2, 3, 5, 10] },
-                 drive: { min: [5, 10, 15, 30, 45, 60, 90, 120], km: [1, 2, 5, 10, 25, 50, 75, 100, 125, 150] } };
-  const ZNAME = { drive: 'Auto', bike: 'Rad', walk: 'zu Fuß' };
-  const SPKEY = { drive: 'speed', bike: 'bspeed', walk: 'wspeed' };
+                 drive: { min: [5, 10, 15, 30, 45, 60, 90, 120], km: [1, 2, 5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 350] },
+                 // Lkw (Julius 5.12.): Absatzreichweite bis 350 km in 50-km-Schritten; 4:30 h = eine Lenkzeit-Schicht ohne Pause
+                 truck: { min: [30, 60, 90, 120, 180, 240, 270], km: [50, 100, 150, 200, 250, 300, 350] } };
+  const ZNAME = { drive: 'Auto', bike: 'Rad', walk: 'zu Fuß', truck: 'Lkw' };
+  const SPKEY = { drive: 'speed', bike: 'bspeed', walk: 'wspeed', truck: 'tspeed' };
   const hTxt = m => Math.floor(m / 60) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '');   // 90 -> 1:30
   const Z = kind => S.zone[kind];
   const zkm = kind => Z(kind).unit === 'km';
   const zOn = kind => Z(kind).on ? ZOPT[Z(kind).mode][zkm(kind) ? 'km' : 'min'].filter(v => Z(kind)[zkm(kind) ? 'kms' : 'mins'][v]) : [];
-  const zSpeed = kind => { const c = Z(kind); return c.mode === 'bike' ? (+c.bspeed || 250) : c.mode === 'walk' ? (+c.wspeed || 80) : (+c.speed || 40) / 60 * 1000; };   // Meter pro Minute
-  const zRadius = (kind, v) => zkm(kind) ? v * 1000 : v * zSpeed(kind);            // Radius in Metern (Luftlinie)
+  const zSpeed = kind => { const c = Z(kind); return c.mode === 'bike' ? (+c.bspeed || 250) : c.mode === 'walk' ? (+c.wspeed || 80) : c.mode === 'truck' ? (+c.tspeed || 65) / 60 * 1000 / 1.25 : (+c.speed || 40) / 60 * 1000; };   // Lkw: Ø-Tempo auf der Straße, Kreis mit Umwegfaktor 1,25   // Meter pro Minute
+  const zRadius = (kind, v) => zkm(kind) ? v * 1000 / (Z(kind).mode === 'truck' ? 1.25 : 1) : v * zSpeed(kind);            // Radius in Metern (Luftlinie)
   const kmTxt = v => v < 1 ? Math.round(v * 1000) + ' M' : String(v).replace('.', ',') + ' KM';
   const zTxt = (kind, m) => zkm(kind) ? kmTxt(m) : m >= 60 ? hTxt(m) + ' H' : m + ' MIN';
   const ISO = {};
-  const isoKey = kind => { const c = Z(kind); return [c.mode, c.unit, P.lon.toFixed(5), P.lat.toFixed(5), zOn(kind).join(','), c.mode === 'drive' ? c.speed : zSpeed(kind)].join('|'); };
+  const isoKey = kind => { const c = Z(kind); return [c.mode, c.unit, P.lon.toFixed(5), P.lat.toFixed(5), zOn(kind).join(','), c.mode === 'drive' ? c.speed : zSpeed(kind), 2].join('|'); };
   function isoGet(kind) {
     const c = Z(kind), mins = zOn(kind);
     if (c.calc === 'luft' || !mins.length) return null;
@@ -2391,14 +2438,14 @@ return maplibregl$1;
     return ISO[key];
   }
   async function fetchIso(kind, key, mins) {
-    const c = Z(kind), md = c.mode, km = zkm(kind), walk = md !== 'drive', f = walk || km ? 1 : (TRAFFIC[c.speed] || 1.3);
+    const c = Z(kind), md = c.mode, km = zkm(kind), walk = md === 'walk' || md === 'bike', f = walk || km ? 1 : md === 'truck' ? 1.1 : (TRAFFIC[c.speed] || 1.3);
     const ask = async part => {
-      const body = { locations: [{ lat: P.lat, lon: P.lon }], costing: { walk: 'pedestrian', bike: 'bicycle', drive: 'auto' }[md],
+      const body = { locations: [{ lat: P.lat, lon: P.lon }], costing: { walk: 'pedestrian', bike: 'bicycle', drive: 'auto', truck: 'truck' }[md],
         contours: part.map(m => km ? { distance: m } : { time: Math.round(m / f * 10) / 10 }), polygons: true, denoise: 0.3,
         generalize: md === 'walk' ? 8 : (km ? Math.max(...part) : Math.max(...part) / f) > 60 ? 120 : 40 };
       if (md === 'walk') body.costing_options = { pedestrian: { walking_speed: Math.round(zSpeed(kind) * 0.06 * 10) / 10 } };
       if (md === 'bike') body.costing_options = { bicycle: { cycling_speed: Math.round(zSpeed(kind) * 0.06 * 10) / 10 } };
-      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 60000);
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
       const r = await fetch(VALHALLA + '/isochrone?json=' + encodeURIComponent(JSON.stringify(body)), { signal: ctl.signal });
       clearTimeout(t);
       if (!r.ok) throw new Error('Routing ' + r.status);
@@ -2406,14 +2453,19 @@ return maplibregl$1;
     };
     try {
       // der Routing-Server rechnet höchstens 4 Zonen je Anfrage – bei mehr Stufen in Paketen
+      // große Reichweiten (Lkw bis 350 km) rechnet der freie Dienst evtl. nicht: misslingt ein Paket, jede Stufe einzeln;
+      // was dann noch fehlt, wird als Kreis gezeigt (miss)
       const parts = []; for (let i = 0; i < mins.length; i += 4) parts.push(mins.slice(i, i + 4));
-      const fc = { type: 'FeatureCollection', features: (await Promise.all(parts.map(ask))).flat() };
+      const miss = [], one = async m => { try { return await ask([m]); } catch (e) { miss.push(m); return []; } };
+      const res = await Promise.all(parts.map(async pt => { try { return await ask(pt); } catch (e) { if (pt.length === 1) { miss.push(pt[0]); return []; } return (await Promise.all(pt.map(one))).flat(); } }));
+      if (miss.length === mins.length) throw new Error('Routing nicht verfügbar');
+      const fc = { type: 'FeatureCollection', features: res.flat() };
       for (const ft of fc.features || []) {
         const cc = +ft.properties.contour; let best = mins[0], bd = Infinity;
         for (const m of mins) { const d = Math.abs(m / f - cc); if (d < bd) { bd = d; best = m; } }
         ft.properties.min = best;
       }
-      ISO[key] = { st: 'ok', fc };
+      ISO[key] = { st: 'ok', fc, miss: miss.sort((a, b) => a - b) };
       setTimeout(updateZones, 0);
     } catch (e) { console.warn('Isochrone', e); ISO[key] = { st: 'err' }; }
     isoHint(); repaint();
@@ -2431,7 +2483,8 @@ return maplibregl$1;
     const luft = zkm(kind) ? 'Kreise nach Luftlinie mit dem gewählten Radius.'
       : 'Kreise nach Luftlinie: 10 min ≈ ' + Math.round(10 * zSpeed(kind)).toLocaleString('de-DE') + ' m.';
     el.textContent = !c.on || !zOn(kind).length ? 'Stufen wählen, um Zonen zu zeigen.' : !e ? luft : ({
-      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + ' (Routing: FOSSGIS Valhalla).',
+      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + ' (Routing: FOSSGIS Valhalla).'
+        + (e.miss && e.miss.length ? ' Stufen ' + e.miss.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' rechnet der Routing-Dienst nicht so weit – dafür Kreise nach Luftlinie' + (c.mode === 'truck' || zkm(kind) ? ' (Umwegfaktor 1,25)' : '') + '.' : ''),
       load: 'Zonen werden berechnet …', err: 'Routing gerade nicht erreichbar – gezeigt werden Kreise nach Luftlinie.' })[e.st];
   }
   // gemeinsame Zeichenroutine für Geh- und Fahrzeit: Zonenlinien oder Kreise, Beschriftung an einer freien Stelle
@@ -2454,8 +2507,9 @@ return maplibregl$1;
           if (cfg.style !== 'fill') { g.beginPath(); pp.forEach((q, i) => i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)); g.stroke(); }
         }
       }
-    } else {
-      for (const m of mins) {
+    }
+    if (!(iso && iso.st === 'ok') || (iso.miss && iso.miss.length)) {
+      for (const m of (iso && iso.st === 'ok' ? iso.miss : mins)) {
         const r = radiusM(m) / mpp; if (cfg.style !== 'fill') { g.beginPath(); g.arc(proj.x, proj.y, r, 0, Math.PI * 2); g.stroke(); }
         lines[m] = [[0, 1, 2, 3].map(i => ({ x: proj.x + r * [0, 0, 1, -1][i], y: proj.y + r * [-1, 1, 0, 0][i] }))];
       }
@@ -2496,9 +2550,11 @@ return maplibregl$1;
         if (!/Polygon/.test(ft.geometry.type)) continue;
         fc.features.push({ type: 'Feature', properties: { c: cfg.color, o }, geometry: ft.geometry });
       }
-    } else if (cfg.calc === 'luft' || (iso && iso.st === 'err')) {
+    }
+    const circ = cfg.calc === 'luft' || (iso && iso.st === 'err') ? mins : iso && iso.st === 'ok' && iso.miss ? iso.miss : [];
+    if (circ.length) {
       const kx = 111320 * Math.cos(P.lat * Math.PI / 180);
-      for (const m of mins) {
+      for (const m of circ) {
         const rr = zRadius(kind, m), ring = []; for (let i = 0; i <= 72; i++) { const a = i / 72 * 2 * Math.PI; ring.push([P.lon + Math.cos(a) * rr / kx, P.lat + Math.sin(a) * rr / 110540]); }
         fc.features.push({ type: 'Feature', properties: { c: cfg.color, o }, geometry: { type: 'Polygon', coordinates: [ring] } });
       }
@@ -2559,6 +2615,24 @@ return maplibregl$1;
     ['Hafen Hamburg', 53.5400, 9.9300], ['Hafen Bremerhaven', 53.5800, 8.5400], ['JadeWeserPort Wilhelmshaven', 53.5950, 8.1500], ['Seehafen Rostock', 54.1500, 12.1100], ['Hafen Lübeck', 53.9400, 10.8600],
     ['Hafen Kiel', 54.3200, 10.1400], ['Hafen Emden', 53.3500, 7.1900], ['Hafen Brake', 53.3300, 8.4800], ['Hafen Cuxhaven', 53.8700, 8.7100], ['Hafen Wismar', 53.9000, 11.4500]
   ];
+  // Mitteleuropa (Julius 5.12.): wichtige Logistik-Drehkreuze der Nachbarländer – Lage als Näherung (±1–2 km), für Karte und Verkehrsanbindung Logistik
+  const CARGO_EU = [['LUX', 'Luxemburg (LU)', 49.6233, 6.2044], ['LGG', 'Lüttich (BE)', 50.6374, 5.4432], ['BRU', 'Brüssel (BE)', 50.9010, 4.4844], ['AMS', 'Amsterdam (NL)', 52.3086, 4.7639],
+    ['MST', 'Maastricht-Aachen (NL)', 50.9117, 5.7701], ['VIE', 'Wien (AT)', 48.1103, 16.5697], ['LNZ', 'Linz (AT)', 48.2332, 14.1875], ['ZRH', 'Zürich (CH)', 47.4647, 8.5492],
+    ['BSL', 'Basel-Mulhouse (FR/CH)', 47.5896, 7.5299], ['PRG', 'Prag (CZ)', 50.1008, 14.2600], ['WAW', 'Warschau (PL)', 52.1657, 20.9671], ['KTW', 'Kattowitz (PL)', 50.4743, 19.0800],
+    ['BUD', 'Budapest (HU)', 47.4298, 19.2611], ['BTS', 'Bratislava (SK)', 48.1702, 17.2127], ['MXP', 'Mailand-Malpensa (IT)', 45.6306, 8.7231], ['BGY', 'Bergamo (IT)', 45.6739, 9.7042],
+    ['BLL', 'Billund (DK)', 55.7403, 9.1518], ['CPH', 'Kopenhagen (DK)', 55.6180, 12.6508]];
+  KV_TERM.push(['KV-Terminal Venlo (NL)', 51.3900, 6.1900], ['KV-Terminal Bettembourg (LU)', 49.5150, 6.1000], ['KV-Terminal Basel Nord (CH)', 47.5800, 7.6050], ['KV-Terminal Wolfurt (AT)', 47.4700, 9.7500],
+    ['KV-Terminal Wels (AT)', 48.1700, 14.0400], ['KV-Terminal Wien Süd (AT)', 48.1440, 16.3550], ['KV-Terminal Graz-Werndorf (AT)', 46.9300, 15.4800], ['KV-Terminal Villach-Fürnitz (AT)', 46.5700, 13.8000],
+    ['KV-Terminal Busto Arsizio-Gallarate (IT)', 45.6300, 8.8400], ['KV-Terminal Novara (IT)', 45.4600, 8.6300], ['KV-Terminal Melzo (IT)', 45.5000, 9.4200], ['KV-Terminal Verona Quadrante Europa (IT)', 45.4150, 10.9300],
+    ['KV-Terminal Prag-Uhříněves (CZ)', 50.0300, 14.6000], ['KV-Terminal Lovosice (CZ)', 50.5200, 14.0400], ['KV-Terminal Bratislava (SK)', 48.1300, 17.1700], ['KV-Terminal Dunajská Streda (SK)', 48.0000, 17.6000],
+    ['KV-Terminal Budapest BILK (HU)', 47.3800, 19.0800], ['KV-Terminal Posen-Gądki (PL)', 52.3100, 17.0400], ['KV-Terminal Gleiwitz (PL)', 50.3000, 18.6700], ['KV-Terminal Małaszewicze (PL)', 52.0300, 23.5400]);
+  PORT_IN.push(['Rheinhäfen Basel (CH)', 47.5850, 7.5930], ['Hafen Straßburg (FR)', 48.5750, 7.7800], ['Trilogiport Lüttich (BE)', 50.6800, 5.6200], ['Hafen Linz (AT)', 48.3150, 14.3150],
+    ['Hafen Enns (AT)', 48.2200, 14.4900], ['Hafen Wien Freudenau (AT)', 48.1950, 16.4600], ['Hafen Bratislava (SK)', 48.1400, 17.1500], ['Freihafen Budapest-Csepel (HU)', 47.4300, 19.0700],
+    ['Hafen Mělník (CZ)', 50.3500, 14.4800], ['Hafen Děčín (CZ)', 50.7800, 14.2200]);
+  PORT_SEA.push(['Hafen Rotterdam (NL)', 51.9500, 4.1400], ['Hafen Amsterdam (NL)', 52.4100, 4.8000], ['Hafen Moerdijk (NL)', 51.6800, 4.6000], ['Hafen Antwerpen (BE)', 51.2800, 4.3000],
+    ['Hafen Zeebrügge (BE)', 51.3300, 3.2000], ['North Sea Port Gent (BE)', 51.1200, 3.7800], ['Hafen Dünkirchen (FR)', 51.0300, 2.2000], ['Hafen Danzig (PL)', 54.4000, 18.6700],
+    ['Hafen Gdingen (PL)', 54.5300, 18.5500], ['Hafen Stettin-Swinemünde (PL)', 53.9100, 14.2700], ['Hafen Aarhus (DK)', 56.1500, 10.2300], ['Hafen Triest (IT)', 45.6200, 13.7700],
+    ['Hafen Koper (SI)', 45.5600, 13.7400], ['Hafen Rijeka (HR)', 45.3300, 14.4300], ['Hafen Venedig (IT)', 45.4500, 12.2500], ['Hafen Genua (IT)', 44.4100, 8.9000]);
   // große Messegelände: Name, Breite, Länge
   const MESSEN = [
     ['Messe München', 48.1365, 11.6983], ['Messe Frankfurt', 50.1117, 8.6461], ['Messe Düsseldorf', 51.2617, 6.7417], ['Koelnmesse', 50.9466, 6.9830],
@@ -2691,7 +2765,7 @@ return maplibregl$1;
           .forEach(j => goals.push({ key: 'kreuz', label: (/^(Autobahn)?(kreuz|dreieck)/i.test(nm(j)) ? '' : 'Autobahn') + nm(j).replace(/^Autobahn/, 'Autobahn'), at: at(j) }));
         const NL = (L, n) => L.slice().sort((a, b) => crow(here, [a[2], a[1]]) - crow(here, [b[2], b[1]])).slice(0, n);
         if (kzSet().asset === 'logistik') {
-          byD(AIRPORTS.filter(a => CARGO_AP.includes(a[0]))).slice(0, 2).forEach(ap => goals.push({ key: 'fhf', label: 'Frachtflughafen ' + ap[1] + ' (' + ap[0] + ')', at: [ap[3], ap[2]] }));
+          byD(AIRPORTS.filter(a => CARGO_AP.includes(a[0])).concat(CARGO_EU)).slice(0, 2).forEach(ap => goals.push({ key: 'fhf', label: 'Frachtflughafen ' + ap[1] + ' (' + ap[0] + ')', at: [ap[3], ap[2]] }));
           NL(KV_TERM, 2).forEach(t => goals.push({ key: 'kv', label: t[0], at: [t[2], t[1]] }));
           NL(PORT_IN, 2).forEach(t => goals.push({ key: 'hb', label: t[0], at: [t[2], t[1]] }));
           NL(PORT_SEA, 2).forEach(t => goals.push({ key: 'hs', label: t[0], at: [t[2], t[1]] }));
@@ -4189,7 +4263,7 @@ return maplibregl$1;
     <section><h2>Fahrzeiten · Erreichbarkeit</h2>
       <div class="row">
         <label class="check" style="align-self:end;padding-bottom:6px"><input type="checkbox" data-z="on"> Anzeigen</label>
-        <label class="f">Art<select data-z="mode"><option value="drive">Auto</option><option value="bike">Rad</option><option value="walk">zu Fuß</option></select></label>
+        <label class="f">Art<select data-z="mode"><option value="drive">Auto</option><option value="bike">Rad</option><option value="walk">zu Fuß</option><option value="truck">Lkw</option></select></label>
         <label class="f">Einheit<select data-z="unit"><option value="min">Minuten</option><option value="km">Kilometer</option></select></label>
       </div>
       <div class="row zchecks"></div>
@@ -4213,6 +4287,24 @@ return maplibregl$1;
         <label class="f">Fläche<button class="sw" data-z="lblBgCol" aria-label="Hintergrundfarbe der Zonenbeschriftung"></button></label>
       </div>
       <p class="hint zhint"></p>
+    </section>
+    <section><h2>Logistik-Infrastruktur</h2>
+      <div class="row">
+        <label class="check"><input type="checkbox" data-lg="on"> Anzeigen</label>
+        <label class="check"><input type="checkbox" data-lg="lbl"> Namen</label>
+        <label class="check"><input type="checkbox" data-lg="legend"> Legende</label>
+      </div>
+      <div class="row zchecks">
+        <label class="check"><input type="checkbox" data-lg="ap"> ▲ Frachtflughäfen</label>
+        <label class="check"><input type="checkbox" data-lg="kv"> ■ KV-Terminals Schiene</label>
+        <label class="check"><input type="checkbox" data-lg="hb"> ◆ Binnenhäfen</label>
+        <label class="check"><input type="checkbox" data-lg="hs"> ◉ Seehäfen</label>
+      </div>
+      <div class="row">
+        <label class="f">Größe (mm)<input type="number" data-lg="size" min="1" max="6" step="0.2"></label>
+        <label class="f">Farbe<button class="sw" data-lg="color" aria-label="Farbe Logistik-Zeichen"></button></label>
+      </div>
+      <p class="hint">Feste Liste der wichtigen Standorte in Deutschland und den Nachbarländern (Lage auf ±1–2 km genau). Gezeigt wird, was im Kartenausschnitt liegt.</p>
     </section>
     ${kind !== 'ov' ? '<div class="slot" data-slot="funk"></div>' : ''}
     ${kind !== 'ov' ? '<div class="slot" data-slot="zg"></div>' : ''}
@@ -4421,6 +4513,13 @@ return maplibregl$1;
       };
     });
     renderZoneUI(kind);
+    // Logistik-Infrastruktur
+    root.querySelectorAll('[data-lg]').forEach(el => {
+      const key = el.dataset.lg, L = () => S.lgi[kind];
+      if (el.classList.contains('sw')) { swatchBtn(el, () => L().color, col => { L().color = col; el.style.background = col; saveS(); repaint(); }, el.closest('.row')); el.style.background = L().color; return; }
+      if (el.type === 'checkbox') el.checked = !!L()[key]; else el.value = String(L()[key]);
+      el.onchange = () => { L()[key] = el.type === 'checkbox' ? el.checked : Math.min(6, Math.max(1, +el.value || 2.4)); saveS(); repaint(); };
+    });
   }
   function renderZoneUI(kind) {
     const root = $('ui_' + kind), c = Z(kind);
@@ -4439,10 +4538,11 @@ return maplibregl$1;
     const sp = root.querySelector('[data-z=sp]');
     sp.innerHTML = { drive: '<option value="30">Innenstadt / Stoßzeit</option><option value="40">Normaler Verkehr</option><option value="55">Umland mit Autobahn</option>',
       bike: '<option value="200">12 km/h (gemütlich)</option><option value="250">15 km/h (Standard)</option><option value="300">18 km/h (zügig)</option>',
-      walk: '<option value="75">4,5 km/h (gemütlich)</option><option value="80">4,8 km/h (Standard)</option><option value="83">5,0 km/h (zügig)</option>' }[c.mode];
+      walk: '<option value="75">4,5 km/h (gemütlich)</option><option value="80">4,8 km/h (Standard)</option><option value="83">5,0 km/h (zügig)</option>',
+      truck: '<option value="60">Ø 60 km/h (viel Verkehr)</option><option value="65">Ø 65 km/h (Standard)</option><option value="70">Ø 70 km/h (freie Autobahn)</option>' }[c.mode];
     sp.value = String(c[SPKEY[c.mode]]);
-    root.querySelector('.zsp').firstChild.textContent = { drive: 'Verkehrslage', bike: 'Radgeschwindigkeit', walk: 'Gehgeschwindigkeit' }[c.mode];
-    root.querySelector('[data-z=calc]').options[0].textContent = { drive: 'Straßennetz (Routing)', bike: 'Radwegenetz (Routing)', walk: 'Fußwegenetz (Routing)' }[c.mode];
+    root.querySelector('.zsp').firstChild.textContent = { drive: 'Verkehrslage', bike: 'Radgeschwindigkeit', walk: 'Gehgeschwindigkeit', truck: 'Lkw-Tempo (Kreise)' }[c.mode];
+    root.querySelector('[data-z=calc]').options[0].textContent = { drive: 'Straßennetz (Routing)', bike: 'Radwegenetz (Routing)', walk: 'Fußwegenetz (Routing)', truck: 'Straßennetz Lkw (Routing)' }[c.mode];
   }
   function zChanged(kind, rebuild) { saveS(); if (rebuild) renderZoneUI(kind); updateZones(); repaint(); isoHint(); }
   // alle Bedienelemente aus den Einstellungen neu setzen (nach Rückgängig / Wiederholen)
