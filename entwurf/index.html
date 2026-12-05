@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 23:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 23:40</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -8237,6 +8237,7 @@ return maplibregl$1;
     if (KW === null && !renderKz.kwP) renderKz.kwP = kwData().then(() => { renderKz.kwP = null; renderKz(); });
     if (!CLU && !cluData.busy) { cluData.busy = true; cluData(); }
     if (!GS && !gsData.busy) { gsData.busy = true; gsData(); }
+    if (kzSet().asset === 'logistik' && !LAND_EU && !renderKz.leP) renderKz.leP = fetch(ZBASE.replace(/zensus\/$/, '') + 'laender_eu.json').then(r => r.json()).then(d => { LAND_EU = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && !ZC.kew && !renderKz.kewP) renderKz.kewP = zjson('kacheln_ew.json').then(d => { ZC.kew = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && P.kz && samePt(P.kz) && lgfStale() && !busyOn('Unternehmen')) loadLgFirms();
     if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
@@ -8957,6 +8958,17 @@ return maplibregl$1;
     for (const o of L.list || []) if (o.t === 'Lager und Logistik' && o.d <= 10000 && !/locker|packstation|paketshop|paketbox|klinik/i.test(o.n)) S.add(w1(o.n));
     for (const g of gsNear(10)) if (/logist|fracht|paket|post/i.test(g.br || '')) S.add(w1(g.n));
     return S.size; }
+  // Länder in Lkw-Reichweite (Julius 5.12. 23:32): Landesumrisse Natural Earth 1:50 Mio. (`daten/laender_eu.json`), Luftlinie zur nächsten Grenze
+  let LAND_EU = null;
+  function landsWithin(km) { if (!LAND_EU || P.lon == null) return null; const cl = Math.cos(P.lat * Math.PI / 180), X = l => (l - P.lon) * 111.32 * cl, Y = b => (b - P.lat) * 110.54, out = [];
+    for (const k in LAND_EU.l) { if (k === 'LI') continue; let best = Infinity, inside = false;   // Liechtenstein zählt nicht eigens
+      for (const r of LAND_EU.l[k]) { let c = false;
+        for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const ax = X(r[j][0]), ay = Y(r[j][1]), bx = X(r[i][0]), by = Y(r[i][1]);
+          if ((ay > 0) !== (by > 0) && 0 < (bx - ax) * (0 - ay) / (by - ay) + ax) c = !c;
+          const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy)); }
+        if (c) inside = true; }
+      const d = inside ? 0 : best; if (d <= km) out.push([k, d]); }
+    return out.sort((a, b) => a[1] - b[1]); }
   // Logistik, Seite Verkehrsanbindung (Julius 5.12. 23:15): vier Kennzahlen zwischen Karte und Tabelle
   function netTiles() {
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`, no = '<div class="mbox none"></div>';
@@ -8965,7 +8977,9 @@ return maplibregl$1;
     const as = fast('as'), sx = fast('sx'), A = sx && (!as || sx.min < as.min) ? sx : as;
     const mu = SF.multi(), lg = lgDens();
     const t1 = pr ? box(fmtN(pr / 1e6, 1, ''), 'Mio. EW', 'In Lkw-Reichweite', 'rund 300 km Straße · nur Deutschland') : no;
-    const t2 = A ? (h => box(h[0], h[1], A.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut(A.label.replace(/^(Autobahn|Schnellstraße|Bundesstraße) /, ''), 28)) + ' · ' + fmtN(A.km, A.km < 10 ? 1 : 0, 'km') + ' · Lkw'))(hm(A.min * LKW_F)) : no;
+    // Autobahn steht schon als Kachel in der Mikrolage – hier stattdessen die Länder in Lkw-Reichweite (Julius 5.12. 23:32)
+    const LW = landsWithin(240), fo = LW ? LW.filter(x => x[0] !== 'DE') : null;
+    const t2 = LW ? box(String(LW.length), LW.length === 1 ? 'Land' : 'Länder', 'In Lkw-Reichweite', fo.length ? (LW.some(x => x[0] === 'DE') ? 'DE · ' : '') + fo.map(x => x[0]).join(' · ') : 'nur Deutschland') : no;
     const t3 = mu ? box(mu.val.replace(/^\S+ /, ''), '', mu.val.split(' ')[0], 'bester multimodaler Knoten') : no;
     const t4 = lg != null ? box(String(lg), '', 'Logistikbetriebe', 'im Umkreis 10 km · OSM, Ortssuche') : no;
     return `<div class="mtiles ntiles">${t1}${t2}${t3}${t4}</div>`;
