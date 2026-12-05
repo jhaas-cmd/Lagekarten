@@ -5082,7 +5082,7 @@ return maplibregl$1;
   // Hintergrund-Rechner mit Aktivitätsanzeige versehen (vor der ersten Verwendung)
   overpassQ = track('OpenStreetMap-Daten', overpassQ); fetchIso = track('Erreichbarkeit', fetchIso); computeKpi = track('Entfernungen und Fahrzeiten', computeKpi);
   ensureDem = track('Höhendaten', ensureDem); ensureGreen = track('Grün aus Luftbild', ensureGreen); loadTrees = track('Bäume', loadTrees);
-  ensureZg = track('Zensus-Raster', ensureZg); zAgg = track('Zensus-Auswertung', zAgg); loadRA = track('Regionalatlas', loadRA); loadTraffic = track('Verkehrsstärken', loadTraffic); loadCity = track('Stadtvergleich', loadCity); loadInfra = track('Infrastruktur', loadInfra); loadEmployers = track('Arbeitgeber', loadEmployers); mapShot = track('Dossier-Karte', mapShot);
+  loadLgFirms = track('Unternehmen', loadLgFirms); ensureZg = track('Zensus-Raster', ensureZg); zAgg = track('Zensus-Auswertung', zAgg); loadRA = track('Regionalatlas', loadRA); loadTraffic = track('Verkehrsstärken', loadTraffic); loadCity = track('Stadtvergleich', loadCity); loadInfra = track('Infrastruktur', loadInfra); loadEmployers = track('Arbeitgeber', loadEmployers); mapShot = track('Dossier-Karte', mapShot);
   loadPlaces = track('Orte', loadPlaces); loadMapping = track('Nutzungen', loadMapping); exportPng = track('Export', exportPng); loadCities = track('Städte', loadCities);
   // ---------- GIEAG-Vorlagen je Zielgruppe (geschützt, je Karte eine Fassung, als Familie für alle Karten wählbar) ----------
   const FAM_VER = 19;
@@ -7477,7 +7477,47 @@ return maplibregl$1;
     return out;
   }
   // Mikrolage Light Industrial: Kacheln Gewerbeumfeld · Abstand Wohnen · Autobahn · Strom; Lageprofil; Betriebe und Büros im Umfeld
-  function lightLageHtml() {
+  // Logistik-Mikrolage (Julius 5.12.): Unternehmen im Umkreis 10 km – Großstandorte, große Arbeitgeber (Wikidata) und benannte Lager-/Logistik-/Industrieflächen aus OSM
+  const lgfStale = () => { const L = P.kz && P.kz.lgf; return !L || !samePt(L) || (L.err && Date.now() - L.at > 10 * 60e3); };
+  async function loadLgFirms() {
+    const Z = P.kz; if (!Z) return; const A = P.lat.toFixed(5) + ',' + P.lon.toFixed(5), R = 10000;
+    const q = '[out:json][timeout:90];(' + [`nwr["building"~"^(warehouse|industrial|hangar|commercial)$"]["name"]`, `nwr["building"="warehouse"]["operator"]`, `nwr["industrial"~"^(logistics|warehouse|distributor|factory)$"]["name"]`,
+      `nwr["landuse"="industrial"]["name"]["operator"]`, `nwr["office"~"^(logistics|company)$"]["name"]`, `nwr["man_made"="works"]["name"]`].map(x => x + `(around:${R},${A});`).join('') + ');out tags bb;';
+    try { const els = await overpassQ(q, null, { prio: 0 }); const here = [P.lon, P.lat], out = [];
+      const BAD = /^(halle|lager|gebäude|hangar|werkstatt|gewerbegebiet|industriegebiet|gewerbepark|lagerhalle|\d+[a-z]?)\b|parkhaus|tiefgarage|feuerwehr|bauhof|wertstoff|recyclinghof|kläranlage|umspannwerk|kirche|schule/i;
+      for (const e of els || []) { const t = e.tags || {}, nm = (t.name || t.operator || t.brand || '').trim(); if (!nm || nm.length < 3 || BAD.test(nm)) continue;
+        let at, ha = 0; if (e.type === 'node') at = [e.lon, e.lat]; else if (e.bounds) { const b = e.bounds; at = [(b.minlon + b.maxlon) / 2, (b.minlat + b.maxlat) / 2];
+          ha = Math.abs(b.maxlon - b.minlon) * 111.32 * Math.cos(at[1] * Math.PI / 180) * Math.abs(b.maxlat - b.minlat) * 110.54 * 100 * 0.6; } else continue;
+        const d = crow(here, at) * 1000; if (d > R) continue;
+        const art = /^(logistics|warehouse|distributor)$/.test(t.industrial || '') || t.building === 'warehouse' || t.office === 'logistics' ? 'Lager und Logistik' : t.man_made === 'works' || t.industrial === 'factory' || t.building === 'industrial' ? 'Produktion' : t.building === 'hangar' ? 'Luftfahrt' : 'Gewerbe';
+        out.push({ n: nm, t: art, d, at: [+at[0].toFixed(5), +at[1].toFixed(5)], ha }); }
+      Z.lgf = { lon: P.lon, lat: P.lat, at: Date.now(), list: out };
+    } catch (e) { Z.lgf = { lon: P.lon, lat: P.lat, at: Date.now(), err: 'OSM-Dienst nicht erreichbar', list: [] }; }
+    renderKz(); snap();
+  }
+  // Auswahl: bis 6 große (Großstandort/Wikidata nach Beschäftigten), Rest OSM nach Fläche; je Unternehmen nur ein Eintrag; nach Entfernung nummeriert
+  function lgFirmList(max = 14) {
+    const key = n => n.toLowerCase().replace(/^(dhl|deutsche post)\b.*/, 'dhl').replace(/[^a-zäöüß0-9 ]/g, ' ').trim().split(/\s+/)[0].slice(0, 10);
+    const E = P.kz && P.kz.emp && samePt(P.kz.emp) && P.kz.emp.list || [];
+    const big = gsNear(10).map(g => ({ n: g.n, t: g.br || 'Großstandort', emp: g.ma, d: g.d, at: [g.lon, g.lat], gs: 1, wn: g.wn }))
+      .concat(eaList().filter(e => e.at && e.d <= 10000).map(e => ({ n: e.n, t: e.ind || 'eigene Angabe', emp: e.emp, d: e.d, at: e.at })))
+      .concat(E.filter(e => e.at && e.d <= 10000 && !e.hq && !EMP_HOTEL.test(e.n + ' ' + (e.ind || '')) && !EMP_DACH.test(e.n)).map(e => ({ n: e.n, t: e.ind || 'großer Arbeitgeber', emp: e.emp, d: e.d, at: e.at })))
+      .sort((a, b) => (b.emp || 1000) - (a.emp || 1000));
+    const seen = new Set(), sel = [];
+    for (const o of big) { const k = key(o.n); if (seen.has(k)) continue; seen.add(k); sel.push(o); if (sel.length >= 6) break; }
+    const L = (P.kz && P.kz.lgf && samePt(P.kz.lgf) && P.kz.lgf.list || []).slice().sort((a, b) => b.ha - a.ha);
+    for (const o of L) { if (sel.length >= max) break; const k = key(o.n); if (seen.has(k)) continue; seen.add(k); sel.push(o); }
+    return sel.sort((a, b) => a.d - b.d).map((o, i) => Object.assign({ no: i + 1 }, o));
+  }
+  function lgFirmTable() {
+    const Lg = P.kz && P.kz.lgf;
+    if (!Lg || !samePt(Lg)) return '<p class="dnote ng">Unternehmen im Umkreis 10 km werden geladen …</p>';
+    const L = lgFirmList(14); if (!L.length) return `<p class="dnote ng">Unternehmen im Umkreis 10 km: ${Lg.err ? esc(Lg.err) + ' – später neu berechnen' : 'keine benannten Betriebe gefunden'}.</p>`;
+    const td = o => `<td class="no"><i>${o.no}</i></td><td class="nm">${esc(cut(o.n, 32))}${o.wn ? ' <span class="gpt wn">im Umbruch</span>' : ''}<small>${esc(cut(o.t, 24))}${o.emp ? ' · ' + fmtN(o.emp, 0, '') + (o.gs ? ' am Standort' : ' Besch.') : ''}</small></td><td class="v">${fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
+    let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
+    return `<table class="dumf"><tr><th colspan="6" class="g">Unternehmen im Umkreis 10 km</th></tr>${rows}</table><div class="tsrc">ATLAS-Liste Großstandorte, Wikidata (Beschäftigte meist Unternehmen gesamt), OpenStreetMap-Mitwirkende (benannte Lager-, Logistik- und Industrieflächen, größte zuerst) · Auswahl, keine vollständige Liste · Luftlinie · Nummern in der Karte, soweit im Ausschnitt</div>`;
+  }
+  function lightLageHtml(lg) {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     const GU = I.gewu, AS = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min)[0] : null, gs = gsNear(15)[0];
@@ -7489,6 +7529,7 @@ return maplibregl$1;
     if (L.length) { const td = o => `<td class="no">${o.no ? `<i>${o.no}</i>` : ''}</td><td class="nm">${esc(cut(o.nm, 34))}<small>${esc(cut(o.t, 26))}</small></td><td class="v">${o.d == null ? 'im Cluster' : fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
       let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
       tab = `<table class="dumf"><tr><th colspan="6" class="g">Wer sitzt im Umfeld? · Unternehmen und Betriebe bis 1 km</th></tr>${rows}</table><div class="tsrc">OpenStreetMap-Mitwirkende und Wikidata · Auswahl, keine vollständige Liste · Luftlinie · Nummern wie in der Karte</div>`; }
+    if (lg) return `<div class="mtiles">${tiles}</div>` + lgFirmTable();
     const gsl = gs ? `<p class="dnote"><b>Prägender Großstandort:</b> ${esc(gs.n)} · ${esc(gs.ort)} (${esc(gs.br || '')}${gs.ma ? ', ' + fmtN(gs.ma, 0, '') + ' Beschäftigte am Standort' : ''}) · ${fmtK(gs.d)}${gs.wn ? ' · <span class="prx">im Umbruch</span>' : ''}</p>` : '';
     return `<div class="mtiles">${tiles}</div>` + profilTable() + gsl + tab;
   }
@@ -7975,7 +8016,7 @@ return maplibregl$1;
     SEC.mak.push(...MKT);
     // 3 Mikrolage: je Ziel Entfernung, bestes Verkehrsmittel mit Zeit und Ampel
     const GU = Z && Z.infra && Z.infra.items && Z.infra.items.gewu;
-    const wlh = asset === 'wohnen' ? wlHtml(Z && Z.wl) : /^(buero|fue)$/.test(asset) ? bueroLageHtml() : asset === 'light' ? lightLageHtml() : /^(logistik)$/.test(asset) && GU ? `<p class="dnote"><b>Standortumfeld:</b> ${fmtN(GU.share * 100, 0, '%')} Gewerbe-, Industrie- und Bahnflächen im Umkreis 1 km · nächste Wohnbaufläche ${GU.dres >= 1000 ? 'über 1 km' : fmtK(GU.dres)} entfernt <span class="tsrc">OpenStreetMap, Flächennutzung</span></p>` : '';
+    const wlh = asset === 'wohnen' ? wlHtml(Z && Z.wl) : /^(buero|fue)$/.test(asset) ? bueroLageHtml() : asset === 'light' ? lightLageHtml() : asset === 'logistik' && P.kz && P.kz.infra ? lightLageHtml(true) : /^(logistik)$/.test(asset) && GU ? `<p class="dnote"><b>Standortumfeld:</b> ${fmtN(GU.share * 100, 0, '%')} Gewerbe-, Industrie- und Bahnflächen im Umkreis 1 km · nächste Wohnbaufläche ${GU.dres >= 1000 ? 'über 1 km' : fmtK(GU.dres)} entfernt <span class="tsrc">OpenStreetMap, Flächennutzung</span></p>` : '';
     if (P.kz) {   // Mikrolage immer (Julius 3.12.: bei Dienstausfall leere Tabelle mit Hinweis)
       // eigene Seite: Karte mit eingefärbten Gebäuden, Wohnlage-Board, darunter Nahversorgung (Verkehrsanbindung steht in der Makrolage)
       SEC.mik.push({ h: secH('03', 'Mikrolage und Erreichbarkeit', (urb ? 'städtische' : 'ländliche') + ' Bewertungsschwellen') + (P.kz && P.kz.infra ? dosFigHtml('mik') : '<p class="dnote ng">Einrichtungen im Umfeld werden noch ermittelt – die Mikrolage erscheint, sobald die Berechnung fertig ist.</p>') + wlh, brk: true });
@@ -8129,6 +8170,7 @@ return maplibregl$1;
     if (KW === null && !renderKz.kwP) renderKz.kwP = kwData().then(() => { renderKz.kwP = null; renderKz(); });
     if (!CLU && !cluData.busy) { cluData.busy = true; cluData(); }
     if (!GS && !gsData.busy) { gsData.busy = true; gsData(); }
+    if (kzSet().asset === 'logistik' && P.kz && samePt(P.kz) && lgfStale() && !busyOn('Unternehmen')) loadLgFirms();
     if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
     if (P.kz && P.kz.ink && P.kz.ink.ags && !renderKz.inkP && (!INK || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))))
       renderKz.inkP = inkData().then(d => d.missing ? null : P.kz.ink.gem ? inkGem(P.kz.ink.gem.slice(0, 2)) : null).then(() => { renderKz.inkP = null; renderKz(); }).catch(() => { renderKz.inkP = null; });
@@ -8403,7 +8445,7 @@ return maplibregl$1;
   const SHOT_SC = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000];
   const DSH = { ov: { key: '' }, mak: { key: '' }, mik: { key: '' }, net: { key: '' } }, DBASE = {};
   const dosBaseKey = id => [P.lon, P.lat, id, DOSM[id].sc, dosStSig(id), P.region || '', 2].concat(id === 'net' ? [JSON.stringify(dosLgiCfg())] : []).concat(id === 'mik' ? [kzSet().asset, (P.kz && P.kz.infra || {}).at || 0, MAPCATS.map(c => S.map[c.id].color).join(), S.cluster.r] : []).join('|');
-  const dosKey = id => { const I = P.kz && P.kz.infra; return dosBaseKey(id) + '|' + esc(P.name || '') + (id === 'net' ? '|' + netMarks().map(m => m.no + m.at.join()).join(';') : '') + (id === 'mik' ? '|' + (I ? I.at : 0) + '|' + kzSet().asset + (/^(buero|fue)$/.test(kzSet().asset) ? '|' + (P.kz.emp ? P.kz.emp.at || 0 : 0) + '|' + eaList().map(e => e.n + (e.d || '')).join(',') : '') : ''); };
+  const dosKey = id => { const I = P.kz && P.kz.infra; return dosBaseKey(id) + '|' + esc(P.name || '') + (id === 'net' ? '|' + netMarks().map(m => m.no + m.at.join()).join(';') : '') + (id === 'mik' ? '|' + (I ? I.at : 0) + '|' + kzSet().asset + (kzSet().asset === 'logistik' ? '|' + (P.kz.lgf ? P.kz.lgf.at : 0) + '|' + (P.kz.emp ? P.kz.emp.at || 0 : 0) : '') + (/^(buero|fue)$/.test(kzSet().asset) ? '|' + (P.kz.emp ? P.kz.emp.at || 0 : 0) + '|' + eaList().map(e => e.n + (e.d || '')).join(',') : '') : ''); };
   function dosFigHtml(id) {
     const D = DOSM[id], X = DSH[id], ok = X.key === dosKey(id), hs = id === 'mik' || id === 'net' ? ` style="height:${D.h}mm"` : '';
     if (!ok && P.kz) setTimeout(() => dosShot(id).catch(() => {}), 30);
@@ -8592,7 +8634,7 @@ return maplibregl$1;
       }
       (B.cats || []).forEach(c => used.push(c));
       if (used.length) used.push(['nächstgelegene: weiß umrandet', null]);
-      if (/^(buero|fue)$/.test(kzSet().asset)) { const L = umfeldList(kzSet().asset === 'fue' ? 4 : 12); let k = 0;
+      if (/^(buero|fue|logistik)$/.test(kzSet().asset)) { const L = kzSet().asset === 'logistik' ? lgFirmList(14) : umfeldList(kzSet().asset === 'fue' ? 4 : 12); let k = 0;
         for (const o of L) { if (!o.at) continue; const [x, y] = dosProj(B, o.at[0], o.at[1]); if (x < mm(3) || y < mm(3) || x > B.w - mm(3) || y > B.h - mm(3)) continue; k++;
           g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, mm(1.75), 0, Math.PI * 2); g.fill(); g.fillStyle = '#14284B'; g.beginPath(); g.arc(x, y, mm(1.4), 0, Math.PI * 2); g.fill();
           g.fillStyle = '#fff'; g.font = `700 ${mm(1.7)}px ${famOf('inter', 700)}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(o.no), x, y + mm(0.1)); g.textAlign = 'left'; }
