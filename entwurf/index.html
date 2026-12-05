@@ -7959,7 +7959,7 @@ return maplibregl$1;
   // Cluster mit Entfernung (km, Luftlinie zur Mitte) und Lage: drin (≤ Radius) oder nah
   function cluNear(maxKm = 15, re) { if (!CLU || !CLU.cl || P.lon == null) return []; const here = [P.lon, P.lat];
     return CLU.cl.filter(c => !re || re.test(c.typ)).map(c => { const d = crow(here, [c.lon, c.lat]); return Object.assign({ d, in: d <= c.r }, c); }).filter(c => c.d <= maxKm).sort((a, b) => (a.d - a.r) - (b.d - b.r)); }
-  // Großstandorte (daten/grossstandorte.json, Julius 5.12.2026): Unternehmen ab 1.000 Beschäftigten am Standort, die nicht als Cluster gelten (z. B. Roche Penzberg); Bayern und Baden-Württemberg
+  // Großstandorte (daten/grossstandorte.json, Julius 5.12.2026): Unternehmen ab 1.000 Beschäftigten am Standort, die nicht als Cluster gelten (z. B. Roche Penzberg); alle Bundesländer
   // {gs: [{n, ort, br, ma (Beschäftigte am Standort, null = nicht veröffentlicht), fn, fe (eigene F&E), tr, st, lat, lon}]}
   let GS = null;
   async function gsData() { if (GS) return GS;
