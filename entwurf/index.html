@@ -2337,7 +2337,8 @@ return maplibregl$1;
     if (L.ap) { for (const c of CARGO_AP) { const a = AIRPORTS.find(x => x[0] === c); if (a) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3], ton: CARGO_T[c] }); }
       for (const a of CARGO_EU) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3] }); }
     if (L.kv) for (const x of KV_TERM) out.push({ t: 'kv', n: x[0].replace(/^KV-Terminal /, ''), lat: x[1], lon: x[2] });
-    if (L.hb) for (const x of PORT_IN) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2] });
+    if (L.hb) { for (const x of PORT_IN) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2], ton: PORT_IN_T[x[0]] });
+      for (const x of PORT_IN_MAP) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2], ton: x[3] }); }
     if (L.hs) for (const x of PORT_SEA) out.push({ t: 'hs', n: x[0], lat: x[1], lon: x[2] });
     if (L.yard) for (const x of YARDS) out.push({ t: 'yard', n: 'Rbf ' + x[0], lat: x[1], lon: x[2] });
     if (L.grenze) for (const x of BORDERS) out.push({ t: 'grenze', n: x[0], lat: x[1], lon: x[2] });
@@ -2362,7 +2363,7 @@ return maplibregl$1;
     zoll: P2('M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5z M10 17l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z', 'evenodd')
   };
   // Bezugsgröße je Art (größter Hub = voller Relevanzkreis): Luftfracht t, Seehafen t, Binnenhafen t
-  const LGI_TREF = { ap: 2.1e6, hs: 1.2e8, hb: 5e7 };
+  const LGI_TREF = { ap: 2.1e6, hs: 1.2e8, hb: 4e7 };
   const fmtTon = t => t >= 1e6 ? (t / 1e6).toLocaleString('de-DE', { maximumFractionDigits: t >= 1e7 ? 0 : 2 }) + ' Mio. t' : Math.round(t / 1000).toLocaleString('de-DE') + ' Tsd. t';
   const lgiFont = (L, kind, px) => { const T = ST(kind) || {}, w = +L.fw || 600; return `${L.italic ? 'italic ' : ''}${w} ${px}px ${famOf(L.font || T.font, w)}`; };
   function drawLgi(g, map, kind, k, W, H) {
@@ -2743,7 +2744,7 @@ return maplibregl$1;
   // Logistik (Auswahl, Stand 12/2026): Flughäfen mit nennenswertem Frachtumschlag (Codes aus AIRPORTS), KV-Terminals Straße/Schiene, Binnen- und Seehäfen – Name, Breite, Länge
   // Luftfrachtaufkommen 2025 in Tonnen (ADV, veröffentlicht über Logistik Heute) – Relevanzkreis im Logistiknetz; übrige ohne Angabe
   const CARGO_T = { FRA: 2071665, LEJ: 1391681, CGN: 842377, MUC: 347240, HHN: 106640, BER: 52293, DUS: 37317, STR: 34597, HAM: 31418, HAJ: 23196 };
-  const TON_SRC = { ap: 'ADV 2025' };
+  const TON_SRC = { ap: 'ADV 2025', hb: 'Destatis 2025' };
   const CARGO_AP = ['FRA', 'LEJ', 'CGN', 'MUC', 'HHN', 'BER', 'HAJ', 'NUE', 'HAM', 'DUS', 'STR'];
   const KV_TERM = [
     ['KV-Terminal München-Riem', 48.1395, 11.6905], ['KV-Terminal Nürnberg Hafen', 49.4005, 11.0500], ['KV-Terminal Regensburg', 49.0310, 12.1370], ['KV-Terminal Ulm-Dornstadt', 48.4680, 9.9480],
@@ -2763,6 +2764,33 @@ return maplibregl$1;
     ['Hafen Nürnberg', 49.4000, 11.0500], ['Hafen Regensburg', 49.0300, 12.1350], ['Hafen Deggendorf', 48.8200, 12.9700], ['Hafen Koblenz', 50.3800, 7.5850], ['Hafen Saarlouis-Dillingen', 49.3450, 6.7350],
     ['Hafen Bremen', 53.1000, 8.7400], ['Hafen Magdeburg', 52.1800, 11.6700], ['Westhafen Berlin', 52.5360, 13.3300], ['Hafen Hannover-Linden', 52.3650, 9.7050], ['Hafen Minden', 52.3000, 8.9200],
     ['Hafen Braunschweig', 52.3000, 10.5600], ['Hafen Riesa', 51.3000, 13.2900], ['Hafen Dresden', 51.0650, 13.7100]
+  ];
+  // Güterumschlag Binnenschifffahrt 2025 in t (Destatis 46321-0015, „Umgeschlagene Güter“; Neuss-Düsseldorf = Summe beider Häfen) – Relevanzkreis im Logistiknetz
+  const PORT_IN_T = { 'Hafen Duisburg': 38410995, 'Hafen Köln-Niehl': 9462874, 'Hafen Neuss-Düsseldorf': 6568656, 'Hafen Dortmund': 959811, 'Hafen Hamm': 2340713, 'Hafen Mannheim': 5975042, 'Hafen Ludwigshafen': 5671399, 'Rheinhafen Karlsruhe': 6574791, 'Hafen Kehl': 4422108, 'Hafen Stuttgart': 576197, 'Hafen Heilbronn': 1715018, 'Osthafen Frankfurt': 4006665, 'Hafen Mainz': 3075612, 'Hafen Aschaffenburg': 541008, 'Hafen Regensburg': 1140159, 'Hafen Koblenz': 789887, 'Hafen Saarlouis-Dillingen': 2265495, 'Hafen Bremen': 2420951, 'Hafen Magdeburg': 2542440, 'Westhafen Berlin': 1561994, 'Hafen Hannover-Linden': 674490, 'Hafen Minden': 790277, 'Hafen Braunschweig': 776288 };
+  // weitere Binnenhäfen ab ca. 1 Mio. t Umschlag 2025 (Destatis), nur als Kartenzeichen – viele davon Werkshäfen (Chemie, Kali, Stahl); Lage als Näherung (±1–2 km)
+  const PORT_IN_MAP = [
+    ['Hafen Gelsenkirchen', 51.528, 7.040, 5239397],
+    ['Rheinhafen Krefeld', 51.355, 6.660, 3408770],
+    ['Hafen Bottrop', 51.530, 6.960, 3217058],
+    ['Hafen Marl', 51.690, 7.090, 2462319],
+    ['Hafen Salzgitter-Beddingen', 52.205, 10.430, 2199679],
+    ['Hafen Wunstorf', 52.420, 9.420, 2025935],
+    ['Hafen Lingen', 52.530, 7.300, 2024184],
+    ['Stadthafen Lünen', 51.615, 7.530, 2007987],
+    ['Hafen Kleve', 51.840, 6.170, 1866202],
+    ['Hafen Rheinberg', 51.555, 6.635, 1785297],
+    ['Hafen Andernach', 50.445, 7.395, 1778441],
+    ['Hafen Bendorf', 50.425, 7.570, 1710280],
+    ['Hafen Bülstringen', 52.340, 11.330, 1688779],
+    ['Hafen Wesel', 51.645, 6.600, 1622098],
+    ['Hafen Leverkusen', 51.020, 6.985, 1538749],
+    ['Hafen Dormagen', 51.090, 6.845, 1417200],
+    ['Hafen Wesseling', 50.830, 6.985, 1390180],
+    ['Hafen Hanau', 50.125, 8.900, 1298762],
+    ['Stadthafen Essen', 51.475, 6.985, 1200641],
+    ['Hafen Speyer', 49.325, 8.450, 1130305],
+    ['Hafen Germersheim', 49.215, 8.380, 1014633],
+    ['Hafen Rinteln', 52.190, 9.070, 1047265]
   ];
   const PORT_SEA = [
     ['Hafen Hamburg', 53.5400, 9.9300], ['Hafen Bremerhaven', 53.5800, 8.5400], ['JadeWeserPort Wilhelmshaven', 53.5950, 8.1500], ['Seehafen Rostock', 54.1500, 12.1100], ['Hafen Lübeck', 53.9400, 10.8600],
