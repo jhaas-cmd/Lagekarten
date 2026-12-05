@@ -617,3 +617,9 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Verkehrsanbindung: Schnellstraße nur, wenn schneller als die Autobahn; Logistik-Tabelle nach Pkw-Fahrzeit sortiert.
 - Julius 5.12. 23:15: Seite Verkehrsanbindung (Logistik) – Karte 182 × 150 mm (statt 182), dazwischen vier Kacheln `netTiles()`: Einwohner in Lkw-Reichweite (`popWithin(240)`), schnellster Autobahn-/Schnellstraßenanschluss (Lkw-Zeit), bester multimodaler Knoten (`SF.multi`), Logistikbetriebe 10 km (`lgDens`). Test: passt mit Tabelle auf eine Seite.
 - Julius 5.12. 23:32: zweite Kachel der Seite Verkehrsanbindung = „Länder in Lkw-Reichweite“ statt Autobahn (die steht schon in der Mikrolage): `landsWithin(240)` – Luftlinie zur nächsten Landesgrenze ≤ 240 km (≈ 300 km Straße), Umrisse Natural Earth 1:50 Mio. aus npm `world-atlas` in `daten/laender_eu.json` (18 Länder Mitteleuropas, `LAND_EU`, Liechtenstein nicht gezählt). Offline: Schkeuditz 3 (DE, CZ, PL) · Duisburg 5 · Karlsruhe 6 · Leipheim 6 · Emmering 5 · Bad Mergentheim 6.
+## Bewertung Logistik nachgeschärft (Julius 5.12.2026, 23:41, nach Dossier Leipheim 76)
+- Autobahn/Schnellstraße Gewicht 3 → 1,5 (Grundvoraussetzung), Autobahnkreuz 1,5 → 2,5 und strenger (`ANB.kreuz.ok` 17,5: voll bis 5 km, null ab 30 km; gilt auch Light). Abstand Wohnbebauung und Gewerbeumfeld bleiben (Julius: sonst zu streng).
+- Kreuz ohne Overpass: `kreuzFromTiles()` – Autobahnen verschiedener Nummer (Kachelebene transportation_name, Zoom 10, ~60 km), Kreuzungs-/Treffpunkte < 400 m, 2 nächste, Name „Autobahnkreuz A 7 / A 8“. `P.kpiAt.kz = 1` Pflicht bei Light/Logistik (alle werden einmal neu gerechnet).
+- Einwohner in Lkw-Reichweite nur noch Information (Kachel), Absatzmarkt = Einwohner 50 km. Logistikbetriebe-Skala unverändert.
+- Schwächen ab ≤ 45 Punkten (vorher 35), alle Nutzungen.
+- Zur Diskussion: Lage zwischen Ballungsräumen (Leipheim zwischen München und Stuttgart) als Faktor.
