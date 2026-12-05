@@ -2587,6 +2587,17 @@ return maplibregl$1;
   // Diagnose (Julius 5.12.: „nur Kreise“): einzelne Probeanfragen am Projektpunkt, Ergebnis je Anfrage (Status, Dauer, Antwort) zum Kopieren
   async function isoTest(out) {
     const rows = [], put = () => { out.hidden = false; out.textContent = 'Routing-Prüfung ' + new Date().toLocaleString('de-DE') + ' · ' + P.lat.toFixed(4) + ', ' + P.lon.toFixed(4) + '\n' + rows.join('\n'); };
+    // zuerst: antwortet der Dienst überhaupt (Status) und rechnet er Einzelfahrzeiten (Matrix, wie die Verkehrsanbindung)?
+    for (const [lbl, url] of [['Dienst (Status)', VALHALLA + '/status'],
+      ['Fahrzeit-Matrix', VALHALLA + '/sources_to_targets?json=' + encodeURIComponent(JSON.stringify({ sources: [{ lat: P.lat, lon: P.lon }], targets: [{ lat: P.lat + 0.2, lon: P.lon + 0.2 }], costing: 'auto' }))]]) {
+      const t0 = Date.now(); rows.push(lbl + ': läuft …'); put(); let res;
+      const ctl = new AbortController(), tt = setTimeout(() => ctl.abort(), 30000);
+      try { const r = await fetch(url, { signal: ctl.signal }); const tx = await r.text(); res = r.status + ' ' + (r.ok ? 'ok' : tx.replace(/\s+/g, ' ').slice(0, 120)); }
+      catch (e) { res = e.name === 'AbortError' ? 'keine Antwort in 30 s' : 'nicht erreichbar (' + e.message + ')'; }
+      finally { clearTimeout(tt); }
+      rows[rows.length - 1] = lbl + ': ' + res + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'; put();
+    }
+    isoTest.nf = 0;
     const T = [['auto', { time: 15 }], ['auto', { time: 60 }], ['auto', { time: 100 }], ['auto', { time: 120 }], ['auto', { distance: 50 }], ['auto', { distance: 150 }], ['truck', { time: 15 }], ['truck', { time: 60 }], ['truck', { distance: 50 }]];
     for (const [cost, ct] of T) {
       const lbl = cost + ' ' + (ct.time ? ct.time + ' min' : ct.distance + ' km'), t0 = Date.now();
@@ -2605,8 +2616,61 @@ return maplibregl$1;
         });
       } catch (e) { res = 'Fehler ' + e.message; }
       rows[rows.length - 1] = lbl + ': ' + res + ' · ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s'; put();
+      if (/nicht erreichbar|keine Antwort/.test(res) && ++isoTest.nf >= 2) { rows.push('übrige Zonen-Anfragen übersprungen (Dienst antwortet nicht)'); break; }
     }
+    isoTest.nf = 0;
     rows.push('(Text markieren und kopieren)'); put();
+  }
+  // Zonen ohne Isochronen-Dienst: Fahrzeiten vom Projektpunkt zu Punkten auf 24 Strahlen (sources_to_targets),
+  // je Strahl und Stufe die Reichweite zwischen den Probepunkten interpoliert → Vieleck. Gröber als echte Zonen, folgt aber Autobahnen und Engstellen.
+  async function isoMatrix(kind, mins, o) {
+    const { md, km, f, errs } = o, cost = { walk: 'pedestrian', bike: 'bicycle', drive: 'auto', truck: 'auto' }[md];
+    const NR = 24, lat0 = P.lat, lon0 = P.lon, cl = Math.cos(lat0 * Math.PI / 180);
+    // Luftlinien-Reichweite je Stufe grob schätzen (km), Probe-Radien um diese Schätzung verteilen
+    const vmax = md === 'walk' ? 6 : md === 'bike' ? 20 : 100;   // km/h Luftlinie, großzügig
+    const reach = m => km ? m : (m / f) / 60 * vmax;
+    const rs = new Set();
+    for (const m of mins) for (const q of [0.35, 0.6, 0.8, 1.0]) rs.add(Math.round(reach(m) * q * 100) / 100);
+    const radii = [...rs].filter(r => r > 0.05 && r <= 190).sort((a, b) => a - b);
+    const pts = [];
+    for (let i = 0; i < NR; i++) { const a = i / NR * 2 * Math.PI;
+      for (const r of radii) pts.push({ i, r, lat: lat0 + Math.cos(a) * r / 111.32, lon: lon0 + Math.sin(a) * r / (111.32 * cl) }); }
+    const res = new Array(pts.length).fill(null);
+    for (let k = 0; k < pts.length; k += 45) {
+      const part = pts.slice(k, k + 45);
+      const body = { sources: [{ lat: lat0, lon: lon0 }], targets: part.map(q => ({ lat: q.lat, lon: q.lon, radius: 2000 })), costing: cost };
+      if (md === 'walk') body.costing_options = { pedestrian: { walking_speed: Math.round(zSpeed(kind) * 0.06 * 10) / 10 } };
+      if (md === 'bike') body.costing_options = { bicycle: { cycling_speed: Math.round(zSpeed(kind) * 0.06 * 10) / 10 } };
+      const row = await isoAsk(async () => {
+        const ctl = new AbortController(), tt = setTimeout(() => ctl.abort(), 45000);
+        try { const r = await fetch(VALHALLA + '/sources_to_targets?json=' + encodeURIComponent(JSON.stringify(body)), { signal: ctl.signal });
+          if (!r.ok) { let tx = ''; try { tx = (await r.text()).replace(/\s+/g, ' ').slice(0, 120); } catch (e) {} throw new Error(r.status + ' ' + tx); }
+          return (await r.json()).sources_to_targets[0]; }
+        catch (e) { throw new Error(e.name === 'AbortError' ? 'keine Antwort in 45 s' : e.message === 'Failed to fetch' ? 'nicht erreichbar' : e.message); }
+        finally { clearTimeout(tt); }
+      });
+      row.forEach((c, j) => { if (c && c.time != null) res[k + j] = { t: c.time / 60, d: c.distance }; });
+    }
+    if (!res.some(Boolean)) throw new Error('keine Fahrzeiten');
+    const feats = [];
+    for (const m of mins) {
+      const lim = km ? m : m / f, val = x => km ? x.d : x.t, ring = [];
+      for (let i = 0; i < NR; i++) {
+        const ray = pts.map((q, j) => [q.r, res[j]]).filter((x, j) => pts[j].i === i && x[1]);
+        let rr = 0, pr = 0, pv = 0;
+        for (const [r, x] of ray) { const v = val(x);
+          if (v <= lim) { rr = r; pr = r; pv = v; continue; }
+          rr = pr + (r - pr) * Math.max(0, Math.min(1, (lim - pv) / Math.max(1e-6, v - pv))); break; }
+        if (!ray.length) rr = reach(m) * 0.5;
+        ring.push(rr);
+      }
+      // leicht glätten (Nachbarstrahlen), damit einzelne Fehltreffer keine Zacken bilden
+      const sm = ring.map((r, i) => (ring[(i + NR - 1) % NR] + 2 * r + ring[(i + 1) % NR]) / 4);
+      const co = sm.map((r, i) => { const a = i / NR * 2 * Math.PI; return [lon0 + Math.sin(a) * r / (111.32 * cl), lat0 + Math.cos(a) * r / 111.32]; });
+      co.push(co[0]);
+      feats.push({ type: 'Feature', properties: { min: m, mx: true }, geometry: { type: 'Polygon', coordinates: [co] } });
+    }
+    return feats;
   }
   async function fetchIso(kind, key, mins) {
     const c = Z(kind), md = c.mode, km = zkm(kind), walk = md === 'walk' || md === 'bike', f = walk || km ? 1 : md === 'truck' ? LKW_F : (TRAFFIC[c.speed] || 1.3);
@@ -2642,10 +2706,12 @@ return maplibregl$1;
       const run = async o => {
         const got = [];
         // kleinste Stufen zuerst und einzeln (große Zonen scheitern eher – dann bleiben wenigstens die kleinen)
-        for (const m of [...real].sort((x, y) => x - y)) { try { got.push(...await isoAsk(() => ask([m], o))); } catch (e) { if (/ 4\d\d/.test(e.message) && !/ 429/.test(e.message)) break; } }
+        for (const m of [...real].sort((x, y) => x - y)) { try { got.push(...await isoAsk(() => ask([m], o))); } catch (e) { if (/ 4\d\d|nicht erreichbar|keine Antwort|Routing 50[234]/.test(e.message) && !/ 429/.test(e.message)) break; } }
         return got;
       };
       let feats = await run({}), alt = '';
+      // Rückfall (Julius 5.12.: Zonen-Dienst „nicht erreichbar“): Strahlen-Verfahren über die Fahrzeit-Matrix – dieselbe, die die Verkehrsanbindung nutzt
+      if (!feats.length && real.length) { try { feats = await isoMatrix(kind, real, { md, km, f, errs }); if (feats.length) alt = 'Zonen aus Einzelfahrzeiten in 24 Richtungen angenähert'; } catch (e) { errs.push('Matrix: ' + e.message); } }
       if (!feats.length && km) { feats = await run({ asTime: true, cost: md === 'truck' && alt ? 'auto' : undefined }); if (feats.length) alt = (alt ? alt + ', ' : '') + 'Strecke über Ø-Tempo als Fahrzeit'; }
       const ok = new Set(feats.map(ft => ft.properties.min));
       const est = [], miss = [], top = feats.filter(ft => /Polygon|LineString/.test(ft.geometry.type)).sort((a, b) => b.properties.min - a.properties.min)[0];
