@@ -6016,11 +6016,14 @@ return maplibregl$1;
     // Abwertungsrisiko (Julius 3.12.): Cluster am Standort laut Clusterliste „rückläufig“ (belegte Abgänge, Prüfung ≤ 12 Monate) – Pfeil nach unten, nicht in der Punktzahl
     const cr = C && C.in && C.dyn === 'rückläufig' && C.stand && (Date.now() - Date.parse(C.stand)) < 365 * 864e5;
     const risk = cr ? { clu: C } : null;
+    // Klumpenrisiko (Julius 5.12.): ein Großstandort bis 5 km prägt den Standort, aber kein Cluster am Standort und nicht in einer Großstadt –
+    // die Entwicklung hängt an der Entscheidung eines einzelnen Unternehmens (Gremium), Cluster sind resilienter. Nicht in der Punktzahl.
+    const gk = asset !== 'wohnen' && !(C && C.in) && !inBigCity() ? gsNear(5)[0] : null, klump = gk || null;
     // Verkehrsprojekt im Bau (Clusterliste `vp`, Julius 4.12.): künftiger ÖPNV-Halt bis 1,5 km – Note zusätzlich mit dieser Entfernung gerechnet, nicht in der Punktzahl
     let vp = null;
     if (OPV_OVR == null && total != null) { const V = vpNear(); if (V) { OPV_OVR = V.d; let t2 = null; try { t2 = standortScore().total; } catch (e) {} OPV_OVR = null;
       if (t2 != null && t2 - total >= 2) vp = Object.assign({ total2: t2 }, V); } }
-    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, risk, vp, final: !!SCORE_FINAL[asset] };
+    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, risk, klump, vp, final: !!SCORE_FINAL[asset] };
   }
   // nächstes Verkehrsprojekt (im Bau, Inbetriebnahme ab laufendem Jahr) aus der Clusterliste, Halt bis 1,5 km und näher als der heutige Halt
   function vpNear() { if (!CLU || !CLU.cl || P.lon == null) return null; const y = new Date().getFullYear(), here = [P.lon, P.lat], o = opvD0(); let best = null;
@@ -7162,6 +7165,7 @@ return maplibregl$1;
     if (sc.plus.length) t += ' Positiv: ' + sc.plus.map(x => x.n).join(', ') + '.';
     if (sc.minus.length) t += ' Kritisch: ' + sc.minus.map(x => x.n).join(', ') + '.';
     if (sc.risk) t += ' Abwertungsrisiko: Cluster laut Clusterliste rückläufig.';
+    if (sc.klump) t += ` Klumpenrisiko: Der Standort ist von ${sc.klump.n} geprägt${sc.klump.tr === 'rückläufig' ? ' (Tendenz rückläufig)' : ''}; anders als in einem Cluster hängt das an der Entscheidung eines einzelnen Unternehmens.`;
     if (sc.vp && !sc.gated) t += ' Mit der ' + sc.vp.t.split(' ')[0] + ' (Halt ' + sc.vp.halt + ', voraussichtlich ' + sc.vp.ab + ') stiege der Wert auf ca. ' + sc.vp.total2 + ' Punkte.';
     if (sc.pot) t += ' Aufwertungspotenzial: ' + (sc.pot.clu ? 'Cluster laut Clusterliste wachsend' : 'deutlich überdurchschnittlicher Trend (' + sc.pot.tr.join(', ') + ')') + '.';
     const An = sc.asset === 'wohnen' && P.kz && P.kz.ink && P.kz.ink.ags ? SF.ansp() : null;
@@ -7289,6 +7293,7 @@ return maplibregl$1;
       <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
       ${sc.vp && !G ? `<div class="potn"><b>↗ Verkehrsprojekt:</b> ${esc(sc.vp.t)} – künftiger Halt ${esc(sc.vp.halt)} in ${fmtK(sc.vp.d)} (im Bau, Inbetriebnahme voraussichtlich ${sc.vp.ab}). Damit ca. ${sc.vp.total2} statt ${sc.total} Punkte (${scoreLab(sc.vp.total2)}). Nicht in der Punktzahl enthalten.</div>` : ''}${sc.pot ? `<div class="potn"><b>↗ Aufwertungspotenzial:</b> ${sc.pot.clu ? 'Cluster ' + esc(sc.pot.clu.n.split(' · ')[0]) + ' laut Clusterliste wachsend' + (sc.pot.clu.ev ? ' (' + esc(sc.pot.clu.ev.split(' · ')[0]) + ')' : '') + ', geprüft ' + esc(sc.pot.clu.stand) : ''}${sc.pot.clu && sc.pot.tr.length ? ' · ' : ''}${sc.pot.tr.length ? 'deutlich überdurchschnittlicher Trend bei ' + sc.pot.tr.map(esc).join(', ') : ''}. Nicht in der Punktzahl enthalten.</div>` : ''}
       ${sc.risk ? `<div class="potn neg"><b>↘ Abwertungsrisiko:</b> Cluster ${esc(sc.risk.clu.n.split(' · ')[0])} laut Clusterliste rückläufig${sc.risk.clu.ev ? ' (' + esc(sc.risk.clu.ev.split(' · ')[0]) + ')' : ''}, geprüft ${esc(sc.risk.clu.stand)}. Nicht in der Punktzahl enthalten.</div>` : ''}
+      ${sc.klump ? `<div class="potn neg"><b>Klumpenrisiko:</b> Der Standort ist von ${esc(sc.klump.n)} (${sc.klump.ma ? fmtN(sc.klump.ma, 0, 'Beschäftigte') : 'über 1.000 Beschäftigte'}, ${fmtK(sc.klump.d)}) geprägt${sc.klump.tr === 'rückläufig' ? ', Tendenz laut Großstandorte-Liste rückläufig' : sc.klump.tr === 'wachsend' ? ', derzeit wachsend' : ''}. Anders als in einem Cluster hängt diese Prägung an der Entscheidung eines einzelnen Unternehmens. Nicht in der Punktzahl enthalten.</div>` : ''}
       <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus)${sc.asset === 'wohnen' ? ', die Wohnungsmarkt-Anspannung gegen den Bund' : ''}, Entfernungen gegen feste Schwellen. Indikation, kein Gutachten.${sc.asset === 'wohnen' ? ' * Miete Standort = Kreis × Lagefaktor (Zensus).' : ''}</div></div>`;
   }
   // ===================== Erreichbarkeit: bestes Verkehrsmittel und Ampel =====================
