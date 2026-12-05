@@ -638,7 +638,8 @@
 "st": "2025-12",
 "lat": 48.705,
 "lon": 8.995,
-"ld": "BW"
+"ld": "BW",
+"wn": "Werksschließungen öffentlich ins Spiel gebracht (9/2026)"
 },
 {
 "n": "Mercedes-Benz (Werk Untertürkheim + Konzernzentrale)",
@@ -651,7 +652,8 @@
 "st": "2025-12",
 "lat": 48.788,
 "lon": 9.236,
-"ld": "BW"
+"ld": "BW",
+"wn": "Komponentenwerke in der Schließungsdebatte (9/2026)"
 },
 {
 "n": "Mercedes-Benz Werk Rastatt",
@@ -703,7 +705,8 @@
 "st": "2026-07",
 "lat": 49.192,
 "lon": 9.217,
-"ld": "BW"
+"ld": "BW",
+"wn": "Schließungsdebatte im VW-Konzern (7/2026), nicht beschlossen"
 },
 {
 "n": "SAP (Zentrale)",
@@ -1184,7 +1187,8 @@
 "st": null,
 "lat": 52.41,
 "lon": 9.66,
-"ld": "NI"
+"ld": "NI",
+"wn": "als Schließungskandidat genannt (6/2026), nicht beschlossen"
 },
 {
 "n": "Volkswagen",
@@ -1197,7 +1201,8 @@
 "st": null,
 "lat": 53.36,
 "lon": 7.2,
-"ld": "NI"
+"ld": "NI",
+"wn": "als Schließungskandidat genannt (6/2026), nicht beschlossen"
 },
 {
 "n": "Volkswagen Group Components",
@@ -1249,7 +1254,8 @@
 "st": null,
 "lat": 52.27,
 "lon": 8.0,
-"ld": "NI"
+"ld": "NI",
+"wn": "Pkw-Fertigung endet 2027"
 },
 {
 "n": "Continental (Zentrale)",
@@ -1382,19 +1388,6 @@
 "ld": "HE"
 },
 {
-"n": "Fraport / Lufthansa (Flughafen)",
-"ort": "Frankfurt Flughafen",
-"br": "Luftverkehr",
-"ma": null,
-"fn": "Betrieb, Verwaltung",
-"fe": false,
-"tr": "stabil",
-"st": null,
-"lat": 50.05,
-"lon": 8.57,
-"ld": "HE"
-},
-{
 "n": "Viessmann Climate Solutions (Carrier)",
 "ort": "Allendorf (Eder)",
 "br": "Heiztechnik",
@@ -1414,11 +1407,12 @@
 "ma": 11500,
 "fn": "Zentrale, F&E, Produktion",
 "fe": true,
-"tr": "rückläufig",
+"tr": "stabil",
 "st": "2024-12",
 "lat": 50.98,
 "lon": 6.96,
-"ld": "NW"
+"ld": "NW",
+"wn": "Fahrzeugproduktion soll Mitte 2028 enden (Ankündigung 12/2026)"
 },
 {
 "n": "thyssenkrupp Steel",
@@ -1964,7 +1958,8 @@
 "st": null,
 "lat": 50.78,
 "lon": 12.51,
-"ld": "SN"
+"ld": "SN",
+"wn": "als Schließungskandidat genannt (6/2026), nicht beschlossen"
 },
 {
 "n": "BMW",
@@ -2029,7 +2024,8 @@
 "st": null,
 "lat": 50.98,
 "lon": 10.32,
-"ld": "TH"
+"ld": "TH",
+"wn": "Standort laut Bericht gefährdet (6/2026)"
 },
 {
 "n": "CATL",
@@ -2082,6 +2078,20 @@
 "lat": 54.14,
 "lon": 12.1,
 "ld": "MV"
+},
+{
+"n": "Ford (Werk Saarlouis)",
+"ort": "Saarlouis",
+"br": "Automobil (Teile, Umbau)",
+"ma": null,
+"fn": "Produktion",
+"fe": false,
+"tr": "stabil",
+"st": null,
+"lat": 49.33,
+"lon": 6.75,
+"ld": "SL",
+"wn": "Pkw-Fertigung Ende 2025 ausgelaufen, Restbetrieb"
 }
 ]
 }

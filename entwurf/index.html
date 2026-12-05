@@ -5872,12 +5872,13 @@ return maplibregl$1;
       if (!L.length) return { p: 0, val: 'keine bekannte Lage im Umkreis 20 km', ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' };
       const b = L.map(c => ({ c, p: cluP(c) })).sort((a, b) => b.p - a.p)[0];
       return { p: b.p, in: !!b.c.in, val: cut(b.c.n.split(' · ')[0], 22) + (b.c.in ? '' : ' ' + fmtN(b.c.d, 1, 'km')), ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' }; },
-    gs: () => { if (!GS || !GS.gs) return null; const CH = cluHere();
+    gs: (f = {}) => { if (!GS || !GS.gs) return null; const CH = cluHere();
       // Liegt der Standort in einem Cluster, zählt der Großstandort nicht noch einmal (Cluster bewertet ihn mit)
       if (CH && CH.in) return { p: null, off: true, val: 'im Cluster ' + cut(CH.n || '', 24) + ' – dort mitbewertet', ref: 'Großstandorte in Clustern zählen nicht doppelt', src: 'ATLAS-Liste Großstandorte' };
-      const L = gsNear(15);
-      if (!L.length) return { p: 0, val: 'kein Großstandort bis 15 km', ref: 'voll bis 2 km, null ab 15 km; ohne eigene F&E halb', src: 'ATLAS-Liste Großstandorte' };
-      const b = L.map(g => ({ g, p: ptsDist(g.d, 2000, 15000) * (g.fe ? 1 : 0.5) })).sort((x, y) => y.p - x.p)[0];
+      // f.zent (Büro, Julius 5.12.): nur Unternehmenszentralen zählen, eigene Schwellen f.u/f.l
+      const u = f.u || 2000, l = f.l || 15000, L = gsNear(l / 1000).filter(g => !f.zent || /Zentrale/.test(g.fn || ''));
+      if (!L.length) return { p: 0, val: (f.zent ? 'keine Konzernzentrale' : 'kein Großstandort') + ' bis ' + (l / 1000) + ' km', ref: 'voll bis ' + fmtK(u) + ', null ab ' + (l / 1000) + ' km' + (f.zent ? '' : '; ohne eigene F&E halb'), src: 'ATLAS-Liste Großstandorte' };
+      const b = L.map(g => ({ g, p: ptsDist(g.d, u, l) * (f.zent || g.fe ? 1 : 0.5) })).sort((x, y) => y.p - x.p)[0];
       return { p: b.p, val: cut(b.g.n, 20) + ' · ' + fmtK(b.g.d), ref: 'voll bis 2 km, null ab 15 km; ohne eigene F&E halb', src: 'ATLAS-Liste Großstandorte' }; },
     emp: () => { const E = P.kz && P.kz.emp, own = eaList().filter(e => e.d == null || e.d <= 10000); if ((!E || !E.list) && !own.length) return null;   // eigene Angaben zählen mit (Julius 2.12.)
       const ok = own.map(e => e.n.toLowerCase().slice(0, 8)), n = own.length + ((E && E.list) || []).filter(e => e.d <= 10000 && e.emp >= 500 && !EMP_NOT.test(e.n) && !ok.some(k => e.n.toLowerCase().startsWith(k))).length;
@@ -5965,7 +5966,7 @@ return maplibregl$1;
     // Büro (Julius 2.12.2026): Erreichbarkeit 30 · Bürolage & Zentralität 25 · Büromarkt 20 · Wirtschaft 15 (Hebesatz klein) · Umfeld 10 – Nachjustieren an Musterlagen
     buero: [   // Julius 2.12. 23:32: Lage vor Kreiswerten, strengere Schwellen, Zentrum ODER Cluster, Umfeld nur noch 5 %
       { n: 'Erreichbarkeit', w: 30, f: [{ t: 'mik', id: 'opv', w: 3, u: [250, 1000], l: [500, 2000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'hbf', a: 20, b: 45, w: 2, n: 'Hauptbahnhof' }, { t: 'anbT', key: 'fh', a: 25, b: 60, w: 1.5, n: 'Flughafen' }, { t: 'anbT', key: 'as', a: 5, b: 20, n: 'Autobahn' }, { t: 'anbT', key: 'zc', a: 15, b: 40, n: 'Großstadtzentrum' }] },
-      { n: 'Bürolage & Zentralität', w: 35, f: [{ t: 'zclus', w: 3, n: 'Zentrum oder Cluster' }, { t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }] },
+      { n: 'Bürolage & Zentralität', w: 35, f: [{ t: 'zclus', w: 3, n: 'Zentrum oder Cluster' }, { t: 'bdens', w: 2, n: 'Bürodichte (500 m)' }, { t: 'gdens', n: 'Urbanität (Gastronomie)' }, { t: 'ink', id: 'zentral', span: 0.6, n: 'Arbeitsplatzzentralität' }, { t: 'emp', w: 0.5, n: 'Große Arbeitgeber' }, { t: 'gs', zent: true, u: 1000, l: 8000, n: 'Konzernzentrale im Umfeld' }] },
       { n: 'Büromarkt', w: 15, f: [{ t: 'bbil', w: 2, n: 'Büroflächenbilanz' }, { t: 'bbTr', w: 1.5, tr: true, n: 'Bürobeschäftigte' }, { t: 'grund', tr: true, n: 'Gründungen wissensintensiv' }] },
       { n: 'Wirtschaft & Arbeitsmarkt', w: 15, f: [{ t: 'ink', id: 'akad', span: 0.5, n: 'Akademikeranteil' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'bipet', span: 0.3, n: 'BIP je Erwerbstätigen' },
         { t: 'ink', id: 'pend', mode: 'diff', span: 30, w: 0.5, n: 'Pendlersaldo' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }, { t: 'insol', w: 0.5, nosw: true, n: 'Unternehmensinsolvenzen' }] },
@@ -6023,11 +6024,13 @@ return maplibregl$1;
     // Klumpenrisiko (Julius 5.12.): ein Großstandort bis 5 km prägt den Standort, aber kein Cluster am Standort und nicht in einer Großstadt –
     // die Entwicklung hängt an der Entscheidung eines einzelnen Unternehmens (Gremium), Cluster sind resilienter. Nicht in der Punktzahl.
     const gk = asset !== 'wohnen' && !(C && C.in) && !inBigCity() ? gsNear(5)[0] : null, klump = gk || null;
+    // Großstandort unter Druck (Julius 5.12.): Warnung aus der Liste (`wn`, z. B. Schließungsdebatte) – Risiko für das Umfeld, zugleich Chance auf frei werdende Flächen. Nicht in der Punktzahl.
+    const gsw = gsNear(5).find(g => g.wn) || null;
     // Verkehrsprojekt im Bau (Clusterliste `vp`, Julius 4.12.): künftiger ÖPNV-Halt bis 1,5 km – Note zusätzlich mit dieser Entfernung gerechnet, nicht in der Punktzahl
     let vp = null;
     if (OPV_OVR == null && total != null) { const V = vpNear(); if (V) { OPV_OVR = V.d; let t2 = null; try { t2 = standortScore().total; } catch (e) {} OPV_OVR = null;
       if (t2 != null && t2 - total >= 2) vp = Object.assign({ total2: t2 }, V); } }
-    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, risk, klump, vp, final: !!SCORE_FINAL[asset] };
+    return { asset, themes, total, cov, gated: cov < SCORE_MINCOV, plus, minus, pot, risk, klump, gsw, vp, final: !!SCORE_FINAL[asset] };
   }
   // nächstes Verkehrsprojekt (im Bau, Inbetriebnahme ab laufendem Jahr) aus der Clusterliste, Halt bis 1,5 km und näher als der heutige Halt
   function vpNear() { if (!CLU || !CLU.cl || P.lon == null) return null; const y = new Date().getFullYear(), here = [P.lon, P.lat], o = opvD0(); let best = null;
@@ -6515,11 +6518,11 @@ return maplibregl$1;
     if (!E && !own.length) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
     if (E && E.err && !own.length) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
     const gsl = gsNear(R).filter(g => !own.some(o => o.n.toLowerCase().startsWith(g.n.toLowerCase().slice(0, 6)))).sort((a, b) => (b.ma || 1000) - (a.ma || 1000)).slice(0, 3)
-      .map(g => ({ n: g.n + ' · ' + g.ort, ind: g.br, emp: g.ma, d: g.d, gsx: true }));
+      .map(g => ({ n: g.n + ' · ' + g.ort, ind: g.br, emp: g.ma, d: g.d, gsx: true, wn: g.wn }));
     const seen = own.map(e => e.n.toLowerCase().slice(0, 8)).concat(gsl.map(g => g.n.toLowerCase().split(/[ (·/]/)[0].slice(0, 8)));
     const L = own.map(e => Object.assign({ own: true }, e)).concat(gsl, empPick(((E && E.list) || []).filter(e => !seen.some(k => e.n.toLowerCase().startsWith(k))), Math.max(2, 7 - own.length - gsl.length))).slice(0, 7).sort((a, b) => (a.d == null) - (b.d == null) || a.d - b.d); if (!L.length) return `<p class="dnote">Keine Arbeitgeber mit mindestens 500 Beschäftigten im Umkreis ${R} km verzeichnet.</p>`;
     const isGP = e => !e.own && !e.gsx && e.g === 0 && e.emp >= EMP_GP, gp = L.filter(isGP).length;
-    const tr = e => `<tr${isGP(e) ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${isGP(e) ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}${e.gsx ? ' <span class="gpt own">Großstandort</span>' : ''}</td><td class="c">${esc(cut(e.ind || (e.g === 1 ? 'Hochschule, Forschung' : e.g === 2 ? 'öffentlich, gemeinnützig' : '–'), 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') + (e.gsx ? '¹' : '') : e.gsx ? 'über 1.000¹' : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
+    const tr = e => `<tr${isGP(e) ? ' class="gp"' : ''}><td class="nm">${esc(cut(e.n, 42))}${isGP(e) ? ' <span class="gpt">Global Player</span>' : ''}${e.own ? ' <span class="gpt own">eigene Angabe</span>' : ''}${e.gsx ? ' <span class="gpt own">Großstandort</span>' : ''}${e.wn ? ' <span class="gpt" title="' + esc(e.wn) + '">⚠ unter Druck</span>' : ''}</td><td class="c">${esc(cut(e.ind || (e.g === 1 ? 'Hochschule, Forschung' : e.g === 2 ? 'öffentlich, gemeinnützig' : '–'), 34))}</td><td class="v">${e.emp ? fmtN(e.emp, 0, '') + (e.gsx ? '¹' : '') : e.gsx ? 'über 1.000¹' : '–'}</td><td class="v">${e.hq ? 'Sitz · ' : ''}${e.d != null ? fmtK(e.d) : '–'}</td></tr>`;
     return `<table class="demp"><tr><th class="g">${gp ? 'Global Player und große Arbeitgeber' : 'Große Arbeitgeber'} im Umkreis ${R} km</th><th>Branche</th><th>Beschäftigte*</th><th>Entfernung</th></tr>${L.map(tr).join('')}</table>`
       + `<div class="tsrc">Quelle: Wikidata${L.some(e => e.gsx) ? ', ATLAS-Liste Großstandorte (¹ Beschäftigte am Standort)' : ''} · *Unternehmen insgesamt, nicht am Standort · ab 500 Beschäftigten, dazu bedeutende Institutionen · Sitz = Entfernung zur Gemeindemitte · Global Player ab ${fmtN(EMP_GP, 0, '')} · Luftlinie</div>`;
   }
@@ -7169,6 +7172,7 @@ return maplibregl$1;
     if (sc.plus.length) t += ' Positiv: ' + sc.plus.map(x => x.n).join(', ') + '.';
     if (sc.minus.length) t += ' Kritisch: ' + sc.minus.map(x => x.n).join(', ') + '.';
     if (sc.risk) t += ' Abwertungsrisiko: Cluster laut Clusterliste rückläufig.';
+    if (sc.gsw) t += ` Zu beobachten: ${sc.gsw.n} in ${fmtK(sc.gsw.d)} steht unter Druck (${sc.gsw.wn}) – ein Risiko für das Umfeld, zugleich eine Chance, falls dort Flächen auf den Markt kommen.`;
     if (sc.klump) t += ` Klumpenrisiko: Der Standort ist von ${sc.klump.n} geprägt${sc.klump.tr === 'rückläufig' ? ' (Tendenz rückläufig)' : ''}; anders als in einem Cluster hängt das an der Entscheidung eines einzelnen Unternehmens.`;
     if (sc.vp && !sc.gated) t += ' Mit der ' + sc.vp.t.split(' ')[0] + ' (Halt ' + sc.vp.halt + ', voraussichtlich ' + sc.vp.ab + ') stiege der Wert auf ca. ' + sc.vp.total2 + ' Punkte.';
     if (sc.pot) t += ' Aufwertungspotenzial: ' + (sc.pot.clu ? 'Cluster laut Clusterliste wachsend' : 'deutlich überdurchschnittlicher Trend (' + sc.pot.tr.join(', ') + ')') + '.';
@@ -7297,6 +7301,7 @@ return maplibregl$1;
       <div class="sbs"><div class="kick">Stärken</div><ul>${sc.plus.map(x => li(x, 'pos')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul><div class="kick">Schwächen</div><ul>${sc.minus.map(x => li(x, 'neg')).join('') || '<li class="nn">keine ausgeprägten</li>'}</ul></div>
       ${sc.vp && !G ? `<div class="potn"><b>↗ Verkehrsprojekt:</b> ${esc(sc.vp.t)} – künftiger Halt ${esc(sc.vp.halt)} in ${fmtK(sc.vp.d)} (im Bau, Inbetriebnahme voraussichtlich ${sc.vp.ab}). Damit ca. ${sc.vp.total2} statt ${sc.total} Punkte (${scoreLab(sc.vp.total2)}). Nicht in der Punktzahl enthalten.</div>` : ''}${sc.pot ? `<div class="potn"><b>↗ Aufwertungspotenzial:</b> ${sc.pot.clu ? 'Cluster ' + esc(sc.pot.clu.n.split(' · ')[0]) + ' laut Clusterliste wachsend' + (sc.pot.clu.ev ? ' (' + esc(sc.pot.clu.ev.split(' · ')[0]) + ')' : '') + ', geprüft ' + esc(sc.pot.clu.stand) : ''}${sc.pot.clu && sc.pot.tr.length ? ' · ' : ''}${sc.pot.tr.length ? 'deutlich überdurchschnittlicher Trend bei ' + sc.pot.tr.map(esc).join(', ') : ''}. Nicht in der Punktzahl enthalten.</div>` : ''}
       ${sc.risk ? `<div class="potn neg"><b>↘ Abwertungsrisiko:</b> Cluster ${esc(sc.risk.clu.n.split(' · ')[0])} laut Clusterliste rückläufig${sc.risk.clu.ev ? ' (' + esc(sc.risk.clu.ev.split(' · ')[0]) + ')' : ''}, geprüft ${esc(sc.risk.clu.stand)}. Nicht in der Punktzahl enthalten.</div>` : ''}
+      ${sc.gsw ? `<div class="potn neg"><b>⚠ Großstandort unter Druck:</b> ${esc(sc.gsw.n)} (${fmtK(sc.gsw.d)}): ${esc(sc.gsw.wn)}. Risiko für das Umfeld – zugleich Chance, falls Flächen auf den Markt kommen. Nicht in der Punktzahl enthalten.</div>` : ''}
       ${sc.klump ? `<div class="potn neg"><b>Klumpenrisiko:</b> Der Standort ist von ${esc(sc.klump.n)} (${sc.klump.ma ? fmtN(sc.klump.ma, 0, 'Beschäftigte') : 'über 1.000 Beschäftigte'}, ${fmtK(sc.klump.d)}) geprägt${sc.klump.tr === 'rückläufig' ? ', Tendenz laut Großstandorte-Liste rückläufig' : sc.klump.tr === 'wachsend' ? ', derzeit wachsend' : ''}. Anders als in einem Cluster hängt diese Prägung an der Entscheidung eines einzelnen Unternehmens. Nicht in der Punktzahl enthalten.</div>` : ''}
       <div class="note">Punkte je Faktor gegen die Region ${esc(regionOf() ? regionOf().name : landName())} (Raumordnungsregion; INKAR und Zensus)${sc.asset === 'wohnen' ? ', die Wohnungsmarkt-Anspannung gegen den Bund' : ''}, Entfernungen gegen feste Schwellen. Indikation, kein Gutachten.${sc.asset === 'wohnen' ? ' * Miete Standort = Kreis × Lagefaktor (Zensus).' : ''}</div></div>`;
   }
