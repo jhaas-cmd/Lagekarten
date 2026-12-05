@@ -159,6 +159,11 @@ return maplibregl$1;
   .zchecks { flex-wrap: wrap; row-gap: 4px; }
   .zchecks > * { flex: 0 0 calc(25% - 6px); }
   .zchecks.lgchecks > * { flex: 0 0 calc(50% - 6px); }
+  .lgh { display: flex; justify-content: space-between; font-size: 11px; margin: 8px 0 2px; color: var(--ink, #14284B); }
+  .lgh span { color: #5A6B85; font-size: 10.5px; }
+  .lgrows .lgr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 0; }
+  .lgrows .lgr select { width: 118px; font-size: 11px; padding: 1px 2px; }
+  .lgrows .lgr select:disabled { opacity: .4; }
   .gbody[hidden] + .group, .group.closed { margin-bottom: 0; }
   .group span { font-size: 10px; color: var(--blau); letter-spacing: .1em; }
   .group:first-of-type { margin-top: 0; }
@@ -1314,7 +1319,7 @@ return maplibregl$1;
   for (const kk of KINDS) S.zone[kk] = Object.assign({ lblSize: 5.5, lblColor: '', lblBg: true, lblBgCol: '#FFFFFF', tspeed: 65 }, S.zone[kk]);
   // Logistik-Infrastruktur als Kartenzeichen (Julius 5.12.): Frachtflughäfen, KV-Terminals, Binnen-, Seehäfen
   S.lgi = S.lgi || {}; for (const kk of KINDS) S.lgi[kk] = Object.assign({ on: false, ap: true, kv: true, hb: true, hs: true, yard: false, grenze: false, kreuz: false, gvz: true, kep: false, rast: false, hpc: false, zoll: false,
-    lbl: true, size: 2.4, color: '#14284B', legend: true, font: '', fs: 5.5, fw: 600, fcol: '', caps: false, halo: true, italic: false, rel: true, relA: 60, ton: false }, S.lgi[kk]);   // Schrift (Julius 5.12. 16:14)
+    lbl: true, size: 2.4, color: '#14284B', legend: true, font: '', fs: 5.5, fw: 600, fcol: '', caps: false, halo: true, italic: false, rel: true, relA: 60, ton: false, bigAll: true }, S.lgi[kk]), S.lgi[kk].sc = Object.assign(lgiSc0(), S.lgi[kk].sc);   // Schrift (Julius 5.12. 16:14)
   // Fokus: Radius um den Projektpunkt farbig, außerhalb Graustufen
   S.focus = S.focus || {};
   for (const kk of KINDS) S.focus[kk] = Object.assign({ on: false, r: kk === 'ov' ? 60000 : kk === 'mi' ? 1500 : 300, fade: 20 }, S.focus[kk]);
@@ -2263,6 +2268,16 @@ return maplibregl$1;
     kreuz: ['✕', 'Autobahnkreuz/-dreieck'], grenze: ['‖', 'Grenzübergang Autobahn'], gvz: ['G', 'Güterverkehrszentrum'], kep: ['P', 'Paket-/Versandzentrum'],
     rast: ['R', 'Rastanlage/Autohof'], hpc: ['E', 'E-Lkw-Laden'], zoll: ['Z', 'Zollamt'] };
   const LGI_BADGE = { gvz: 'G', kep: 'P', rast: 'R', hpc: 'E', zoll: 'Z' };
+  // Sichtbarkeit je Maßstab (Julius 5.12.): Art erscheint bis einschließlich Maßstab 1:<Wert>; 0 = in jedem Maßstab
+  const LGI_SCOPT = [[0, 'jeder Maßstab'], [5e6, 'bis 1:5 Mio.'], [2e6, 'bis 1:2 Mio.'], [1e6, 'bis 1:1 Mio.'], [5e5, 'bis 1:500.000'], [2.5e5, 'bis 1:250.000'], [1e5, 'bis 1:100.000'], [5e4, 'bis 1:50.000']];
+  // Voreinstellung: Großknoten überall, regionale Knoten bis 1:1 Mio., Standorte und Lkw-Service nur im Nahbereich
+  function lgiSc0() { return { ap: 0, hs: 0, hb: 2e6, kv: 1e6, yard: 1e6, grenze: 2e6, gvz: 1e6, kreuz: 5e5, kep: 5e5, rast: 2.5e5, hpc: 2.5e5, zoll: 2.5e5 }; }
+  // große Hubs (nach Umschlag) bleiben auch darüber sichtbar, wenn „große Hubs immer“ an ist
+  const LGI_BIG = { ap: 2e5, hb: 5e6, hs: 1e7 };
+  const lgiScOk = (L, t, kind) => { const lim = +((L.sc || {})[t] ?? lgiSc0()[t] ?? 0); return !lim || scaleOf(kind) <= lim * 1.001; };
+  const lgiBigOk = (L, o) => L.bigAll !== false && LGI_BIG[o.t] && (o.ton || 0) >= LGI_BIG[o.t];
+  // Ansicht: welche Arten in diesem Maßstab überhaupt geladen/gezeigt werden
+  const lgiView = (L, kind) => { const V = Object.assign({}, L); for (const t in LGI_T) V[t] = !!L[t] && (lgiScOk(L, t, kind) || !!LGI_BIG[t] && L.bigAll !== false); return V; };
   // Zugbildungsanlagen (große Rangierbahnhöfe) – Näherung ±1 km
   const YARDS = [['Maschen', 53.393, 10.050], ['Seelze', 52.400, 9.585], ['Hagen-Vorhalle', 51.380, 7.452], ['Hamm', 51.668, 7.775], ['Oberhausen-Osterfeld', 51.505, 6.880],
     ['Köln-Gremberg', 50.920, 7.030], ['Mannheim', 49.472, 8.515], ['Kornwestheim', 48.865, 9.180], ['Nürnberg', 49.405, 11.065], ['München Nord', 48.205, 11.555],
@@ -2318,7 +2333,7 @@ return maplibregl$1;
       if (LGI_LAST[c]) out.push(...LGI_LAST[c]);       // bis das Neue da ist, das Bisherige zeigen (kein Flackern)
       if (E && (E.st === 'load' || Date.now() - E.t < 180e3)) continue;   // nach Fehler erst nach 3 min erneut
       LGI_DYN[key] = { st: 'load' }; lgiStat();
-      ovCells({ key: 'lgi-' + c, deg, bb, days, prio: 1, stale: () => LGI_WANT[c] !== key || !(S.lgi[active] && S.lgi[active].on && S.lgi[active][c]),
+      ovCells({ key: 'lgi-' + c, deg, bb, days, prio: 1, stale: () => LGI_WANT[c] !== key || !(S.lgi[active] && S.lgi[active].on && S.lgi[active][c] && lgiScOk(S.lgi[active], c, active)),
         q: b => '[out:json][timeout:90];' + LGI_OSM[c](b) })
         .then(els => { LGI_DYN[key] = { st: 'ok', items: lgiItems(c, els) }; lgiStat(); repaint(); })
         .catch(e => { if (e.stale) delete LGI_DYN[key]; else LGI_DYN[key] = { st: 'err', t: Date.now() }; lgiStat(); repaint(); });
@@ -2382,7 +2397,10 @@ return maplibregl$1;
     const relR = o => { if (!L.rel || !o.ton) return 0; const ref = LGI_TREF[o.t] || 1; return s / 2 * (1.35 + 1.45 * Math.sqrt(Math.min(1, o.ton / ref))); };
     g.save();
     // nahe beieinander liegende Zeichen gleicher Lage (z. B. Hafen und KV-Terminal Mannheim) leicht versetzen
-    const pts = lgiList(L).concat(lgiLoad(map, L)).map(o => Object.assign(o, { p: map.project([o.lon, o.lat]) })).filter(o => o.p.x > -s && o.p.y > -s && o.p.x < W + s && o.p.y < H + s);
+    const V = lgiView(L, kind);
+    for (const t in LGI_OSM) if (!V[t] || !lgiScOk(L, t, kind)) delete LGI_WANT[t];   // ausgeblendete Arten nicht laden
+    const VO = Object.assign({}, V); for (const t in LGI_OSM) VO[t] = V[t] && lgiScOk(L, t, kind);
+    const pts = lgiList(V).concat(lgiLoad(map, VO)).filter(o => lgiScOk(L, o.t, kind) || lgiBigOk(L, o)).map(o => Object.assign(o, { p: map.project([o.lon, o.lat]) })).filter(o => o.p.x > -s && o.p.y > -s && o.p.x < W + s && o.p.y < H + s);
     pts.forEach((o, i) => { for (let j = 0; j < i; j++) { const q = pts[j]; if (Math.hypot(q.p.x - o.p.x, q.p.y - o.p.y) < s * 1.6) { o.p = { x: o.p.x + s * 1.9, y: o.p.y }; } } });
     g.save(); g.globalAlpha = Math.max(0.05, Math.min(1, (+L.relA || 60) / 100)); g.fillStyle = L.color;
     for (const o of pts) { const rr = relR(o); if (rr) { g.beginPath(); g.arc(o.p.x, o.p.y, rr, 0, Math.PI * 2); g.fill(); } }
@@ -4559,27 +4577,28 @@ return maplibregl$1;
         <label class="check"><input type="checkbox" data-lg="lbl"> Namen</label>
         <label class="check"><input type="checkbox" data-lg="legend"> Legende</label>
       </div>
-      <p class="hint" style="margin:6px 0 2px"><b>Verkehrsknoten</b></p>
-      <div class="row zchecks lgchecks">
-        <label class="check"><input type="checkbox" data-lg="ap"> ▲ Frachtflughäfen</label>
-        <label class="check"><input type="checkbox" data-lg="kv"> ■ KV-Terminals</label>
-        <label class="check"><input type="checkbox" data-lg="hb"> ◆ Binnenhäfen</label>
-        <label class="check"><input type="checkbox" data-lg="hs"> ◉ Seehäfen</label>
-        <label class="check"><input type="checkbox" data-lg="yard"> ≡ Rangierbahnhöfe</label>
-        <label class="check"><input type="checkbox" data-lg="kreuz"> ✕ Autobahnkreuze</label>
-        <label class="check"><input type="checkbox" data-lg="grenze"> ‖ Grenzübergänge</label>
+      <div class="lgh"><b>Verkehrsknoten</b><span>sichtbar</span></div>
+      <div class="lgrows">
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="ap"> ▲ Frachtflughäfen</label><select data-lgs="ap" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="kv"> ■ KV-Terminals</label><select data-lgs="kv" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="hb"> ◆ Binnenhäfen</label><select data-lgs="hb" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="hs"> ◉ Seehäfen</label><select data-lgs="hs" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="yard"> ≡ Rangierbahnhöfe</label><select data-lgs="yard" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="kreuz"> ✕ Autobahnkreuze</label><select data-lgs="kreuz" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="grenze"> ‖ Grenzübergänge</label><select data-lgs="grenze" aria-label="Maßstab"></select></div>
       </div>
-      <p class="hint" style="margin:6px 0 2px"><b>Logistikstandorte</b></p>
-      <div class="row zchecks lgchecks">
-        <label class="check"><input type="checkbox" data-lg="gvz"> G Güterverkehrszentren</label>
-        <label class="check"><input type="checkbox" data-lg="kep"> P Paket- und Versandzentren</label>
+      <div class="lgh"><b>Logistikstandorte</b></div>
+      <div class="lgrows">
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="gvz"> G Güterverkehrszentren</label><select data-lgs="gvz" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="kep"> P Paket- und Versandzentren</label><select data-lgs="kep" aria-label="Maßstab"></select></div>
       </div>
-      <p class="hint" style="margin:6px 0 2px"><b>Lkw-Service</b></p>
-      <div class="row zchecks lgchecks">
-        <label class="check"><input type="checkbox" data-lg="rast"> R Rastanlagen, Autohöfe</label>
-        <label class="check"><input type="checkbox" data-lg="hpc"> E E-Lkw-Laden</label>
-        <label class="check"><input type="checkbox" data-lg="zoll"> Z Zollämter</label>
+      <div class="lgh"><b>Lkw-Service</b></div>
+      <div class="lgrows">
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="rast"> R Rastanlagen, Autohöfe</label><select data-lgs="rast" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="hpc"> E E-Lkw-Laden</label><select data-lgs="hpc" aria-label="Maßstab"></select></div>
+        <div class="lgr"><label class="check"><input type="checkbox" data-lg="zoll"> Z Zollämter</label><select data-lgs="zoll" aria-label="Maßstab"></select></div>
       </div>
+      <div class="row"><label class="check"><input type="checkbox" data-lg="bigAll"> Große Hubs in jedem Maßstab (Flughäfen ab 200.000 t, Binnenhäfen ab 5 Mio. t Umschlag)</label></div>
       <div class="row">
         <label class="f">Größe (mm)<input type="number" data-lg="size" min="1" max="6" step="0.2"></label>
         <label class="f">Farbe<button class="sw" data-lg="color" aria-label="Farbe Logistik-Zeichen"></button></label>
@@ -4815,11 +4834,18 @@ return maplibregl$1;
     });
     renderZoneUI(kind);
     // Logistik-Infrastruktur
+    root.querySelectorAll('[data-lgs]').forEach(el => {
+      const t = el.dataset.lgs, L = () => S.lgi[kind];
+      el.innerHTML = LGI_SCOPT.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+      el.value = String(+(L().sc || {})[t] || 0); el.disabled = !L()[t];
+      el.onchange = () => { L().sc = L().sc || {}; L().sc[t] = +el.value; saveS(); repaint(); lgiStat(); };
+    });
     root.querySelectorAll('[data-lg]').forEach(el => {
       const key = el.dataset.lg, L = () => S.lgi[kind];
       if (el.classList.contains('sw')) { const cur = () => L()[key] || L().color; swatchBtn(el, cur, col => { L()[key] = col; el.style.background = col; saveS(); repaint(); }, el.closest('.row')); el.style.background = cur(); return; }
       if (el.type === 'checkbox') el.checked = key === 'halo' ? L()[key] !== false : !!L()[key]; else el.value = String(L()[key] ?? '');
       el.onchange = () => { const v = el.value;
+        if (el.type === 'checkbox') { const sl = root.querySelector('[data-lgs="' + key + '"]'); if (sl) sl.disabled = !el.checked; }
         L()[key] = el.type === 'checkbox' ? el.checked : key === 'font' ? v : key === 'fw' ? +v : key === 'fs' ? Math.min(14, Math.max(3, +v || 5.5)) : key === 'relA' ? Math.min(100, Math.max(10, +v || 60)) : Math.min(6, Math.max(1, +v || 2.4));
         saveS(); repaint(); };
     });
