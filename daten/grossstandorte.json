@@ -1,7 +1,7 @@
 {
-"quelle": "ATLAS-Liste Großstandorte (ab 1.000 Beschäftigte am Standort), Prüfliste von Julius, Stand 5.12.2026",
+"quelle": "ATLAS-Liste Großstandorte (ab 1.000 Beschäftigte am Standort), Prüfliste von Julius, Stand 5.12.2026 (Bayern, Baden-Württemberg)",
 "sheet": "https://claude.ai/artifact/YXWAAh3HMYERbcpzH4v3m4",
-"land": "BY",
+"land": "BY, BW",
 "gs": [
 {
 "n": "Audi",
@@ -13,7 +13,8 @@
 "tr": "stabil",
 "st": "2025-12",
 "lat": 48.779,
-"lon": 11.413
+"lon": 11.413,
+"ld": "BY"
 },
 {
 "n": "BMW Werk Dingolfing",
@@ -25,7 +26,8 @@
 "tr": "stabil",
 "st": "2026-06",
 "lat": 48.635,
-"lon": 12.493
+"lon": 12.493,
+"ld": "BY"
 },
 {
 "n": "Siemens Campus Erlangen",
@@ -37,7 +39,8 @@
 "tr": "stabil",
 "st": "2026-07",
 "lat": 49.58,
-"lon": 11.017
+"lon": 11.017,
+"ld": "BY"
 },
 {
 "n": "Siemens Healthineers",
@@ -49,7 +52,8 @@
 "tr": "wachsend",
 "st": "2026",
 "lat": 49.705,
-"lon": 11.061
+"lon": 11.061,
+"ld": "BY"
 },
 {
 "n": "BMW Werk Regensburg",
@@ -61,7 +65,8 @@
 "tr": "stabil",
 "st": "2026-10",
 "lat": 48.994,
-"lon": 12.162
+"lon": 12.162,
+"ld": "BY"
 },
 {
 "n": "DATEV",
@@ -73,7 +78,8 @@
 "tr": "stabil",
 "st": "2025-12",
 "lat": 49.452,
-"lon": 11.057
+"lon": 11.057,
+"ld": "BY"
 },
 {
 "n": "Wacker Chemie",
@@ -85,7 +91,8 @@
 "tr": "rückläufig",
 "st": "2026",
 "lat": 48.181,
-"lon": 12.825
+"lon": 12.825,
+"ld": "BY"
 },
 {
 "n": "ZF Friedrichshafen",
@@ -97,7 +104,8 @@
 "tr": "rückläufig",
 "st": "2025",
 "lat": 50.044,
-"lon": 10.217
+"lon": 10.217,
+"ld": "BY"
 },
 {
 "n": "Roche Diagnostics",
@@ -109,7 +117,8 @@
 "tr": "wachsend",
 "st": "2026-02",
 "lat": 47.7605,
-"lon": 11.3845
+"lon": 11.3845,
+"ld": "BY"
 },
 {
 "n": "adidas",
@@ -121,7 +130,8 @@
 "tr": "stabil",
 "st": "2025-01",
 "lat": 49.58,
-"lon": 10.905
+"lon": 10.905,
+"ld": "BY"
 },
 {
 "n": "Bosch",
@@ -133,7 +143,8 @@
 "tr": "stabil",
 "st": "2026",
 "lat": 49.879,
-"lon": 10.923
+"lon": 10.923,
+"ld": "BY"
 },
 {
 "n": "Siemens (2 Werke)",
@@ -145,7 +156,8 @@
 "tr": "stabil",
 "st": "2026-03",
 "lat": 49.446,
-"lon": 11.879
+"lon": 11.879,
+"ld": "BY"
 },
 {
 "n": "Everllence (ehem. MAN Energy Solutions)",
@@ -157,7 +169,8 @@
 "tr": "stabil",
 "st": "2025",
 "lat": 48.3755,
-"lon": 10.888
+"lon": 10.888,
+"ld": "BY"
 },
 {
 "n": "ZF Friedrichshafen",
@@ -169,7 +182,8 @@
 "tr": "rückläufig",
 "st": "2026",
 "lat": 48.585,
-"lon": 13.475
+"lon": 13.475,
+"ld": "BY"
 },
 {
 "n": "KUKA",
@@ -181,7 +195,8 @@
 "tr": "rückläufig",
 "st": "2025",
 "lat": 48.364,
-"lon": 10.939
+"lon": 10.939,
+"ld": "BY"
 },
 {
 "n": "Rohde & Schwarz",
@@ -193,7 +208,8 @@
 "tr": "stabil",
 "st": "2025",
 "lat": 48.1285,
-"lon": 11.606
+"lon": 11.606,
+"ld": "BY"
 },
 {
 "n": "Infineon",
@@ -205,7 +221,8 @@
 "tr": "stabil",
 "st": "2025",
 "lat": 49.017,
-"lon": 12.125
+"lon": 12.125,
+"ld": "BY"
 },
 {
 "n": "Rohde & Schwarz",
@@ -217,7 +234,8 @@
 "tr": "stabil",
 "st": "2025",
 "lat": 49.0425,
-"lon": 12.989
+"lon": 12.989,
+"ld": "BY"
 },
 {
 "n": "Rohde & Schwarz",
@@ -229,7 +247,8 @@
 "tr": "stabil",
 "st": "2026",
 "lat": 47.979,
-"lon": 10.164
+"lon": 10.164,
+"ld": "BY"
 },
 {
 "n": "Bosch",
@@ -241,7 +260,8 @@
 "tr": "stabil",
 "st": "2024-03",
 "lat": 49.292,
-"lon": 10.556
+"lon": 10.556,
+"ld": "BY"
 },
 {
 "n": "HUK-COBURG",
@@ -253,7 +273,8 @@
 "tr": "stabil",
 "st": "2018",
 "lat": 50.258,
-"lon": 10.962
+"lon": 10.962,
+"ld": "BY"
 },
 {
 "n": "Bosch Rexroth",
@@ -265,7 +286,8 @@
 "tr": "rückläufig",
 "st": "2024-11",
 "lat": 49.9985,
-"lon": 9.577
+"lon": 9.577,
+"ld": "BY"
 },
 {
 "n": "SKF",
@@ -277,7 +299,8 @@
 "tr": "stabil",
 "st": "2026-08",
 "lat": 50.047,
-"lon": 10.228
+"lon": 10.228,
+"ld": "BY"
 },
 {
 "n": "MAN Truck & Bus",
@@ -289,7 +312,8 @@
 "tr": "stabil",
 "st": "2018",
 "lat": 49.432,
-"lon": 11.087
+"lon": 11.087,
+"ld": "BY"
 },
 {
 "n": "Baur Versand",
@@ -301,7 +325,8 @@
 "tr": "rückläufig",
 "st": "2018",
 "lat": 50.137,
-"lon": 11.245
+"lon": 11.245,
+"ld": "BY"
 },
 {
 "n": "Diehl Defence / Diehl Metall",
@@ -313,7 +338,8 @@
 "tr": "stabil",
 "st": "2026-07",
 "lat": 49.486,
-"lon": 11.243
+"lon": 11.243,
+"ld": "BY"
 },
 {
 "n": "Aumovio (ehem. Continental)",
@@ -325,7 +351,8 @@
 "tr": null,
 "st": "2018",
 "lat": 49.439,
-"lon": 11.125
+"lon": 11.125,
+"ld": "BY"
 },
 {
 "n": "NÜRNBERGER Versicherung",
@@ -337,7 +364,8 @@
 "tr": "stabil",
 "st": "2018",
 "lat": 49.456,
-"lon": 11.118
+"lon": 11.118,
+"ld": "BY"
 },
 {
 "n": "N-ERGIE",
@@ -349,7 +377,8 @@
 "tr": null,
 "st": "2018",
 "lat": 49.4385,
-"lon": 11.061
+"lon": 11.061,
+"ld": "BY"
 },
 {
 "n": "Framatome",
@@ -361,7 +390,8 @@
 "tr": null,
 "st": "2018",
 "lat": 49.5825,
-"lon": 11.012
+"lon": 11.012,
+"ld": "BY"
 },
 {
 "n": "Rehau",
@@ -373,7 +403,8 @@
 "tr": null,
 "st": "2018",
 "lat": 50.25,
-"lon": 12.03
+"lon": 12.03,
+"ld": "BY"
 },
 {
 "n": "WAREMA",
@@ -385,7 +416,8 @@
 "tr": null,
 "st": "2018",
 "lat": 49.845,
-"lon": 9.605
+"lon": 9.605,
+"ld": "BY"
 },
 {
 "n": "s.Oliver",
@@ -397,7 +429,8 @@
 "tr": null,
 "st": "2018",
 "lat": 49.793,
-"lon": 10.03
+"lon": 10.03,
+"ld": "BY"
 },
 {
 "n": "Procter & Gamble (Braun)",
@@ -409,7 +442,8 @@
 "tr": null,
 "st": "2018",
 "lat": 49.842,
-"lon": 9.61
+"lon": 9.61,
+"ld": "BY"
 },
 {
 "n": "Airbus Defence and Space",
@@ -421,7 +455,8 @@
 "tr": "wachsend",
 "st": "vor 2020",
 "lat": 48.715,
-"lon": 11.534
+"lon": 11.534,
+"ld": "BY"
 },
 {
 "n": "BMW FIZ",
@@ -433,7 +468,8 @@
 "tr": "stabil",
 "st": "2026",
 "lat": 48.18,
-"lon": 11.555
+"lon": 11.555,
+"ld": "BY"
 },
 {
 "n": "MTU Aero Engines",
@@ -445,7 +481,8 @@
 "tr": "stabil",
 "st": null,
 "lat": 48.19,
-"lon": 11.47
+"lon": 11.47,
+"ld": "BY"
 },
 {
 "n": "Airbus Helicopters",
@@ -457,7 +494,8 @@
 "tr": "stabil",
 "st": "2026",
 "lat": 48.705,
-"lon": 10.79
+"lon": 10.79,
+"ld": "BY"
 },
 {
 "n": "Infineon (Campeon)",
@@ -469,7 +507,8 @@
 "tr": "stabil",
 "st": null,
 "lat": 48.07,
-"lon": 11.66
+"lon": 11.66,
+"ld": "BY"
 },
 {
 "n": "Schaeffler",
@@ -481,7 +520,8 @@
 "tr": "rückläufig",
 "st": "2020-10",
 "lat": 49.565,
-"lon": 10.88
+"lon": 10.88,
+"ld": "BY"
 },
 {
 "n": "Aumovio (ehem. Continental)",
@@ -493,7 +533,8 @@
 "tr": "stabil",
 "st": null,
 "lat": 49.004,
-"lon": 12.13
+"lon": 12.13,
+"ld": "BY"
 },
 {
 "n": "Krones",
@@ -505,7 +546,8 @@
 "tr": "stabil",
 "st": null,
 "lat": 48.99,
-"lon": 12.2
+"lon": 12.2,
+"ld": "BY"
 },
 {
 "n": "Brose",
@@ -517,7 +559,8 @@
 "tr": "rückläufig",
 "st": "2020-08",
 "lat": 50.255,
-"lon": 10.98
+"lon": 10.98,
+"ld": "BY"
 },
 {
 "n": "Knorr-Bremse",
@@ -529,7 +572,8 @@
 "tr": "stabil",
 "st": null,
 "lat": 48.18,
-"lon": 11.545
+"lon": 11.545,
+"ld": "BY"
 },
 {
 "n": "Linde (Engineering)",
@@ -541,7 +585,8 @@
 "tr": "stabil",
 "st": null,
 "lat": 48.05,
-"lon": 11.52
+"lon": 11.52,
+"ld": "BY"
 },
 {
 "n": "Wacker Chemie (Zentrale)",
@@ -553,7 +598,8 @@
 "tr": null,
 "st": null,
 "lat": 48.104,
-"lon": 11.6
+"lon": 11.6,
+"ld": "BY"
 },
 {
 "n": "Hensoldt",
@@ -565,7 +611,8 @@
 "tr": "stabil",
 "st": null,
 "lat": 48.05,
-"lon": 11.63
+"lon": 11.63,
+"ld": "BY"
 },
 {
 "n": "Airbus Defence and Space",
@@ -577,7 +624,385 @@
 "tr": "stabil",
 "st": "vor 2020",
 "lat": 48.054,
-"lon": 11.65
+"lon": 11.65,
+"ld": "BY"
+},
+{
+"n": "Mercedes-Benz Werk Sindelfingen",
+"ort": "Sindelfingen",
+"br": "Automobil",
+"ma": 31500,
+"fn": "Produktion, F&E",
+"fe": true,
+"tr": "rückläufig",
+"st": "2025-12",
+"lat": 48.705,
+"lon": 8.995,
+"ld": "BW"
+},
+{
+"n": "Mercedes-Benz (Werk Untertürkheim + Konzernzentrale)",
+"ort": "Stuttgart-Untertürkheim",
+"br": "Automobil, Konzernzentrale",
+"ma": 23000,
+"fn": "Zentrale, F&E, Produktion",
+"fe": true,
+"tr": "rückläufig",
+"st": "2025-12",
+"lat": 48.788,
+"lon": 9.236,
+"ld": "BW"
+},
+{
+"n": "Mercedes-Benz Werk Rastatt",
+"ort": "Rastatt",
+"br": "Automobil",
+"ma": 7000,
+"fn": "Produktion",
+"fe": false,
+"tr": "stabil",
+"st": "2026-09",
+"lat": 48.876,
+"lon": 8.195,
+"ld": "BW"
+},
+{
+"n": "Porsche (Stammwerk, Zentrale)",
+"ort": "Stuttgart-Zuffenhausen",
+"br": "Automobil",
+"ma": 4600,
+"fn": "Zentrale, Produktion",
+"fe": false,
+"tr": "rückläufig",
+"st": "2026",
+"lat": 48.834,
+"lon": 9.152,
+"ld": "BW"
+},
+{
+"n": "Porsche Entwicklungszentrum",
+"ort": "Weissach",
+"br": "Automobil (Entwicklung)",
+"ma": 6500,
+"fn": "F&E",
+"fe": true,
+"tr": "rückläufig",
+"st": null,
+"lat": 48.846,
+"lon": 8.912,
+"ld": "BW"
+},
+{
+"n": "Audi",
+"ort": "Neckarsulm",
+"br": "Automobil",
+"ma": 15000,
+"fn": "Produktion, F&E",
+"fe": true,
+"tr": "stabil",
+"st": "2026-07",
+"lat": 49.192,
+"lon": 9.217,
+"ld": "BW"
+},
+{
+"n": "SAP (Zentrale)",
+"ort": "Walldorf / St. Leon-Rot",
+"br": "Software",
+"ma": null,
+"fn": "Zentrale, Entwicklung",
+"fe": true,
+"tr": "stabil",
+"st": null,
+"lat": 49.293,
+"lon": 8.642,
+"ld": "BW"
+},
+{
+"n": "Bosch (Werk und Zentralbereiche)",
+"ort": "Stuttgart-Feuerbach",
+"br": "Automobilzulieferer, Elektronik",
+"ma": 13000,
+"fn": "F&E, Produktion, Verwaltung",
+"fe": true,
+"tr": "rückläufig",
+"st": "2025",
+"lat": 48.818,
+"lon": 9.163,
+"ld": "BW"
+},
+{
+"n": "Bosch",
+"ort": "Reutlingen",
+"br": "Halbleiter, Steuergeräte",
+"ma": 10000,
+"fn": "F&E, Produktion",
+"fe": true,
+"tr": "stabil",
+"st": "2025-07",
+"lat": 48.497,
+"lon": 9.193,
+"ld": "BW"
+},
+{
+"n": "Bosch",
+"ort": "Schwieberdingen",
+"br": "Automobilzulieferer (Software)",
+"ma": null,
+"fn": "F&E, Verwaltung",
+"fe": true,
+"tr": "rückläufig",
+"st": null,
+"lat": 48.879,
+"lon": 9.07,
+"ld": "BW"
+},
+{
+"n": "Boehringer Ingelheim",
+"ort": "Biberach an der Riß",
+"br": "Pharma, Biotech",
+"ma": 6800,
+"fn": "F&E, Produktion",
+"fe": true,
+"tr": "stabil",
+"st": "2025",
+"lat": 48.106,
+"lon": 9.789,
+"ld": "BW"
+},
+{
+"n": "ZF Friedrichshafen (Zentrale)",
+"ort": "Friedrichshafen",
+"br": "Automobilzulieferer",
+"ma": 9600,
+"fn": "Zentrale, F&E, Produktion",
+"fe": true,
+"tr": "rückläufig",
+"st": "2026-01",
+"lat": 47.657,
+"lon": 9.47,
+"ld": "BW"
+},
+{
+"n": "Rolls-Royce Power Systems (mtu)",
+"ort": "Friedrichshafen",
+"br": "Motoren, Energie, Verteidigung",
+"ma": 6300,
+"fn": "Zentrale, F&E, Produktion",
+"fe": true,
+"tr": "wachsend",
+"st": "2026",
+"lat": 47.665,
+"lon": 9.46,
+"ld": "BW"
+},
+{
+"n": "Roche Diagnostics",
+"ort": "Mannheim",
+"br": "Diagnostik, Pharma",
+"ma": 9100,
+"fn": "F&E, Produktion, Logistik",
+"fe": true,
+"tr": "stabil",
+"st": "2026",
+"lat": 49.531,
+"lon": 8.471,
+"ld": "BW"
+},
+{
+"n": "Daimler Truck (Motoren, Busse)",
+"ort": "Mannheim",
+"br": "Nutzfahrzeuge",
+"ma": 7600,
+"fn": "Produktion",
+"fe": false,
+"tr": "stabil",
+"st": "2025-12",
+"lat": 49.516,
+"lon": 8.517,
+"ld": "BW"
+},
+{
+"n": "Daimler Truck",
+"ort": "Gaggenau",
+"br": "Nutzfahrzeuge",
+"ma": 4400,
+"fn": "Produktion",
+"fe": false,
+"tr": "stabil",
+"st": "2025-12",
+"lat": 48.8,
+"lon": 8.32,
+"ld": "BW"
+},
+{
+"n": "Daimler Truck (Zentrale)",
+"ort": "Leinfelden-Echterdingen",
+"br": "Nutzfahrzeuge",
+"ma": 3400,
+"fn": "Zentrale",
+"fe": false,
+"tr": "rückläufig",
+"st": "2025",
+"lat": 48.69,
+"lon": 9.17,
+"ld": "BW"
+},
+{
+"n": "Trumpf (Stammsitz)",
+"ort": "Ditzingen",
+"br": "Maschinenbau, Laser",
+"ma": 6200,
+"fn": "Zentrale, F&E, Produktion",
+"fe": true,
+"tr": "stabil",
+"st": "2025",
+"lat": 48.826,
+"lon": 9.06,
+"ld": "BW"
+},
+{
+"n": "ZEISS (Zentrale, SMT)",
+"ort": "Oberkochen",
+"br": "Optik, Halbleiter-Lithografie",
+"ma": null,
+"fn": "Zentrale, F&E, Produktion",
+"fe": true,
+"tr": "stabil",
+"st": null,
+"lat": 48.784,
+"lon": 10.106,
+"ld": "BW"
+},
+{
+"n": "Hensoldt",
+"ort": "Ulm",
+"br": "Radar, Verteidigungselektronik",
+"ma": 3000,
+"fn": "F&E, Produktion",
+"fe": true,
+"tr": "wachsend",
+"st": "2022",
+"lat": 48.41,
+"lon": 9.97,
+"ld": "BW"
+},
+{
+"n": "Hensoldt (Optronik-Campus)",
+"ort": "Oberkochen",
+"br": "Optronik, Verteidigung",
+"ma": null,
+"fn": "F&E, Produktion",
+"fe": true,
+"tr": "wachsend",
+"st": null,
+"lat": 48.785,
+"lon": 10.095,
+"ld": "BW"
+},
+{
+"n": "STIHL (Stammhaus)",
+"ort": "Waiblingen",
+"br": "Gartengeräte",
+"ma": 5831,
+"fn": "Zentrale, F&E, Produktion",
+"fe": true,
+"tr": "stabil",
+"st": "2025-12",
+"lat": 48.83,
+"lon": 9.32,
+"ld": "BW"
+},
+{
+"n": "Würth",
+"ort": "Künzelsau",
+"br": "Befestigungstechnik, Handel",
+"ma": null,
+"fn": "Zentrale, Logistik, F&E",
+"fe": true,
+"tr": "stabil",
+"st": null,
+"lat": 49.287,
+"lon": 9.716,
+"ld": "BW"
+},
+{
+"n": "Schwarz Gruppe (Lidl, Kaufland, Schwarz Digits)",
+"ort": "Neckarsulm / Bad Friedrichshall",
+"br": "Handel, IT",
+"ma": null,
+"fn": "Zentrale, IT",
+"fe": false,
+"tr": "stabil",
+"st": null,
+"lat": 49.199,
+"lon": 9.238,
+"ld": "BW"
+},
+{
+"n": "Bosch",
+"ort": "Abstatt",
+"br": "Automobilzulieferer (Entwicklung)",
+"ma": null,
+"fn": "F&E",
+"fe": true,
+"tr": "rückläufig",
+"st": null,
+"lat": 49.06,
+"lon": 9.29,
+"ld": "BW"
+},
+{
+"n": "Bosch",
+"ort": "Bühl / Bühlertal",
+"br": "Automobilzulieferer",
+"ma": null,
+"fn": "Produktion, F&E",
+"fe": true,
+"tr": "rückläufig",
+"st": null,
+"lat": 48.7,
+"lon": 8.13,
+"ld": "BW"
+},
+{
+"n": "Bosch Forschungscampus",
+"ort": "Renningen",
+"br": "Forschung",
+"ma": null,
+"fn": "F&E",
+"fe": true,
+"tr": null,
+"st": null,
+"lat": 48.77,
+"lon": 8.95,
+"ld": "BW"
+},
+{
+"n": "Airbus Defence and Space",
+"ort": "Immenstaad / Friedrichshafen",
+"br": "Raumfahrt, Verteidigung",
+"ma": 2100,
+"fn": "F&E, Produktion",
+"fe": true,
+"tr": "stabil",
+"st": "2024",
+"lat": 47.67,
+"lon": 9.36,
+"ld": "BW"
+},
+{
+"n": "Diehl Defence (Stammsitz)",
+"ort": "Überlingen",
+"br": "Verteidigung",
+"ma": 2000,
+"fn": "Zentrale, F&E, Produktion",
+"fe": true,
+"tr": "wachsend",
+"st": "2025",
+"lat": 47.766,
+"lon": 9.18,
+"ld": "BW"
 }
 ]
 }

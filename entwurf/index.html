@@ -5872,7 +5872,10 @@ return maplibregl$1;
       if (!L.length) return { p: 0, val: 'keine bekannte Lage im Umkreis 20 km', ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' };
       const b = L.map(c => ({ c, p: cluP(c) })).sort((a, b) => b.p - a.p)[0];
       return { p: b.p, in: !!b.c.in, val: cut(b.c.n.split(' · ')[0], 22) + (b.c.in ? '' : ' ' + fmtN(b.c.d, 1, 'km')), ref: 'in der Lage 100, 4 km außerhalb 20', src: 'ATLAS-Clusterliste' }; },
-    gs: () => { if (!GS || !GS.gs) return null; const L = gsNear(15);
+    gs: () => { if (!GS || !GS.gs) return null; const CH = cluHere();
+      // Liegt der Standort in einem Cluster, zählt der Großstandort nicht noch einmal (Cluster bewertet ihn mit)
+      if (CH && CH.in) return { p: null, off: true, val: 'im Cluster ' + cut(CH.n || '', 24) + ' – dort mitbewertet', ref: 'Großstandorte in Clustern zählen nicht doppelt', src: 'ATLAS-Liste Großstandorte' };
+      const L = gsNear(15);
       if (!L.length) return { p: 0, val: 'kein Großstandort bis 15 km', ref: 'voll bis 2 km, null ab 15 km; ohne eigene F&E halb', src: 'ATLAS-Liste Großstandorte' };
       const b = L.map(g => ({ g, p: ptsDist(g.d, 2000, 15000) * (g.fe ? 1 : 0.5) })).sort((x, y) => y.p - x.p)[0];
       return { p: b.p, val: cut(b.g.n, 20) + ' · ' + fmtK(b.g.d), ref: 'voll bis 2 km, null ab 15 km; ohne eigene F&E halb', src: 'ATLAS-Liste Großstandorte' }; },
@@ -5999,7 +6002,8 @@ return maplibregl$1;
     for (const T of def) {
       const fs = T.f.map(f => { let r = null; try { r = SF[f.t](f); } catch (e) {} return Object.assign({ n: f.n, w: f.w || 1, nosw: !!f.nosw, tr: !!f.tr }, r || {}, { ok: !!(r && r.p != null && isFinite(r.p)) }); });
       // Julius 2.12. 23:32: gezählt wird immer vom Durchschnitt aus – fehlende Faktoren zählen 50 (neutral), Abdeckung nach Gewicht
-      const ok = fs.filter(x => x.ok), sw = ok.reduce((a, x) => a + x.w, 0), aw = fs.reduce((a, x) => a + x.w, 0);
+      const fz = fs.filter(x => !x.off);   // off = Faktor entfällt hier bewusst (z. B. Großstandort im Cluster), zählt weder als Wert noch als Lücke
+      const ok = fz.filter(x => x.ok), sw = ok.reduce((a, x) => a + x.w, 0), aw = fz.reduce((a, x) => a + x.w, 0);
       const p = aw ? (ok.reduce((a, x) => a + x.p * x.w, 0) + (aw - sw) * 50) / aw : null;
       themes.push({ n: T.n, w: T.w, p: sw ? p : 50, na: !sw, fs, cov: aw ? sw / aw : 0 });
       ok.forEach(x => all.push(Object.assign({ th: T.n }, x)));
@@ -7955,7 +7959,7 @@ return maplibregl$1;
   // Cluster mit Entfernung (km, Luftlinie zur Mitte) und Lage: drin (≤ Radius) oder nah
   function cluNear(maxKm = 15, re) { if (!CLU || !CLU.cl || P.lon == null) return []; const here = [P.lon, P.lat];
     return CLU.cl.filter(c => !re || re.test(c.typ)).map(c => { const d = crow(here, [c.lon, c.lat]); return Object.assign({ d, in: d <= c.r }, c); }).filter(c => c.d <= maxKm).sort((a, b) => (a.d - a.r) - (b.d - b.r)); }
-  // Großstandorte (daten/grossstandorte.json, Julius 5.12.2026): Unternehmen ab 1.000 Beschäftigten am Standort, die nicht als Cluster gelten (z. B. Roche Penzberg); vorerst Bayern
+  // Großstandorte (daten/grossstandorte.json, Julius 5.12.2026): Unternehmen ab 1.000 Beschäftigten am Standort, die nicht als Cluster gelten (z. B. Roche Penzberg); Bayern und Baden-Württemberg
   // {gs: [{n, ort, br, ma (Beschäftigte am Standort, null = nicht veröffentlicht), fn, fe (eigene F&E), tr, st, lat, lon}]}
   let GS = null;
   async function gsData() { if (GS) return GS;
