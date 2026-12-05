@@ -7122,6 +7122,13 @@ return maplibregl$1;
       o2.push({ h: `<div class="mgrid">${cS2 || NA('Beschäftigte am Arbeitsort', 112)}${cW2 || NA('Wirtschaftsstruktur', 112)}</div><div class="tsrc">Quelle: INKAR (BBSR) · Region = Raumordnungsregion</div>` , tail: true, fit: true });
       return o2;
     }
+    if (kzSet().asset === 'logistik') {   // Julius 5.12.: Makrolage ohne Seitenumbruch; Kaufkraft und Wirtschaftsstruktur stehen auf der Markt-Seite
+      const cB2 = sb ? tsChart('Bevölkerung · Entwicklung und Prognose', 'Index (erstes Jahr = 100) · ' + sb.lvl + ', Region, DE · INKAR bis 2021 · Prognose BBSR (Kreis)', c21(sb.loc), c21(rs('bev')), c21(sb.de), { idx: true, d: 0, locN, h: 112, proj: [prj(0), prj(1), prj(2)] }) : '';
+      const cS2 = ss ? tsChart('Beschäftigte am Arbeitsort', 'Index (erstes Jahr = 100) · sozialversicherungspflichtig Beschäftigte · INKAR', ss.loc, rs('sva'), ss.de, { idx: true, d: 0, locN, h: 112 }) : '';
+      makroBlocks.extra = { cK: sk ? tsChart('Kaufkraft', '€ je Einwohner und Jahr · ' + sk.lvl + ', Region, Deutschland · INKAR', sk.loc, rs('kauf'), sk.de, { d: 0, locN, h: 112 }) : '', cW: valBars('Wirtschaftsstruktur', 'Anteil an den Beschäftigten am Arbeitsort · INKAR', W, { h: 112 }) };
+      return [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true },
+        { h: `<div class="mgrid">${cB2 || NA('Bevölkerung · Entwicklung und Prognose', 112)}${cS2 || NA('Beschäftigte am Arbeitsort', 112)}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis)</div>`, tail: true, fit: true }];
+    }
     const out = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true }];
     out.push({ h: `<div class="mgrid">${cB || NA('Bevölkerung · Entwicklung und Prognose', 140)}${cS || NA('Beschäftigte am Arbeitsort', 140)}</div>` });
     out.push({ h: `<div class="mgrid">${cK || NA('Kaufkraft', 140)}${cW || NA('Wirtschaftsstruktur', 140)}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis, auf die Standortlinie übertragen)</div>` });
@@ -7173,8 +7180,8 @@ return maplibregl$1;
   // Logistik-Makrolage (Julius 5.12.): wichtigste Unternehmen und Cluster im Umkreis 100 km – Großstandorte (ATLAS-Liste) nach Größe, Cluster nach Entfernung
   function bigTable100() {
     if (!GS || !CLU) return '<p class="dnote ng">Unternehmen und Cluster werden geladen …</p>';
-    const gs = gsNear(100).sort((a, b) => (b.ma || 1000) - (a.ma || 1000)).slice(0, 9).map(g => ({ n: g.n + ' · ' + g.ort, t: 'Großstandort', br: g.br, emp: g.ma, d: g.d / 1000, wn: g.wn, lg: /logist|fracht|paket/i.test(g.br || '') }));
-    const cl = cluNear(100).sort((a, b) => a.d - b.d).slice(0, 5).map(c => ({ n: c.n + ' · ' + c.ort, t: 'Cluster', br: c.br || c.typ, emp: null, d: c.d }));
+    const gs = gsNear(100).sort((a, b) => (b.ma || 1000) - (a.ma || 1000)).slice(0, 7).map(g => ({ n: g.n + ' · ' + g.ort, t: 'Großstandort', br: g.br, emp: g.ma, d: g.d / 1000, wn: g.wn, lg: /logist|fracht|paket/i.test(g.br || '') }));
+    const cl = cluNear(100).sort((a, b) => a.d - b.d).slice(0, 3).map(c => ({ n: c.n + ' · ' + c.ort, t: 'Cluster', br: c.br || c.typ, emp: null, d: c.d }));
     const L = gs.concat(cl).sort((a, b) => a.d - b.d);
     if (!L.length) return '<p class="dnote">Im Umkreis von 100 km sind weder Großstandorte noch Cluster der ATLAS-Listen verzeichnet.</p>';
     const tr = e => `<tr><td class="nm">${esc(cut(e.n, e.wn ? 30 : 40))}${e.wn ? ' <span class="gpt wn">im Umbruch</span>' : ''}</td><td class="c"><b>${e.t}</b> · ${esc(cut(e.br || '', 34))}</td><td class="v">${e.t === 'Cluster' ? '–' : e.emp ? fmtN(e.emp, 0, '') : 'über 1.000'}</td><td class="v">${fmtN(e.d, e.d < 10 ? 1 : 0, 'km')}</td></tr>`;
@@ -8006,9 +8013,9 @@ return maplibregl$1;
     else SEC.mak.push({ h: secH('', 'Makrolage', 'Lage in der Region') + dosFigHtml('mak'), brk: true });
     // Dienste ausgefallen (Julius 3.12.): leere Tabelle mit rotem Hinweis statt Weglassen – in allen Dossiers
     const accEmpty = (t, what) => `<table class="dacc"><tr><th class="g">${t}</th><th>Entfernung</th><th>Bestes Verkehrsmittel</th><th>Bewertung</th></tr><tr><td colspan="4" class="accna">${what} konnten nicht ermittelt werden – Kartendienst (OpenStreetMap/Routing) gerade nicht erreichbar. Später neu berechnen.</td></tr></table>`;
-    const NETS = 'Luftlinie vom Projekt zum Ziel, Nummern wie in der Karte · Auto über das Straßennetz (Valhalla) mit Zuschlag für üblichen Verkehr · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst geschätzt';
+    const NETS = 'Strecken über das Straßennetz (OSRM/Valhalla), Nummern wie in der Karte · Lkw-Fahrzeit = Pkw-Fahrzeit mit üblichem Verkehr × 1,25 (Lkw höchstens 80 km/h) · Luftl. = Routing nicht verfügbar';
     if (asset === 'logistik') {   // Julius 5.12.: eigene Seite Verkehrsanbindung (Karte 182 × 182 mm), in der Makrolage stattdessen Unternehmen und Cluster im Umkreis 100 km
-      SEC.net.push({ h: secH('', 'Verkehrsanbindung', 'Logistiknetz und nächste Verkehrsknoten') + dosFigHtml('net') + `<div class="dmikt dmak">${accA || accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div><div class="tsrc">${NETS}</div>`, brk: true });
+      const nt = netTable(accRows('logistik')); SEC.net.push({ h: secH('', 'Verkehrsanbindung', 'Logistiknetz und nächste Verkehrsknoten') + dosFigHtml('net') + `<div class="dmikt dmak">${nt || accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div><div class="tsrc">${NETS}</div>`, brk: true });
       SEC.mak.push({ h: bigTable100() });
     }
     else if (!accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div>` });
@@ -8057,7 +8064,12 @@ return maplibregl$1;
     if (!MB.length) {   // Gewerbe: Baulandpreise als Verlauf (mit Kaufwerten und Bodenrichtwert), Marktmiete aus eigener Eingabe
       const bc = baulChart(300), mmH = M && (+M.v > 0 || M.t) ? `<p class="dnote"><b>Marktmiete ${esc(ANAME[asset])}:</b> ${+M.v > 0 ? fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? ' – ' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : ''} ${esc(M.t || '')} ${M.src ? '· Quelle: ' + esc(M.src) : ''}</p>`
         : `<p class="dnote ng"><b>Marktmiete ${esc(ANAME[asset])}:</b> nicht eingetragen – für ${esc(ANAME[asset])} gibt es keine frei verfügbaren Mieten; bei Bedarf aus Maklerbericht oder RIWIS ergänzen (01 Projekt → Lagekennzahlen).</p>`;
-      if (bc || M) SEC.mkt.push({ h: secH('05', 'Markt', 'Bauland im Vergleich mit Region und Deutschland') + (bc || '') + mmH + '<div class="tsrc">Quelle: INKAR (BBSR) bis 2022 · Kaufwerte Bauland (Regionaldatenbank) · Bodenrichtwert und Marktmiete aus eigener Eingabe</div>' });
+      if (asset === 'logistik') {   // Julius 5.12.: Bauland, Marktmiete, Kaufkraft und Wirtschaftsstruktur auf einer Seite (Diagramme verkleinern sich, statt umzubrechen)
+        const X = makroBlocks.extra || {};
+        SEC.mkt.push({ h: secH('05', 'Markt', 'Bauland, Kaufkraft und Wirtschaftsstruktur · Kreis · Region · Deutschland') + (baulChart(220) || NA('Baulandpreise', 220)) + mmH + '<div class="tsrc">Quelle: Kaufwerte Bauland (Regionaldatenbank), INKAR (BBSR) · Bodenrichtwert und Marktmiete aus eigener Eingabe</div>', brk: true });
+        SEC.mkt.push({ h: `<div class="mgrid">${X.cK || NA('Kaufkraft', 112)}${X.cW || NA('Wirtschaftsstruktur', 112)}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion</div>`, fit: true });
+      }
+      else if (bc || M) SEC.mkt.push({ h: secH('05', 'Markt', 'Bauland im Vergleich mit Region und Deutschland') + (bc || '') + mmH + '<div class="tsrc">Quelle: INKAR (BBSR) bis 2022 · Kaufwerte Bauland (Regionaldatenbank) · Bodenrichtwert und Marktmiete aus eigener Eingabe</div>' });
     }
     // 6 Produkthinweis
     const zr = n => (rows.find(r => r.k.n === n) || {});
@@ -8141,7 +8153,7 @@ return maplibregl$1;
       const car = a.mode === 'Pkw' ? a.min : null, m = a.km * 1000;
       const pt = opv != null && opv <= 1200 && a.km > 2 && /^(zt|zc|hbf|st|messe|fh)$/.test(a.key) && (urb || a.key !== 'fh') ? opv * 1.3 / 80 + 5 + a.km * 60 / (urb ? 25 : 40) : null;
       const bm = a.mode === 'Fuß' && a.min <= 12 ? { m: 'zu Fuß', t: a.min } : a.rail != null && (car == null || a.rail <= car * (urb ? 1.3 : 1.1)) ? { m: a.key === 'hbf' ? 'Bahn' : 'ÖPNV', t: a.rail } : bestMode(m, car, a.rail != null ? null : pt);
-      out.push({ g: 'a', key: a.key, at: a.at, tt: bm.t != null ? bm.t : a.min != null ? a.min : 999, n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: ptsDist(a.km, A.good, 2 * A.ok - A.good) });
+      out.push({ g: 'a', key: a.key, at: a.at, min: a.min, luft: a.luft, km: a.km, tt: bm.t != null ? bm.t : a.min != null ? a.min : 999, n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: ptsDist(a.km, A.good, 2 * A.ok - A.good) });
     }
     // Autobahn immer aufführen (Julius 3.12.): fehlt sie (OSM-Server ausgefallen), Zeile „nicht ermittelt“ statt Weglassen
     if (kpiOk() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push({ g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'nicht ermittelt', bm: { m: 'OSM-Dienst nicht erreichbar – später neu berechnen', t: null }, p: null });
@@ -8152,6 +8164,13 @@ return maplibregl$1;
     return na.concat(aa);
   }
   const ACC_SRC = '<div class="tsrc">Einrichtungen: OpenStreetMap-Mitwirkende, Luftlinie · Anbindung über das Straßennetz (Valhalla, Zuschlag für üblichen Verkehr) · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst ÖPNV geschätzt · zu Fuß 4,8 km/h, Rad 15 km/h · bestes Verkehrsmittel: zu Fuß bis 12 min, sonst Rad bis 15 min, sonst ÖPNV oder Auto</div>';
+  // Logistik: Verkehrsanbindung nur mit Lkw-Fahrzeit (Julius 5.12.: bestes Verkehrsmittel entfällt) – Pkw-Zeit × LKW_F
+  function netTable(rows) {
+    const R = rows.filter(r => r.g === 'a'); if (!R.length) return '';
+    const hm = m => m < 60 ? Math.round(m) + ' min' : Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0') + ' h';
+    const tr = r => { const Rt = RATE(r.p); return `<tr><td class="nm">${r.no ? `<i class="dno">${r.no}</i>` : ''}${esc(r.n)}</td><td class="v">${esc(r.dist)}</td><td class="v">${r.min != null ? (r.luft ? 'ca. ' : '') + hm(r.min * LKW_F) : '–'}</td><td class="e">${Rt ? `<span class="ev ${Rt[1]}"><i></i>${Rt[0]}</span>` : ''}</td></tr>`; };
+    return `<table class="dacc"><tr><th class="g">Verkehrsanbindung</th><th>Entfernung (Straße)</th><th>Fahrzeit Lkw</th><th>Bewertung</th></tr>${R.map(tr).join('')}</table>`;
+  }
   function accTable(rows) {
     if (!rows.length) return '';
     const tr = r => { const R = RATE(r.p); return `<tr><td class="nm">${r.no ? `<i class="dno">${r.no}</i>` : ''}${r.id && ACOL[r.id] ? `<i class="sw" style="background:${ACOL[r.id]}"></i>` : ''}${esc(r.n)}${r.nm ? ` <small>${esc(cut(r.nm, 30))}</small>` : ''}</td><td class="v">${esc(r.dist)}</td><td class="v">${r.bm.t == null ? '–' : `<span class="bm">${r.bm.m}</span> ${r.bm.est ? 'ca. ' : ''}${fmtM(r.bm.t)}`}</td><td class="e">${R ? `<span class="ev ${R[1]}"><i></i>${R[0]}</span>` : ''}</td></tr>`; };
@@ -8393,14 +8412,14 @@ return maplibregl$1;
   const DST_MAKRO = {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"zwei","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":true,"minor":false,"mwRef":{"on":true,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":true,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":1500,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":false,"min":2000,"abroad":true},"settle":{"on":true,"color":"#5A5F64","mode":"shown","fill":"green","alpha":100},"bldg":{"on":false,"color":"#1E1E1E","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#1D4278","w":0.35,"lbl":false,"mode":"line","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#4A4F55","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A9AE","w":0.25,"mode":"line","fill":"#EAF0FA","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":true,"color":"#FFFFFF","w":0.1,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.15,"classic":true,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#C4DCEF","inner":25,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"half-m","color":"#7E8388","alpha":100},"field":{"on":true,"mode":"half-s","color":"#D5D8DC","alpha":100,"link":true},"veg":{"on":true,"preset":"eigen"},"park":{"on":true,"mode":"half-s","color":"#D5D8DC","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":80,"tone":"grau"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":true,"type":"km","size":"1000","color":"#A3A9AE","w":0.1,"dash":"dashed","lbl":false,"alpha":100}};
   const DST_MIKRO = {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"eine","maxw":45},"ppoint":{"on":true},"ts":{"big":8,"mid":6.5,"small":5.5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":true,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":true,"minor":true,"mwRef":{"on":false,"size":5.5,"col":""},"bRef":{"on":false,"size":5.5,"col":""},"bgA":"halb"},"dist":{"on":true,"color":"#6E747A","size":6,"w":600,"caps":true},"halo":{"title":true,"cities":true,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":300,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":false,"min":2000,"abroad":true},"settle":{"on":true,"color":"#A3A9AE","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#5A5F64","shadow":true,"shAlpha":15,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#8E9399","w":0.85,"lbl":false,"mode":"fill","fill":"#FFFFFF","alpha":100},"road":{"lbl":true,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":4,"lblColor":"#3C4044","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#A3A8AD","w":0.6,"mode":"both","fill":"#FFFFFF","lblAuto":true,"tracks":false,"alpha":100},"minor":{"on":true,"color":"#C9CCD0","w":0.3,"mode":"both","fill":"#FFFFFF","alpha":100},"rail":{"on":true,"color":"#3C4044","w":0.15,"classic":true,"st":false,"alpha":100},"border":{"on":true,"color":"#8E9399","w":0.25,"dash":"dashed","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#B9C3CD","inner":0,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"dots","color":"#8E9399","alpha":100},"field":{"on":true,"mode":"half-s","color":"#E3E5E8","alpha":100,"link":true},"veg":{"on":false,"preset":"eigen"},"park":{"on":true,"mode":"half-s","color":"#E3E5E8","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":false,"alpha":35,"tone":"grau"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":true,"color":"#E3E5E8","alpha":100,"thr":50,"mode":"halbton"},"grid":{"on":false,"type":"km","size":"250","color":"#A3A9AE","w":0.1,"dash":"dashed","lbl":true,"alpha":100}};
   DST_MAKRO.cities.on = true; DST_MAKRO.dist.on = true;
-  // Logistik: Karte Verkehrsanbindung (Julius 5.12.2026, daten/vorlagen/dossier_logistik_netz_2026-12-05.json), 182 × 182 mm, 1:3 Mio.
+  // Logistik: Karte Verkehrsanbindung (Julius 5.12.2026, daten/vorlagen/dossier_logistik_netz_2026-12-05.json), 182 × 182 mm, 1:4 Mio. (Julius 21:34)
   const DST_NET = {"font":"inter","weight":500,"italic":false,"caps":true,"txt":true,"tcol":"#1E1E1E","hi":"#F0642D","ptitle":{"on":true,"lines":"eine","maxw":45},"ppoint":{"on":true},"ts":{"big":4,"mid":4,"small":5},"ct":{"big":{"on":true,"col":"","w":"","caps":true},"mid":{"on":true,"col":"","w":"","caps":false},"small":{"on":false,"col":"","w":"","caps":false}},"names":{"on":true,"bg":true,"bgCol":"#FFFFFF","bgA":"halb"},"rn":{"on":false,"minor":false,"mwRef":{"on":true,"size":5,"col":""},"bRef":{"on":false,"size":5,"col":""},"bgA":"halb"},"dist":{"on":false,"color":"#6E747A","size":5.5,"w":600,"caps":true},"halo":{"title":false,"cities":false,"notes":true,"pois":false,"legend":true},"focus":{"on":false,"r":60000,"fade":20},"north":{"on":false,"type":"atlas","pos":"br","size":3.4,"color":"#1E1E1E"},"scalebar":{"on":false},"cities":{"on":true,"min":500000,"abroad":true},"settle":{"on":true,"color":"#C4C7CB","mode":"shown","fill":"green","alpha":100},"bldg":{"on":true,"color":"#1E1E1E","shadow":false,"shAlpha":25,"alpha":100,"line":false,"lineCol":"#9AA0A6"},"trees":{"on":false,"color":"#A9C59A","shadow":true},"mw":{"on":true,"color":"#E67E22","w":0.25,"lbl":false,"mode":"line","fill":"#FFFFFF","alpha":100},"road":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":false,"lblSize":5,"lblColor":"#3C4044","lblBg":true,"lblBgCol":"#FFFFFF","on":false,"color":"#A3A9AE","w":0.15,"mode":"line","fill":"#FFFFFF","alpha":100},"minor":{"on":false,"color":"#D5D7DA","w":0.15,"mode":"line","fill":"#FFFFFF","alpha":100},"rail":{"on":false,"color":"#3C4044","w":0.2,"classic":false,"st":false,"alpha":100},"border":{"on":true,"color":"#C0392B","w":0.25,"dash":"dotted","alpha":100},"water":{"lbl":false,"lblFont":"","lblWeight":400,"lblItalic":true,"lblSize":5.5,"lblColor":"#5A6470","lblBg":true,"lblBgCol":"#FFFFFF","on":true,"color":"#B9C3CD","inner":50,"lake":true,"lRiver":true,"lCanal":true,"lStream":false,"pond":false,"alpha":100},"wood":{"on":true,"mode":"green","color":"#EFF3E4","alpha":100},"field":{"on":true,"mode":"green","color":"#F4EAD9","alpha":100,"link":false},"veg":{"on":false,"preset":"eigen"},"park":{"on":false,"mode":"dots","color":"#B4B8BD","alpha":100},"crowns":{"on":false,"src":"auto","color":"#86A05C","alpha":85,"shadow":true,"size":100,"dens":100,"vari":30,"grp":0,"forest":0},"hill":{"on":true,"alpha":20,"tone":"braun"},"contour":{"on":false,"step":"auto","color":"#B5A58C","w":0.1,"idx":true,"alpha":100},"hypso":{"on":false,"alpha":70},"photo":{"on":false,"src":"auto","alpha":100,"gray":0,"light":0},"green":{"on":false,"color":"#C9DFB5","alpha":100,"thr":50,"mode":"flaeche"},"grid":{"on":false,"type":"km","size":"auto","color":"#5A5F64","w":0.1,"dash":"dashed","lbl":true,"alpha":100}};
   DST_MAKRO.settle.color = '#7E8388';                             // Julius, 1.12.: Siedlungsfläche eine Graustufe heller (vorher #5A5F64)          // Julius: Städte- und Stadtteilnamen in der Makrolage zeigen
   const DOSM = {
     ov:  { kind: 'mk', st: DST_TITEL, sc: 30000, w: 182, h: 74, rings: [500, 1000], rc: '#14284B', dot: true, cap: 'Projektstandort' },
     mak: { kind: 'mi', st: DST_MAKRO, sc: 75000, w: 182, h: 72, rings: [1000, 3000], rc: '#6E747A', places: true, cap: 'Makrolage · Städte und Stadtteile' },
     mik: { kind: 'mk', st: DST_MIKRO, sc: 15000, w: 182, h: 84, rings: [250, 500], rc: '#6E747A', bld: true, map: true, cap: 'Funktionen im Umfeld · nächstgelegene Einrichtung weiß umrandet' },
-    net: { kind: 'ov', st: DST_NET, sc: 3000000, w: 182, h: 182, rings: [100000, 200000], rc: '#6E747A', lgi: true, cap: 'Logistiknetz · Nummern = Verkehrsanbindung in der Tabelle' }
+    net: { kind: 'ov', st: DST_NET, sc: 4000000, w: 182, h: 182, rings: [100000, 200000], rc: '#6E747A', lgi: true, cap: 'Logistiknetz · Strecken über das Straßennetz, Nummern wie in der Tabelle' }
   };
   // Gewerbe: größere Ausschnitte und Maßstabskreise je Nutzung (Julius 1.12.2026); Wohnen wie oben
   const DOSA = {
@@ -8463,7 +8482,8 @@ return maplibregl$1;
       try {
         const bk = dosBaseKey(id); let B = DBASE[id];
         if (!B || B.key !== bk) { B = await renderDos(id); B.key = bk; DBASE[id] = B; }
-        if (DSH[id] === X) X.url = composeShot(B, id, id === 'mik' ? mikMarks().map(m => Object.assign({}, m)) : id === 'net' ? netMarks() : []);
+        const mk = id === 'net' ? await netRoutes(netMarks()) : id === 'mik' ? mikMarks().map(m => Object.assign({}, m)) : [];
+        if (DSH[id] === X) X.url = composeShot(B, id, mk);
       } catch (e) { console.warn('Dossier-Karte', id, e.message);
         // bis zu zweimal automatisch neu versuchen (z. B. Kacheln beim ersten Abruf zu langsam, Grafikkontext belegt)
         X.tries = (X0.rk === key ? X0.tries || 0 : 0) + 1;
@@ -8476,6 +8496,19 @@ return maplibregl$1;
   document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-dosretry]'); if (!t) return; const id = t.dataset.dosretry; delete DBASE[id]; DSH[id] = { key: '' }; t.textContent = 'Karte wird erstellt …'; dosShot(id); });
   async function mapShot() { if (!P.kz) return; await dosShot('ov'); if (kzSet().asset === 'logistik') await dosShot('net'); await dosShot('mak'); await dosShot('mik'); }
   // Logistik: Ziele der Verkehrsanbindung mit Nummer (wie in der Tabelle) und Lage
+  // gerechnete Strecke Projekt → Ziel (Julius 5.12.: nicht Luftlinie): OSRM (FOSSGIS, dann Demo), vereinfachte Linie, 30 Tage gemerkt
+  async function routeGeo(a, b) {
+    const k = 'rt:' + a.map(v => (+v).toFixed(4)).join() + ';' + b.map(v => (+v).toFixed(4)).join(), c = await DBC.get(k);
+    if (c && Date.now() - c.t < 30 * 864e5) return c.v;
+    for (const u of ['https://routing.openstreetmap.de/routed-car', 'https://router.project-osrm.org']) {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+      try { const r = await fetch(`${u}/route/v1/driving/${(+a[0]).toFixed(5)},${(+a[1]).toFixed(5)};${(+b[0]).toFixed(5)},${(+b[1]).toFixed(5)}?overview=simplified&geometries=geojson`, { signal: ctl.signal });
+        if (!r.ok) continue; const j = await r.json(), co = j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+        if (co && co.length > 1) { DBC.set(k, { t: Date.now(), v: co }); return co; } } catch (e) {} finally { clearTimeout(t); }
+    }
+    return null;
+  }
+  async function netRoutes(M) { for (const m of M) m.geo = await routeGeo([P.lon, P.lat], m.at).catch(() => null); return M; }
   const netMarks = () => kzSet().asset === 'logistik' && kpiOk() ? accRows('logistik').filter(r => r.g === 'a' && r.no && r.at).map(r => ({ no: r.no, at: r.at, n: r.n })) : [];
   // Logistiknetz in der Dossier-Karte: Julius' Zeichen-Einstellungen (Farbe, Größe, Schrift) der Landkarte, Knotenarten fest
   const dosLgiCfg = () => Object.assign({}, S.lgi && S.lgi.ov || {}, { on: true, ap: true, kv: true, hb: true, hs: true, yard: true, kreuz: false, grenze: false, gvz: false, kep: false, rast: false, hpc: false, zoll: false,
@@ -8643,13 +8676,22 @@ return maplibregl$1;
     if (B.lbl) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(B.lbl, 0, 0); g.restore(); }
     // Logistik: Verkehrsanbindung durchgespielt – Luftlinie vom Projekt zum Ziel, Nummer wie in der Tabelle
     // nahe Ziele (wenige mm vom Projekt) mit Führungslinie nach außen gerückt, Ziele außerhalb am Kartenrand mit Pfeil
-    if (id === 'net') { const placed = [];
+    if (id === 'net') { const placed = [], badges = [];
       for (const m of marks) {
         let [x, y] = dosProj(B, m.at[0], m.at[1]); const dx = x - px, dy = y - py, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, e = mm(4);
         const out = x < e || y < e || x > B.w - e || y > B.h - e;
         if (out) { const t = Math.min(ux > 0 ? (B.w - e - px) / ux : ux < 0 ? (e - px) / ux : 1e9, uy > 0 ? (B.h - e - py) / uy : uy < 0 ? (e - py) / uy : 1e9); x = px + ux * t; y = py + uy * t; }
         if (out) { if (x > B.w - mm(48) && y > B.h - mm(18)) y = B.h - mm(19); if (x < mm(40) && y > B.h - mm(24)) y = B.h - mm(25); }   // Maßstab/Nordpfeil und Legende frei halten
         const tx = x, ty = y; let r = Math.hypot(x - px, y - py);
+        if (m.geo) {   // gerechnete Strecke; Nummer am Ziel bzw. dort, wo die Strecke den Ausschnitt verlässt
+          const pts = m.geo.map(q => dosProj(B, q[0], q[1])), inn = q => q[0] >= e && q[1] >= e && q[0] <= B.w - e && q[1] <= B.h - e;
+          g.save(); g.strokeStyle = 'rgba(20,40,75,.8)'; g.lineWidth = mm(0.45); g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.restore();
+          let bx = pts[pts.length - 1][0], by = pts[pts.length - 1][1];
+          if (!inn(pts[pts.length - 1])) { const j = pts.findIndex(q => !inn(q)); if (j > 0) { let A = pts[j - 1], Bq = pts[j]; for (let i = 0; i < 20; i++) { const M = [(A[0] + Bq[0]) / 2, (A[1] + Bq[1]) / 2]; if (inn(M)) A = M; else Bq = M; } bx = A[0]; by = A[1]; } else { bx = pts[0][0]; by = pts[0][1]; } }   // Nummer am Kartenrand, wo die Strecke den Ausschnitt verlässt
+          if (Math.hypot(bx - px, by - py) < mm(8)) { bx = px + ux * mm(8); by = py + uy * mm(8); g.save(); g.strokeStyle = 'rgba(20,40,75,.6)'; g.lineWidth = mm(0.25); g.beginPath(); g.moveTo(pts[pts.length - 1][0], pts[pts.length - 1][1]); g.lineTo(bx, by); g.stroke(); g.restore(); }
+          for (let i = 0; i < 6 && placed.some(q => Math.hypot(q[0] - bx, q[1] - by) < mm(5)); i++) { bx += ux * mm(4); by += uy * mm(4); }
+          placed.push([bx, by]); badges.push([bx, by, m.no]); continue;
+        }
         if (r < mm(8)) { r = mm(8); x = px + ux * r; y = py + uy * r; }
         for (let i = 0; i < 6 && placed.some(q => Math.hypot(q[0] - x, q[1] - y) < mm(5)); i++) { r += mm(4); x = px + ux * r; y = py + uy * r; }
         placed.push([x, y]);
@@ -8657,7 +8699,9 @@ return maplibregl$1;
         if (!out && (tx !== x || ty !== y)) { g.fillStyle = NAVY; g.beginPath(); g.arc(tx, ty, mm(0.7), 0, Math.PI * 2); g.fill(); }
         if (out) { g.fillStyle = NAVY; g.beginPath(); const ax = x + ux * mm(3.4), ay = y + uy * mm(3.4); g.moveTo(ax + ux * mm(1.6), ay + uy * mm(1.6)); g.lineTo(ax - uy * mm(1.2), ay + ux * mm(1.2)); g.lineTo(ax + uy * mm(1.2), ay - ux * mm(1.2)); g.closePath(); g.fill(); }
         g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, mm(2.3), 0, Math.PI * 2); g.fill(); g.fillStyle = NAVY; g.beginPath(); g.arc(x, y, mm(1.9), 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#fff'; g.font = `700 ${mm(2.3)}px ${FB}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(m.no), x, y + mm(0.1)); g.textAlign = 'left'; } }
+        g.fillStyle = '#fff'; g.font = `700 ${mm(2.3)}px ${FB}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(m.no), x, y + mm(0.1)); g.textAlign = 'left'; }
+      for (const [x, y, no] of badges) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, mm(2.3), 0, Math.PI * 2); g.fill(); g.fillStyle = NAVY; g.beginPath(); g.arc(x, y, mm(1.9), 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.font = `700 ${mm(2.3)}px ${FB}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(no), x, y + mm(0.1)); g.textAlign = 'left'; } }
     // Maßstabskreise: Titel dunkelblau gepunktet, Makro-/Mikrolage grau gestrichelt; Beschriftung oben rechts am Kreis
     for (const r of D.rings) {
       const rr = r / mpp; g.save(); g.strokeStyle = D.rc;
