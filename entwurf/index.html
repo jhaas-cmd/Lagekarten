@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 22:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 22:45</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -2725,11 +2725,14 @@ return maplibregl$1;
       const vDown = Date.now() - VAL_DOWN < 600e3;
       let feats = [], alt = '', src = 'val';
       // Liegt eine Stufe über der Grenze des Servers, rechnet ATLAS alle Stufen selbst aus dem Straßennetz (Julius 5.12.: hochgerechnete Zonen folgten nicht den Autobahnen)
-      if (mins.some(over)) { try { feats = await tileIso(kind, mins.filter(m => km ? m <= 320 : true), { md, km, f }); if (feats.length) src = 'tiles'; } catch (e) { errs.push('Kartendaten: ' + e.message); } }
-      if (!feats.length && !vDown) feats = await run({});
+      // Julius 5.12. 22:16: das OSM-Routing (Valhalla) ist feiner → Stufen bis zur Grenze des Servers über Valhalla, nur die größeren aus den Kartendaten
+      let big = [];
+      if (mins.some(over)) { try { big = await tileIso(kind, mins.filter(m => over(m) && (km ? m <= 320 : true)), { md, km, f }); } catch (e) { errs.push('Kartendaten: ' + e.message); } }
+      if (!vDown && real.length) feats = await run({});
+      if (big.length) { if (feats.length) { feats = feats.concat(big); src = 'mix'; } else if (!real.length) { feats = big; src = 'tiles'; } }
       if (!feats.length && errs.some(x => /nicht erreichbar|keine Antwort| 50\d/.test(x))) VAL_DOWN = Date.now();
       // Eigene Berechnung aus den Kartendaten – alle Stufen, auch über der Grenze des Routing-Servers
-      if (!feats.length && src !== 'tiles') { try { feats = await tileIso(kind, mins.filter(m => km ? m <= 320 : true), { md, km, f }); if (feats.length) { src = 'tiles'; alt = ''; } }
+      if ((!feats.length || (real.length && src === 'tiles')) && src !== 'mix') { try { const tf = await tileIso(kind, mins.filter(m => km ? m <= 320 : true), { md, km, f }); if (tf.length) { feats = tf; src = 'tiles'; alt = ''; } }
         catch (e) { errs.push('Kartendaten: ' + e.message); } }
       // Rückfall (Julius 5.12.: Zonen-Dienst „nicht erreichbar“): Strahlen-Verfahren über die Fahrzeit-Matrix – dieselbe, die die Verkehrsanbindung nutzt
       if (!feats.length && real.length) { try { feats = await isoMatrix(kind, real, { md, km, f, errs }); if (feats.length) { alt = 'Zonen aus Einzelfahrzeiten in 24 Richtungen angenähert'; src = 'mx'; } } catch (e) { errs.push('Matrix: ' + e.message); } }
@@ -2746,7 +2749,7 @@ return maplibregl$1;
       }
       if (!feats.length) { const e = new Error('Routing nicht verfügbar'); e.errs = errs; throw e; }
       const fc = { type: 'FeatureCollection', features: feats };
-      ISO[key] = { st: 'ok', fc, miss: miss.sort((a, b) => a - b), est, alt, errs: src === 'tiles' ? [] : errs, src };
+      ISO[key] = { st: 'ok', fc, miss: miss.sort((a, b) => a - b), est, alt, errs: /tiles|mix/.test(src) ? [] : errs, src };
       setTimeout(updateZones, 0);
     } catch (e) { console.warn('Isochrone', e, errs); ISO[key] = { st: 'err', t: Date.now(), errs }; }
     isoHint(); repaint();
@@ -2764,7 +2767,7 @@ return maplibregl$1;
     const luft = zkm(kind) ? 'Kreise nach Luftlinie mit dem gewählten Radius.'
       : 'Kreise nach Luftlinie: 10 min ≈ ' + Math.round(10 * zSpeed(kind)).toLocaleString('de-DE') + ' m.';
     el.textContent = !c.on || !zOn(kind).length ? 'Stufen wählen, um Zonen zu zeigen.' : !e ? luft : ({
-      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + (e.src === 'tiles' ? ' – von ATLAS selbst aus dem Straßennetz der Kartendaten berechnet (der Routing-Server rechnet nur bis 60 min bzw. 100 km).' : e.src === 'mx' ? '.' : ' (Routing: FOSSGIS Valhalla).')
+      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + (e.src === 'mix' ? ' (Routing: FOSSGIS Valhalla bis 60 min bzw. 100 km, größere Stufen von ATLAS selbst aus dem Straßennetz der Kartendaten berechnet).' : e.src === 'tiles' ? ' – von ATLAS selbst aus dem Straßennetz der Kartendaten berechnet (der Routing-Server rechnet nur bis 60 min bzw. 100 km).' : e.src === 'mx' ? '.' : ' (Routing: FOSSGIS Valhalla).')
         + (Z(kind).mode === 'truck' && !zkm(kind) ? (e.src === 'tiles' ? ' Lkw-Tempo: Autobahn 80, Bundesstraße 70, Landstraße 55–60 km/h.' : ' Lkw-Zonen: Straßennetz wie Pkw, Fahrzeiten um 25 % verlängert (Lkw-Tempo).') : '')
         + (e.est && e.est.length ? ' Stufen ' + e.est.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' liegen über der Reichweite des freien Routing-Dienstes (ca. 2 h bzw. 200 km) – hochgerechnet aus der größten gerechneten Zone, mit „≈“ beschriftet.' : '')
         + (e.miss && e.miss.length ? ' Stufen ' + e.miss.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' rechnet der Routing-Dienst nicht so weit – dafür Kreise nach Luftlinie' + (c.mode === 'truck' || zkm(kind) ? ' (Umwegfaktor 1,25)' : '') + '.' : ''),
@@ -2876,8 +2879,8 @@ return maplibregl$1;
     const R = Math.min(320, Math.max(...mins.map(m => km ? m : lim(m) / 60 * vmax)) * 1.02 + 1);
     const kmpp = z => EARTH / 1000 * cl / (512 * 2 ** z);
     let z = walk || R <= 8 ? 13 : R <= 20 ? 12 : R <= 45 ? 11 : R <= 100 ? 10 : 9;
-    while (z > 6 && 2 * R / kmpp(z) > 2600) z--;
-    const w = Math.max(256, Math.min(2600, Math.ceil(2 * R / kmpp(z))));
+    while (z > 6 && 2 * R / kmpp(z) > 4000) z--;   // bis 4.000 px: große Stufen auf Zoom 8 (mit Bundesstraßen), feinere Finger
+    const w = Math.max(256, Math.min(4000, Math.ceil(2 * R / kmpp(z))));
     const div = document.createElement('div'); div.style.cssText = `position:fixed;left:-30000px;top:0;width:${w}px;height:${w}px;pointer-events:none;`; document.body.appendChild(div);
     const map = new maplibregl.Map({ container: div, center: [P.lon, P.lat], zoom: z, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 1,
       style: { version: 8, sources: { omt: { type: 'vector', url: TILES } }, layers: [
@@ -2914,7 +2917,7 @@ return maplibregl$1;
       while (heap.length) { const [c, i] = pop(); if (c > cost[i]) continue; if (c > LIM) break;
         const A = adj[i]; for (let k = 0; k < A.length; k += 3) { const j = A[k], cj = c + A[k + 1]; if (cj < cost[j]) { cost[j] = cj; dist[j] = dist[i] + A[k + 2]; push(cj, j); } } }
       // Fläche je Stufe: 120 Sektoren, je Sektor der weiteste erreichte Punkt + kleiner Saum (Nebenstraßen, die in der Detailstufe fehlen)
-      const NS = 120, feats = [], seam = walk ? 0.05 : z >= 12 ? 0.3 : z >= 10 ? 1 : 2.5;
+      const NS = R > 60 ? 360 : 180, feats = [], seam = walk ? 0.05 : z >= 12 ? 0.3 : z >= 10 ? 1 : 2.5;
       for (const m of mins) {
         const L = lim(m), rr = new Float64Array(NS);
         for (let i = 0; i < n; i++) { if (cost[i] > L) continue;
@@ -2925,7 +2928,7 @@ return maplibregl$1;
         // leere Sektoren aus den Nachbarn schließen, dann leicht glätten (Spitzen entlang der Autobahnen bleiben)
         const fill = Array.from(rr); for (let i = 0; i < NS; i++) if (!fill[i]) { let a = 1, b = 1; while (!rr[(i - a + NS) % NS] && a < NS) a++; while (!rr[(i + b) % NS] && b < NS) b++;
           fill[i] = Math.min(rr[(i - a + NS) % NS], rr[(i + b) % NS]) * 0.85; }
-        const sm = fill.map((r, i) => 0.6 * r + 0.2 * (fill[(i + NS - 1) % NS] + fill[(i + 1) % NS]));
+        const sm = fill.map((r, i) => 0.7 * r + 0.15 * (fill[(i + NS - 1) % NS] + fill[(i + 1) % NS]));
         const co = sm.map((r, i) => { const a = (i + 0.5) / NS * 2 * Math.PI; return [P.lon + Math.sin(a) * r / (111.32 * cl), P.lat + Math.cos(a) * r / 110.54]; }); co.push(co[0]);
         feats.push({ type: 'Feature', properties: { min: m, tile: true }, geometry: { type: 'Polygon', coordinates: [co] } });
       }
@@ -3118,7 +3121,9 @@ return maplibregl$1;
         (city ? `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:6000,${CA});out body;` : '') +
         `node["railway"~"^(station|halt)$"](around:8000,${A});out body;` +
         `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"~"^(motorway|trunk)$"];out body;` +
-        (needLg() ? `node["highway"="motorway_junction"]["name"~"Kreuz|Dreieck"](around:60000,${A});out body;` : '')); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
+        (needLg() ? `node["highway"="motorway_junction"]["name"~"Kreuz|Dreieck"](around:60000,${A});out body;` : '') +
+        // vierspurige Bundesstraßen in der Nähe (Julius 5.12.: B 6 am Grundstück zählt mehr als die B 2 in 18 km)
+        `way["highway"~"^(trunk|primary)$"]["ref"~"^B ?[0-9]"](around:4000,${A});out tags geom;`); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
       const at = e => e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
       const near = list => list.filter(at).sort((a, b) => crow(here, at(a)) - crow(here, at(b)))[0];
       const T = e => e.tags || {}, nm = e => T(e)['name:de'] || T(e).name || '';
@@ -3151,6 +3156,13 @@ return maplibregl$1;
         goals.push({ key: 'sx', label: 'Schnellstraße' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
       }
       if (!jsx.length) { try { (await asFromTiles(12, 'trunk')).forEach(g => goals.push(g)); } catch (e) {} }
+      // vierspurige Bundesstraße (lanes ≥ 4, Richtungsfahrbahnen mit je ≥ 2 Spuren oder trunk) bis 4 km: nächster Punkt als Ziel
+      { let bb = null;
+        for (const w of els.filter(e => e.type === 'way' && e.geometry && /^(trunk|primary)$/.test(T(e).highway) && /^B ?\d/.test(T(e).ref || ''))) {
+          const t = T(w), ln = parseInt(t.lanes) || 0, four = t.highway === 'trunk' || ln >= 4 || (t.oneway === 'yes' && ln >= 2) || t.dual_carriageway === 'yes';
+          if (!four) continue;
+          for (const g of w.geometry) { const c = [g.lon, g.lat], d = crow(here, c); if (!bb || d < bb.d) bb = { d, c, ref: t.ref.split(';')[0].replace(/^B\s*/, 'B '), tr: t.highway === 'trunk' }; } }
+        if (bb) goals.push({ key: 'sx', label: (bb.tr ? 'Schnellstraße ' : 'Bundesstraße ') + bb.ref + ' (vierspurig)', at: [+bb.c[0].toFixed(5), +bb.c[1].toFixed(5)], loc: { radius: 150 }, b4: true }); }
       for (const j of js) {
         const way = jw(j).find(w => T(w).ref);
         const ref = way ? T(way).ref.split(';')[0].replace(/^A\s*/, 'A ') : '';
@@ -3213,7 +3225,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true, at: g.at }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: true, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -6214,7 +6226,7 @@ return maplibregl$1;
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
-    && !!P.kpiAt.sxs                                                                // 5.12.: Schnellstraßen gesucht (alle Nutzungen)
+    && !!P.kpiAt.sxs && !!P.kpiAt.b4                                                // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
     && (kzSet().asset !== 'logistik' || !!P.kpiAt.pos)                             // 5.12.: Logistik braucht die Lage der Ziele (Karte Verkehrsanbindung)
     && (!needLg() || P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset);   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
@@ -6676,7 +6688,10 @@ return maplibregl$1;
     const risk = cr ? { clu: C } : null;
     // Klumpenrisiko (Julius 5.12.): ein Großstandort bis 5 km prägt den Standort, aber kein Cluster am Standort und nicht in einer Großstadt –
     // die Entwicklung hängt an der Entscheidung eines einzelnen Unternehmens (Gremium), Cluster sind resilienter. Nicht in der Punktzahl.
-    const gk = asset !== 'wohnen' && !(C && C.in) && !inBigCity() ? gsNear(5)[0] : null, klump = gk || null;
+    // Julius 5.12. (Schkeuditz): kein Klumpenrisiko, wenn das Umfeld breit aufgestellt ist – weitere Großstandorte bis 20 km
+    // oder mindestens 8 weitere benannte Betriebe bis 10 km (OSM, Wikidata, eigene Angaben). Ohne Betriebsdaten keine Aussage.
+    const gk = asset !== 'wohnen' && !(C && C.in) && !inBigCity() ? gsNear(5)[0] : null;
+    const klump = gk && klumpOk(gk) ? gk : null;
     // Großstandort im Umbruch (Julius 5.12.): Warnung aus der Liste (`wn`, z. B. Schließungsdebatte) – Risiko für das Umfeld, zugleich Chance auf frei werdende Flächen. Nicht in der Punktzahl.
     const gsw = gsNear(5).find(g => g.wn) || null;
     // Verkehrsprojekt im Bau (Clusterliste `vp`, Julius 4.12.): künftiger ÖPNV-Halt bis 1,5 km – Note zusätzlich mit dieser Entfernung gerechnet, nicht in der Punktzahl
@@ -7495,7 +7510,7 @@ return maplibregl$1;
   }
   // Mikrolage Light Industrial: Kacheln Gewerbeumfeld · Abstand Wohnen · Autobahn · Strom; Lageprofil; Betriebe und Büros im Umfeld
   // Logistik-Mikrolage (Julius 5.12.): Unternehmen im Umkreis 10 km – Großstandorte, große Arbeitgeber (Wikidata) und benannte Lager-/Logistik-/Industrieflächen aus OSM
-  const lgfStale = () => { const L = P.kz && P.kz.lgf; return !L || !samePt(L) || (L.err && Date.now() - L.at > 10 * 60e3); };
+  const lgfStale = () => { const L = P.kz && P.kz.lgf; return !L || !samePt(L) || L.v !== 2 || (L.err && Date.now() - L.at > 10 * 60e3); };
   async function loadLgFirms() {
     const Z = P.kz; if (!Z) return; const A = P.lat.toFixed(5) + ',' + P.lon.toFixed(5), R = 10000;
     const q = '[out:json][timeout:90];(' + [`nwr["building"~"^(warehouse|industrial|hangar|commercial)$"]["name"]`, `nwr["building"="warehouse"]["operator"]`, `nwr["industrial"~"^(logistics|warehouse|distributor|factory)$"]["name"]`,
@@ -7508,9 +7523,27 @@ return maplibregl$1;
         const d = crow(here, at) * 1000; if (d > R) continue;
         const art = /^(logistics|warehouse|distributor)$/.test(t.industrial || '') || t.building === 'warehouse' || t.office === 'logistics' ? 'Lager und Logistik' : t.man_made === 'works' || t.industrial === 'factory' || t.building === 'industrial' ? 'Produktion' : t.building === 'hangar' ? 'Luftfahrt' : 'Gewerbe';
         out.push({ n: nm, t: art, d, at: [+at[0].toFixed(5), +at[1].toFixed(5)], ha }); }
-      Z.lgf = { lon: P.lon, lat: P.lat, at: Date.now(), list: out };
-    } catch (e) { Z.lgf = { lon: P.lon, lat: P.lat, at: Date.now(), err: 'OSM-Dienst nicht erreichbar', list: [] }; }
+      Z.lgf = { v: 2, lon: P.lon, lat: P.lat, at: Date.now(), list: out };
+    } catch (e) { Z.lgf = { v: 2, lon: P.lon, lat: P.lat, at: Date.now(), err: 'OSM-Dienst nicht erreichbar', list: [] }; }
+    // Ergänzung über die Ortssuche (Julius 5.12., Schkeuditz: nur DHL gefunden): benannte Logistik-/Gewerbeobjekte mit Stichworten im Umkreis, 30 Tage gemerkt
+    try { const add = await nomFirms(R); if (add.length) { const L = Z.lgf.list, have = new Set(L.map(o => o.n.toLowerCase()));
+        for (const o of add) if (!have.has(o.n.toLowerCase())) { have.add(o.n.toLowerCase()); L.push(o); }
+        if (Z.lgf.err && L.length) { delete Z.lgf.err; Z.lgf.src = 'Ortssuche'; } } } catch (e) {}
     renderKz(); snap();
+  }
+  const NOM_FIRM = ['Logistik', 'Logistikzentrum', 'Distribution', 'Verteilzentrum', 'Paketzentrum', 'Spedition', 'Fulfillment', 'Amazon', 'DHL Hub', 'Schenker', 'Hermes', 'Kühne', 'Dachser', 'Rhenus', 'Fiege', 'Werk'];
+  async function nomFirms(R) {
+    const dy = R / 110540, dx = R / (111320 * Math.cos(P.lat * Math.PI / 180)), vb = [P.lon - dx, P.lat + dy, P.lon + dx, P.lat - dy].map(v => v.toFixed(4)).join(','), out = [], here = [P.lon, P.lat];
+    const BAD = /packstation|paketshop|paketbox|postfiliale|filiale|annahme|briefkasten|haltestelle|straße|weg\b|allee|bushalt|tankstelle|parkplatz/i;
+    for (const k of NOM_FIRM) {
+      let res; try { res = await nomJson('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&bounded=1&accept-language=de&viewbox=' + vb + '&q=' + encodeURIComponent(k), 30); } catch (e) { if (/Pause|429/.test(e.message)) break; continue; }
+      for (const r of res || []) { const nm = String(r.name || '').trim(), cat = r.category || r.class || '';
+        if (!nm || nm.length < 3 || BAD.test(nm) || !/^(building|landuse|office|industrial|man_made|amenity|craft|aeroway)$/.test(cat) || /^(post_box|post_office|parking|fuel|bus_station)$/.test(r.type)) continue;
+        const at = [+r.lon, +r.lat], d = crow(here, at) * 1000; if (d > R) continue;
+        const b = (r.boundingbox || []).map(Number), ha = b.length === 4 ? Math.abs(b[1] - b[0]) * 110.54 * Math.abs(b[3] - b[2]) * 111.32 * Math.cos(at[1] * Math.PI / 180) * 100 * 0.6 : 0;
+        const art = /logist|distribut|verteil|paket|spedition|fulfil|hub|amazon|schenker|hermes|kühne|dachser|rhenus|fiege/i.test(nm) || r.type === 'warehouse' ? 'Lager und Logistik' : /werk/i.test(nm) || r.type === 'works' ? 'Produktion' : 'Gewerbe';
+        out.push({ n: nm, t: art, d, at: [+at[0].toFixed(5), +at[1].toFixed(5)], ha, nom: true }); } }
+    return out;
   }
   // Auswahl: bis 6 große (Großstandort/Wikidata nach Beschäftigten), Rest OSM nach Fläche; je Unternehmen nur ein Eintrag; nach Entfernung nummeriert
   function lgFirmList(max = 14) {
@@ -7532,7 +7565,7 @@ return maplibregl$1;
     const L = lgFirmList(14); if (!L.length) return `<p class="dnote ng">Unternehmen im Umkreis 10 km: ${Lg.err ? esc(Lg.err) + ' – später neu berechnen' : 'keine benannten Betriebe gefunden'}.</p>`;
     const td = o => `<td class="no"><i>${o.no}</i></td><td class="nm">${esc(cut(o.n, 32))}${o.wn ? ' <span class="gpt wn">im Umbruch</span>' : ''}<small>${esc(cut(o.t, 24))}${o.emp ? ' · ' + fmtN(o.emp, 0, '') + (o.gs ? ' am Standort' : ' Besch.') : ''}</small></td><td class="v">${fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
     let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
-    return `<table class="dumf"><tr><th colspan="6" class="g">Unternehmen im Umkreis 10 km</th></tr>${rows}</table><div class="tsrc">ATLAS-Liste Großstandorte, Wikidata (Beschäftigte meist Unternehmen gesamt), OpenStreetMap-Mitwirkende (benannte Lager-, Logistik- und Industrieflächen, größte zuerst) · Auswahl, keine vollständige Liste · Luftlinie · Nummern in der Karte, soweit im Ausschnitt</div>`;
+    return `<table class="dumf"><tr><th colspan="6" class="g">Unternehmen im Umkreis 10 km</th></tr>${rows}</table><div class="tsrc">ATLAS-Liste Großstandorte, Wikidata (Beschäftigte meist Unternehmen gesamt), OpenStreetMap-Mitwirkende (benannte Lager-, Logistik- und Industrieflächen über Overpass und Ortssuche, größte zuerst) · Auswahl, keine vollständige Liste · Luftlinie · Nummern in der Karte, soweit im Ausschnitt</div>`;
   }
   function lightLageHtml(lg) {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
@@ -8906,6 +8939,14 @@ return maplibregl$1;
   async function gsData() { if (GS) return GS;
     try { const r = await fetch(ZBASE.replace(/zensus\/$/, '') + 'grossstandorte.json'); GS = r.ok ? await r.json() : { gs: [] }; } catch (e) { GS = { gs: [] }; }
     renderKz(); return GS; }
+  function klumpOk(gk) {
+    const w1 = n => String(n || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, ' ').trim().split(/\s+/)[0], own = w1(gk.n);
+    if (gsNear(20).some(g => w1(g.n) !== own)) return false;
+    const Z = P.kz || {}, lgf = Z.lgf && samePt(Z.lgf) && !Z.lgf.err ? Z.lgf.list : null, emp = Z.emp && samePt(Z.emp) && !Z.emp.err ? Z.emp.list : null;
+    if (!lgf && !emp) return false;   // keine Betriebsdaten → keine Aussage
+    const names = new Set(); for (const o of (lgf || []).concat(emp || [], eaList())) if ((o.d == null || o.d <= 10000) && w1(o.n) && w1(o.n) !== own) names.add(w1(o.n));
+    return names.size < 8;
+  }
   function gsNear(maxKm = 25) { if (!GS || !GS.gs || P.lon == null) return []; const here = [P.lon, P.lat];
     return GS.gs.map(g => Object.assign({ d: crow(here, [g.lon, g.lat]) * 1000 }, g)).filter(g => g.d <= maxKm * 1000).sort((a, b) => a.d - b.d); }
   // Punkte: in der Lage 100, bis 4 km außerhalb linear auf 20, bis 10 km auf 0
