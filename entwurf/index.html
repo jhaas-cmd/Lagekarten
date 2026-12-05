@@ -2551,6 +2551,8 @@ return maplibregl$1;
   }
   // Grenzen des freien Routing-Dienstes (FOSSGIS Valhalla, Standardwerte): Zeit in Minuten ohne Verkehrszuschlag, Strecke in km
   const ISO_LIM = { min: 120, km: 200 };
+  // Lkw: der freie Dienst rechnet das Lkw-Profil nicht zuverlässig → Pkw-Straßennetz, Fahrzeit ×1,25 (Lkw ≤ 80 km/h auf der Autobahn, langsamer auf Landstraßen); Strecken-Stufen unverändert
+  const LKW_F = 1.25;
   const mercY = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)), unMercY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
   // Routing-Anfragen nacheinander, mind. 1,2 s Abstand; bei Überlast (429) einmal nach 4 s wiederholen
   let isoQ = Promise.resolve(), isoLast = 0;
@@ -2588,11 +2590,11 @@ return maplibregl$1;
     rows.push('(Text markieren und kopieren)'); put();
   }
   async function fetchIso(kind, key, mins) {
-    const c = Z(kind), md = c.mode, km = zkm(kind), walk = md === 'walk' || md === 'bike', f = walk || km ? 1 : md === 'truck' ? 1.1 : (TRAFFIC[c.speed] || 1.3);
+    const c = Z(kind), md = c.mode, km = zkm(kind), walk = md === 'walk' || md === 'bike', f = walk || km ? 1 : md === 'truck' ? LKW_F : (TRAFFIC[c.speed] || 1.3);
     const errs = [];
     // o.cost: Routing-Profil (Rückfall Lkw → Pkw), o.asTime: Strecken-Stufen als Fahrzeit bei Ø-Tempo anfragen (Rückfall, wenn der Dienst keine Strecken-Zonen rechnet)
     const ask = async (part, o = {}) => {
-      const cost = o.cost || { walk: 'pedestrian', bike: 'bicycle', drive: 'auto', truck: 'truck' }[md];
+      const cost = o.cost || { walk: 'pedestrian', bike: 'bicycle', drive: 'auto', truck: 'auto' }[md];
       const tm = m => o.asTime ? m * 1000 / zSpeed(kind) : m / f;
       const body = { locations: [{ lat: P.lat, lon: P.lon }], costing: cost,
         contours: part.map(m => km && !o.asTime ? { distance: m } : { time: Math.round(tm(m) * 10) / 10 }), polygons: true, denoise: 0.3,
@@ -2625,7 +2627,6 @@ return maplibregl$1;
         return got;
       };
       let feats = await run({}), alt = '';
-      if (!feats.length && md === 'truck') { feats = await run({ cost: 'auto' }); if (feats.length) alt = 'Pkw-Profil (Lkw-Profil nicht verfügbar)'; }
       if (!feats.length && km) { feats = await run({ asTime: true, cost: md === 'truck' && alt ? 'auto' : undefined }); if (feats.length) alt = (alt ? alt + ', ' : '') + 'Strecke über Ø-Tempo als Fahrzeit'; }
       const ok = new Set(feats.map(ft => ft.properties.min));
       const est = [], miss = [], top = feats.filter(ft => /Polygon|LineString/.test(ft.geometry.type)).sort((a, b) => b.properties.min - a.properties.min)[0];
@@ -2658,6 +2659,7 @@ return maplibregl$1;
       : 'Kreise nach Luftlinie: 10 min ≈ ' + Math.round(10 * zSpeed(kind)).toLocaleString('de-DE') + ' m.';
     el.textContent = !c.on || !zOn(kind).length ? 'Stufen wählen, um Zonen zu zeigen.' : !e ? luft : ({
       ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + ' (Routing: FOSSGIS Valhalla).'
+        + (Z(kind).mode === 'truck' ? ' Lkw-Zonen: Straßennetz wie Pkw, Fahrzeiten um 25 % verlängert (Lkw-Tempo).' : '')
         + (e.est && e.est.length ? ' Stufen ' + e.est.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' liegen über der Reichweite des freien Routing-Dienstes (ca. 2 h bzw. 200 km) – hochgerechnet aus der größten gerechneten Zone, mit „≈“ beschriftet.' : '')
         + (e.miss && e.miss.length ? ' Stufen ' + e.miss.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' rechnet der Routing-Dienst nicht so weit – dafür Kreise nach Luftlinie' + (c.mode === 'truck' || zkm(kind) ? ' (Umwegfaktor 1,25)' : '') + '.' : ''),
       load: 'Zonen werden berechnet …', err: 'Routing gerade nicht erreichbar – gezeigt werden Kreise nach Luftlinie. Neuer Versuch nach 2 min.' })[e.st]
