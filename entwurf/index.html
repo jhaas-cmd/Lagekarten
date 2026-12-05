@@ -155,6 +155,7 @@ return maplibregl$1;
   input[type=range] { width: 100%; accent-color: var(--blau); }
   .zchecks { flex-wrap: wrap; row-gap: 4px; }
   .zchecks > * { flex: 0 0 calc(25% - 6px); }
+  .zchecks.lgchecks > * { flex: 0 0 calc(50% - 6px); }
   .gbody[hidden] + .group, .group.closed { margin-bottom: 0; }
   .group span { font-size: 10px; color: var(--blau); letter-spacing: .1em; }
   .group:first-of-type { margin-top: 0; }
@@ -1309,7 +1310,8 @@ return maplibregl$1;
   }
   for (const kk of KINDS) S.zone[kk] = Object.assign({ lblSize: 5.5, lblColor: '', lblBg: true, lblBgCol: '#FFFFFF', tspeed: 65 }, S.zone[kk]);
   // Logistik-Infrastruktur als Kartenzeichen (Julius 5.12.): Frachtflughäfen, KV-Terminals, Binnen-, Seehäfen
-  S.lgi = S.lgi || {}; for (const kk of KINDS) S.lgi[kk] = Object.assign({ on: false, ap: true, kv: true, hb: true, hs: true, lbl: true, size: 2.4, color: '#14284B', legend: true }, S.lgi[kk]);
+  S.lgi = S.lgi || {}; for (const kk of KINDS) S.lgi[kk] = Object.assign({ on: false, ap: true, kv: true, hb: true, hs: true, yard: false, grenze: false, kreuz: false, gvz: true, kep: false, rast: false, hpc: false, zoll: false,
+    lbl: true, size: 2.4, color: '#14284B', legend: true }, S.lgi[kk]);
   // Fokus: Radius um den Projektpunkt farbig, außerhalb Graustufen
   S.focus = S.focus || {};
   for (const kk of KINDS) S.focus[kk] = Object.assign({ on: false, r: kk === 'ov' ? 60000 : kk === 'mi' ? 1500 : 300, fade: 20 }, S.focus[kk]);
@@ -2254,7 +2256,54 @@ return maplibregl$1;
     return hits;
   }
   // Logistik-Infrastruktur (Julius 5.12.): ▲ Frachtflughafen · ■ KV-Terminal · ◆ Binnenhafen · ● Seehafen, Namen und Legende
-  const LGI_T = { ap: ['▲', 'Frachtflughafen'], kv: ['■', 'KV-Terminal Schiene'], hb: ['◆', 'Binnenhafen'], hs: ['●', 'Seehafen'] };
+  const LGI_T = { ap: ['▲', 'Frachtflughafen'], kv: ['■', 'KV-Terminal Schiene'], hb: ['◆', 'Binnenhafen'], hs: ['◉', 'Seehafen'], yard: ['≡', 'Rangierbahnhof'],
+    kreuz: ['✕', 'Autobahnkreuz/-dreieck'], grenze: ['‖', 'Grenzübergang Autobahn'], gvz: ['G', 'Güterverkehrszentrum'], kep: ['P', 'Paket-/Versandzentrum'],
+    rast: ['R', 'Rastanlage/Autohof'], hpc: ['E', 'E-Lkw-Laden'], zoll: ['Z', 'Zollamt'] };
+  const LGI_BADGE = { gvz: 'G', kep: 'P', rast: 'R', hpc: 'E', zoll: 'Z' };
+  // Zugbildungsanlagen (große Rangierbahnhöfe) – Näherung ±1 km
+  const YARDS = [['Maschen', 53.393, 10.050], ['Seelze', 52.400, 9.585], ['Hagen-Vorhalle', 51.380, 7.452], ['Hamm', 51.668, 7.775], ['Oberhausen-Osterfeld', 51.505, 6.880],
+    ['Köln-Gremberg', 50.920, 7.030], ['Mannheim', 49.472, 8.515], ['Kornwestheim', 48.865, 9.180], ['Nürnberg', 49.405, 11.065], ['München Nord', 48.205, 11.555],
+    ['Halle (Saale)', 51.495, 11.990], ['Seddin', 52.285, 12.995], ['Leipzig-Engelsdorf', 51.340, 12.470], ['Basel Muttenz (CH)', 47.530, 7.660], ['Wien Zentralverschiebebahnhof (AT)', 48.150, 16.430]];
+  // Grenzübergänge der Autobahnen (Deutschland) – Näherung ±1 km
+  const BORDERS = [['A7 Ellund – Padborg (DK)', 54.805, 9.333], ['A11 Pomellen – Kołbaskowo (PL)', 53.322, 14.405], ['A12 Frankfurt (Oder) – Świecko (PL)', 52.317, 14.585],
+    ['A15 Forst – Olszyna (PL)', 51.690, 14.680], ['A4 Ludwigsdorf – Jędrzychowice (PL)', 51.150, 15.020], ['A17 Breitenau – Krásný Les (CZ)', 50.778, 13.945],
+    ['A6 Waidhaus – Rozvadov (CZ)', 49.645, 12.535], ['A3 Passau – Suben (AT)', 48.450, 13.440], ['A8 Bad Reichenhall – Walserberg (AT)', 47.780, 12.990],
+    ['A93 Kiefersfelden – Kufstein (AT)', 47.615, 12.190], ['A96 Lindau – Hörbranz (AT)', 47.540, 9.735], ['A5 Weil am Rhein – Basel (CH)', 47.590, 7.600],
+    ['A5 Neuenburg – Ottmarsheim (FR)', 47.810, 7.555], ['A6 Saarbrücken – Goldene Bremm (FR)', 49.205, 6.995], ['A8 Perl – Schengen (LU)', 49.475, 6.375],
+    ['A64 Trier – Wasserbillig (LU)', 49.715, 6.505], ['A60 Steinebrück (BE)', 50.245, 6.205], ['A44 Lichtenbusch – Eynatten (BE)', 50.715, 6.120],
+    ['A4 Vetschau – Heerlen (NL)', 50.840, 6.020], ['A61 Kaldenkirchen – Venlo (NL)', 51.330, 6.170], ['A40 Straelen – Venlo (NL)', 51.390, 6.210],
+    ['A3 Emmerich – Zevenaar (NL)', 51.875, 6.155], ['A30 Bad Bentheim – Oldenzaal (NL)', 52.300, 7.050], ['A280 Bunde – Nieuweschans (NL)', 53.180, 7.215]];
+  // live aus OpenStreetMap je Kartenausschnitt (auf 0,5° gerundet, 24 h gemerkt): Kreuze, GVZ, Paketzentren, Rastanlagen/Autohöfe, E-Lkw-Laden, Zoll
+  const LGI_OSM = {
+    kreuz: bb => `node["highway"="motorway_junction"]["name"~"Kreuz|Dreieck"](${bb});out body;`,
+    gvz: bb => `nwr["landuse"~"^(industrial|commercial|railway)$"]["name"~"Güterverkehrszentrum|^GVZ|GVZ "](${bb});out center tags;nwr["name"~"Güterverkehrszentrum"]["amenity"!~"."](${bb});out center tags;`,
+    kep: bb => `nwr["building"~"^(warehouse|industrial|commercial)$"]["name"~"Paketzentrum|Fulfillment|Logistikzentrum|Verteilzentrum|Luftfracht|Sortierzentrum|Frachtzentrum|Hub",i](${bb});out center tags;nwr["industrial"~"^(warehouse|logistics)$"]["operator"~"^(Amazon|DHL|Deutsche Post|DPD|GLS|Hermes|UPS|FedEx)",i](${bb});out center tags;`,
+    rast: bb => `nwr["highway"="services"](${bb});out center tags;nwr["amenity"="fuel"]["name"~"^Autohof",i](${bb});out center tags;`,
+    hpc: bb => `nwr["amenity"="charging_station"]["hgv"~"^(yes|designated)$"](${bb});out center tags;`,
+    zoll: bb => `nwr["office"="government"]["government"="customs"](${bb});out center tags;`
+  };
+  const LGI_DYN = {};
+  function lgiBox(map) { const b = map.getBounds(), r = v => Math.round(v * 2) / 2; return [r(b.getSouth() - 0.25), r(b.getWest() - 0.25), r(b.getNorth() + 0.25), r(b.getEast() + 0.25)]; }
+  function lgiLoad(map, L) {
+    const cats = Object.keys(LGI_OSM).filter(c => L[c]); if (!cats.length) return [];
+    const bb = lgiBox(map), out = [];
+    for (const c of cats) {
+      const key = c + ':' + bb.join(','), E = LGI_DYN[key];
+      if (E && E.st === 'ok') { out.push(...E.items); continue; }
+      if (E) continue;
+      LGI_DYN[key] = { st: 'load' };
+      overpassQ('[out:json][timeout:90];' + LGI_OSM[c](bb.join(','))).then(els => {
+        const seen = new Set(), items = [];
+        for (const e of els || []) { const t = e.tags || {}, at = e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null; if (!at) continue;
+          let n = t['name:de'] || t.name || t.operator || ''; if (c === 'kreuz') n = n.replace(/^(Autobahn)?(kreuz|dreieck)\s*/i, m => m);
+          const k = (n || '') + '|' + at[0].toFixed(2) + at[1].toFixed(2); if (seen.has(k)) continue; seen.add(k);
+          if (c === 'rast' && !n) continue;
+          items.push({ t: c, n: c === 'hpc' ? (t.operator || t.name || 'E-Lkw-Laden') : n, lat: at[1], lon: at[0] }); }
+        LGI_DYN[key] = { st: 'ok', items }; repaint();
+      }).catch(() => { LGI_DYN[key] = { st: 'err' }; repaint(); });
+    }
+    return out;
+  }
   function lgiList(L) {
     const out = [];
     if (L.ap) { for (const c of CARGO_AP) { const a = AIRPORTS.find(x => x[0] === c); if (a) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3] }); }
@@ -2262,6 +2311,10 @@ return maplibregl$1;
     if (L.kv) for (const x of KV_TERM) out.push({ t: 'kv', n: x[0].replace(/^KV-Terminal /, ''), lat: x[1], lon: x[2] });
     if (L.hb) for (const x of PORT_IN) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2] });
     if (L.hs) for (const x of PORT_SEA) out.push({ t: 'hs', n: x[0], lat: x[1], lon: x[2] });
+    if (L.yard) for (const x of YARDS) out.push({ t: 'yard', n: 'Rbf ' + x[0], lat: x[1], lon: x[2] });
+    if (L.grenze) for (const x of BORDERS) out.push({ t: 'grenze', n: x[0], lat: x[1], lon: x[2] });
+    if (L.kep && !GS && !lgiList.gs) { lgiList.gs = 1; gsData().then(() => repaint()).catch(() => {}); }
+    if (L.kep && GS && GS.gs) for (const g of GS.gs) if (/Logistik|Fracht|Paket/i.test(g.br || '') && !/Tower|Zentrale/i.test(g.n + (g.fn || ''))) out.push({ t: 'kep', n: g.n, lat: g.lat, lon: g.lon, big: true });
     return out;
   }
   function drawLgi(g, map, kind, k, W, H) {
@@ -2271,25 +2324,36 @@ return maplibregl$1;
       if (t === 'ap') { g.moveTo(x, y - r * 1.15); g.lineTo(x + r, y + r * 0.75); g.lineTo(x - r, y + r * 0.75); g.closePath(); }
       else if (t === 'kv') g.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
       else if (t === 'hb') { g.moveTo(x, y - r * 1.1); g.lineTo(x + r * 1.1, y); g.lineTo(x, y + r * 1.1); g.lineTo(x - r * 1.1, y); g.closePath(); }
+      else if (t === 'kreuz') { g.save(); g.strokeStyle = L.color; g.lineWidth = r * 0.55; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r * 0.8, y - r * 0.8); g.lineTo(x + r * 0.8, y + r * 0.8); g.moveTo(x + r * 0.8, y - r * 0.8); g.lineTo(x - r * 0.8, y + r * 0.8); g.stroke(); g.restore(); return; }
+      else if (t === 'yard' || t === 'grenze') { g.rect(x - r * 0.95, y - r * 0.75, r * 1.9, r * 1.5); g.fillStyle = L.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = mm(0.35); g.fill(); g.stroke();
+        g.strokeStyle = '#FFFFFF'; g.lineWidth = r * 0.2; g.beginPath();
+        if (t === 'yard') for (const dy of [-0.38, 0, 0.38]) { g.moveTo(x - r * 0.7, y + r * dy); g.lineTo(x + r * 0.7, y + r * dy); }
+        else for (const dx of [-0.25, 0.25]) { g.moveTo(x + r * dx, y - r * 0.55); g.lineTo(x + r * dx, y + r * 0.55); }
+        g.stroke(); return; }
+      else if (LGI_BADGE[t]) { const q = r * 0.95; g.moveTo(x - q + r * 0.3, y - q); g.arcTo(x + q, y - q, x + q, y + q, r * 0.3); g.arcTo(x + q, y + q, x - q, y + q, r * 0.3); g.arcTo(x - q, y + q, x - q, y - q, r * 0.3); g.arcTo(x - q, y - q, x + q, y - q, r * 0.3); g.closePath();
+        g.fillStyle = L.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = mm(0.35); g.fill(); g.stroke();
+        g.fillStyle = '#FFFFFF'; g.font = `800 ${r * 1.35}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(LGI_BADGE[t], x, y + r * 0.06); g.textAlign = 'left'; return; }
       else g.arc(x, y, r * 0.95, 0, Math.PI * 2);
       g.fillStyle = L.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = mm(0.35); g.fill(); g.stroke();
       if (t === 'hs') { g.beginPath(); g.arc(x, y, r * 0.38, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill(); } };   // Seehafen als Ring, nicht mit Ortspunkten verwechselbar
     g.save();
     // nahe beieinander liegende Zeichen gleicher Lage (z. B. Hafen und KV-Terminal Mannheim) leicht versetzen
-    const pts = lgiList(L).map(o => Object.assign(o, { p: map.project([o.lon, o.lat]) })).filter(o => o.p.x > -s && o.p.y > -s && o.p.x < W + s && o.p.y < H + s);
+    const pts = lgiList(L).concat(lgiLoad(map, L)).map(o => Object.assign(o, { p: map.project([o.lon, o.lat]) })).filter(o => o.p.x > -s && o.p.y > -s && o.p.x < W + s && o.p.y < H + s);
     pts.forEach((o, i) => { for (let j = 0; j < i; j++) { const q = pts[j]; if (Math.hypot(q.p.x - o.p.x, q.p.y - o.p.y) < s * 1.6) { o.p = { x: o.p.x + s * 1.9, y: o.p.y }; } } });
     for (const o of pts) { mark(o.t, o.p.x, o.p.y, s / 2); used.add(o.t); boxes.push({ x: o.p.x - s * 0.7, y: o.p.y - s * 0.7, w: s * 1.4, h: s * 1.4 }); }
+    const many = pts.length > 60;
     if (L.lbl) {
       const fs = pt(5.5); g.font = `600 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
-      for (const o of pts) { const x = o.p.x + s * 0.8, y = o.p.y, tw = g.measureText(o.n).width, b = { x: x - mm(0.4), y: y - fs * 0.7, w: tw + mm(0.8), h: fs * 1.4 };
+      for (const o of pts) { if (many && /^(kreuz|rast|hpc|zoll|kep)$/.test(o.t) && !o.big) continue; if (!o.n) continue; const x = o.p.x + s * 0.8, y = o.p.y, tw = g.measureText(o.n).width, b = { x: x - mm(0.4), y: y - fs * 0.7, w: tw + mm(0.8), h: fs * 1.4 };
         if (boxes.some(q => q.x < b.x + b.w && b.x < q.x + q.w && q.y < b.y + b.h && b.y < q.y + q.h && !(q.x === o.p.x - s * 0.7 && q.y === o.p.y - s * 0.7))) continue;
         g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = mm(0.8); g.strokeText(o.n, x, y); g.fillStyle = L.color; g.fillText(o.n, x, y); boxes.push(b); }
     }
     if (L.legend && used.size) {
       const fs = pt(5.5), lh = fs * 1.6, ks = [...used]; g.font = `500 ${fs}px ${FONT}`;
+      const ord = Object.keys(LGI_T); ks.sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
       const bw = Math.max(...ks.map(t => g.measureText(LGI_T[t][1]).width)) + mm(7), bh = lh * ks.length + mm(2.4), x0 = mm(4), y0 = H - mm(9) - bh;
       g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x0, y0, bw, bh); g.textBaseline = 'middle'; g.textAlign = 'left';
-      ks.forEach((t, i) => { const y = y0 + mm(1.2) + lh * (i + 0.5); mark(t, x0 + mm(2.5), y, mm(1.1)); g.fillStyle = '#1E1E1E'; g.fillText(LGI_T[t][1], x0 + mm(5), y); });
+      ks.forEach((t, i) => { const y = y0 + mm(1.2) + lh * (i + 0.5); mark(t, x0 + mm(2.5), y, mm(1.1)); g.fillStyle = '#1E1E1E'; g.font = `500 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText(LGI_T[t][1], x0 + mm(5), y); });
       boxes.push({ x: x0, y: y0, w: bw, h: bh });
     }
     g.restore();
@@ -4288,24 +4352,39 @@ return maplibregl$1;
       </div>
       <p class="hint zhint"></p>
     </section>
-    <section><h2>Logistik-Infrastruktur</h2>
+    ${kind !== 'mk' ? `<section><h2>Logistiknetz · Knoten und Standorte</h2>
       <div class="row">
         <label class="check"><input type="checkbox" data-lg="on"> Anzeigen</label>
         <label class="check"><input type="checkbox" data-lg="lbl"> Namen</label>
         <label class="check"><input type="checkbox" data-lg="legend"> Legende</label>
       </div>
-      <div class="row zchecks">
+      <p class="hint" style="margin:6px 0 2px"><b>Verkehrsknoten</b></p>
+      <div class="row zchecks lgchecks">
         <label class="check"><input type="checkbox" data-lg="ap"> ▲ Frachtflughäfen</label>
-        <label class="check"><input type="checkbox" data-lg="kv"> ■ KV-Terminals Schiene</label>
+        <label class="check"><input type="checkbox" data-lg="kv"> ■ KV-Terminals</label>
         <label class="check"><input type="checkbox" data-lg="hb"> ◆ Binnenhäfen</label>
         <label class="check"><input type="checkbox" data-lg="hs"> ◉ Seehäfen</label>
+        <label class="check"><input type="checkbox" data-lg="yard"> ≡ Rangierbahnhöfe</label>
+        <label class="check"><input type="checkbox" data-lg="kreuz"> ✕ Autobahnkreuze</label>
+        <label class="check"><input type="checkbox" data-lg="grenze"> ‖ Grenzübergänge</label>
+      </div>
+      <p class="hint" style="margin:6px 0 2px"><b>Logistikstandorte</b></p>
+      <div class="row zchecks lgchecks">
+        <label class="check"><input type="checkbox" data-lg="gvz"> G Güterverkehrszentren</label>
+        <label class="check"><input type="checkbox" data-lg="kep"> P Paket- und Versandzentren</label>
+      </div>
+      <p class="hint" style="margin:6px 0 2px"><b>Lkw-Service</b></p>
+      <div class="row zchecks lgchecks">
+        <label class="check"><input type="checkbox" data-lg="rast"> R Rastanlagen, Autohöfe</label>
+        <label class="check"><input type="checkbox" data-lg="hpc"> E E-Lkw-Laden</label>
+        <label class="check"><input type="checkbox" data-lg="zoll"> Z Zollämter</label>
       </div>
       <div class="row">
         <label class="f">Größe (mm)<input type="number" data-lg="size" min="1" max="6" step="0.2"></label>
         <label class="f">Farbe<button class="sw" data-lg="color" aria-label="Farbe Logistik-Zeichen"></button></label>
       </div>
-      <p class="hint">Feste Liste der wichtigen Standorte in Deutschland und den Nachbarländern (Lage auf ±1–2 km genau). Gezeigt wird, was im Kartenausschnitt liegt.</p>
-    </section>
+      <p class="hint lghint">Flughäfen, Terminals, Häfen, Rangierbahnhöfe und Grenzübergänge: feste Liste für Deutschland und die Nachbarländer (Lage ±1–2 km). Kreuze, Güterverkehrszentren, Paketzentren, Rastanlagen, E-Lkw-Laden und Zoll: live aus OpenStreetMap im Kartenausschnitt.</p>
+    </section>` : ''}
     ${kind !== 'ov' ? '<div class="slot" data-slot="funk"></div>' : ''}
     ${kind !== 'ov' ? '<div class="slot" data-slot="zg"></div>' : ''}
     <div class="slot" data-slot="hl"></div>
