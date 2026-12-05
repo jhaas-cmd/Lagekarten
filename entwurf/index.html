@@ -2277,7 +2277,8 @@ return maplibregl$1;
   const lgiScOk = (L, t, kind) => { const lim = +((L.sc || {})[t] ?? lgiSc0()[t] ?? 0); return !lim || scaleOf(kind) <= lim * 1.001; };
   const lgiBigOk = (L, o) => L.bigAll !== false && LGI_BIG[o.t] && (o.ton || 0) >= LGI_BIG[o.t];
   // Ansicht: welche Arten in diesem Maßstab überhaupt geladen/gezeigt werden
-  const lgiView = (L, kind) => { const V = Object.assign({}, L); for (const t in LGI_T) V[t] = !!L[t] && (lgiScOk(L, t, kind) || !!LGI_BIG[t] && L.bigAll !== false); return V; };
+  const lgiView = (L, kind) => { const V = Object.assign({}, L); V.kreuz = V.grenze = false;   // Julius 5.12.: Kreuze und Grenzübergänge nicht im Logistiknetz
+    for (const t in LGI_T) if (t !== 'kreuz' && t !== 'grenze') V[t] = !!L[t] && (lgiScOk(L, t, kind) || !!LGI_BIG[t] && L.bigAll !== false); return V; };
   // Zugbildungsanlagen (große Rangierbahnhöfe) – Näherung ±1 km
   const YARDS = [['Maschen', 53.393, 10.050], ['Seelze', 52.400, 9.585], ['Hagen-Vorhalle', 51.380, 7.452], ['Hamm', 51.668, 7.775], ['Oberhausen-Osterfeld', 51.505, 6.880],
     ['Köln-Gremberg', 50.920, 7.030], ['Mannheim', 49.472, 8.515], ['Kornwestheim', 48.865, 9.180], ['Nürnberg', 49.405, 11.065], ['München Nord', 48.205, 11.555],
@@ -4584,8 +4585,6 @@ return maplibregl$1;
         <div class="lgr"><label class="check"><input type="checkbox" data-lg="hb"> ◆ Binnenhäfen</label><select data-lgs="hb" aria-label="Maßstab"></select></div>
         <div class="lgr"><label class="check"><input type="checkbox" data-lg="hs"> ◉ Seehäfen</label><select data-lgs="hs" aria-label="Maßstab"></select></div>
         <div class="lgr"><label class="check"><input type="checkbox" data-lg="yard"> ≡ Rangierbahnhöfe</label><select data-lgs="yard" aria-label="Maßstab"></select></div>
-        <div class="lgr"><label class="check"><input type="checkbox" data-lg="kreuz"> ✕ Autobahnkreuze</label><select data-lgs="kreuz" aria-label="Maßstab"></select></div>
-        <div class="lgr"><label class="check"><input type="checkbox" data-lg="grenze"> ‖ Grenzübergänge</label><select data-lgs="grenze" aria-label="Maßstab"></select></div>
       </div>
       <div class="lgh"><b>Logistikstandorte</b></div>
       <div class="lgrows">
