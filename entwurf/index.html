@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 22:45</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 23:15</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -3121,9 +3121,9 @@ return maplibregl$1;
         (city ? `node["railway"="station"]["name"~"Hauptbahnhof|Hbf"](around:6000,${CA});out body;` : '') +
         `node["railway"~"^(station|halt)$"](around:8000,${A});out body;` +
         `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"~"^(motorway|trunk)$"];out body;` +
-        (needLg() ? `node["highway"="motorway_junction"]["name"~"Kreuz|Dreieck"](around:60000,${A});out body;` : '') +
-        // vierspurige Bundesstraßen in der Nähe (Julius 5.12.: B 6 am Grundstück zählt mehr als die B 2 in 18 km)
-        `way["highway"~"^(trunk|primary)$"]["ref"~"^B ?[0-9]"](around:4000,${A});out tags geom;`); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
+        (needLg() ? `node["highway"="motorway_junction"]["name"~"Kreuz|Dreieck"](around:60000,${A});out body;` : '')); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
+      // vierspurige Bundesstraßen in der Nähe (Julius 5.12.: B 6 am Grundstück) – eigene, kleine Abfrage, damit ein Fehler hier die übrigen Ziele nicht kostet
+      try { els = els.concat(await overpassQ('[out:json][timeout:25];' + `way["highway"~"^(trunk|primary)$"]["ref"~"^B"](around:4000,${A});out geom;`)); } catch (e) { console.warn('Bundesstraßen', e.message); }
       const at = e => e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
       const near = list => list.filter(at).sort((a, b) => crow(here, at(a)) - crow(here, at(b)))[0];
       const T = e => e.tags || {}, nm = e => T(e)['name:de'] || T(e).name || '';
@@ -3225,7 +3225,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true, at: g.at }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: true, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: 2, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -6226,7 +6226,7 @@ return maplibregl$1;
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
-    && !!P.kpiAt.sxs && !!P.kpiAt.b4                                                // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
+    && !!P.kpiAt.sxs && P.kpiAt.b4 === 2                                                // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
     && (kzSet().asset !== 'logistik' || !!P.kpiAt.pos)                             // 5.12.: Logistik braucht die Lage der Ziele (Karte Verkehrsanbindung)
     && (!needLg() || P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset);   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
