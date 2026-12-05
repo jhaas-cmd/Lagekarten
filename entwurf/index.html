@@ -6820,20 +6820,21 @@ return maplibregl$1;
     const nv = d => d ? GK.map(([k, n]) => ({ n, v: d['NILA01|' + k] || 0 })) : null, NR = N ? rgRegSum(N, ags) : null;
     const pN = ny ? donut('Niederlassungen nach Größe', nv(N.k[ags][ny]), nv((N.de || {})[ny]) ? nv(N.de[ny]).map(q => q.v) : null, { cmp: NR && NR[ny] ? nv(NR[ny]).map(q => q.v) : null, h: Math.round(rh * 380 / 88), R: Math.min(62, Math.round(rh * 0.8)), knee: 12,
       sub: 'Betriebe nach abhängig Beschäftigten · Kreis · ' + ny + ' · Unternehmensregister', mid: [fmtN((N.k[ags][ny] || {}).NILA01 / 1000, 1, 'Tsd.'), 'BETRIEBE'] }) : '';
-    const K = rgT('kfz'), Pd = rgT('pend');
-    const cL = K && K.k[ags] ? tsChart('Lkw-Bestand', 'Index (erstes Jahr = 100) · zugelassene Lkw am 1.1. · Kreis, Region, DE · Kraftfahrt-Bundesamt über Regionaldatenbank', ser1('VER012|LKWINS-01', K.k[ags]), ser1('VER012|LKWINS-01', rgRegSum(K, ags)), ser1('VER012|LKWINS-01', K.de), { idx: true, d: 0, locN: 'Kreis', h: hI, w: 330 }) : '';
+    // Julius 5.12.: Lkw-Bestand nicht aussagekräftig (Speditionen melden oft im Ausland an) – stattdessen Entwicklung der Industrie- und Gewerbeflächen
+    const FL = rgT('fl'), Pd = rgT('pend'), IGK = 'FLC005A|ADVN09-12';
+    const cL = FL && FL.k[ags] ? tsChart('Industrie- und Gewerbeflächen', 'Index (erstes Jahr = 100) · tatsächliche Nutzung, Fläche in ha · Kreis, Region, DE · Flächenerhebung, Regionaldatenbank', ser1(IGK, FL.k[ags]), ser1(IGK, rgRegSum(FL, ags)), ser1(IGK, FL.de), { idx: true, d: 0, locN: 'Kreis', h: hI, w: 330 }) : '';
     const cP = Pd && Pd.k[ags] ? tsChart('Einpendler', 'Index (erstes Jahr = 100) · Beschäftigte mit Wohnort außerhalb des Kreises · 30.6.', ser1('PEN081', Pd.k[ags]), ser1('PEN081', rgRegSum(Pd, ags)), null, { idx: true, d: 0, locN: 'Kreis', h: hI, from: 2015, w: 330 }) : '';
     const H = hebOf(), gw = gwOf(ags);
     const tiles = (H ? box(fmtN(H.v, 0, ''), '%', 'Gewerbesteuer-Hebesatz', 'Gemeinde ' + H.y + (H.reg != null ? ' · Ø Region ' + fmtN(H.reg, 0, '%') : '') + (H.land != null ? ' · Ø ' + landK() + ' ' + fmtN(H.land, 0, '%') : '')) : '<div class="mbox none"></div>')
       + (A.vgT != null ? box(fmtN(A.vgT / 1000, 1, ''), 'Tsd.', 'Industrie ' + A.vgY, 'Tätige Personen in ' + fmtN(A.vgB, 0, '') + ' Betrieben ab 20 Beschäftigten · Kreis') : '<div class="mbox none"></div>')
-      + (A.lkw != null ? box(fmtN(A.lkw / 1000, 1, ''), 'Tsd.', 'Lkw-Bestand ' + A.lkwY, 'Kreis' + (A.lkwTr != null ? ' · ' + sg(A.lkwTr) + ' % seit ' + A.lkwY0 : '')) : '<div class="mbox none"></div>')
+      + (ny && N.k[ags][ny]['NILA01|BESB0B250UM'] != null ? box(fmtN(N.k[ags][ny]['NILA01|BESB0B250UM'], 0, ''), '', 'Große Betriebe ' + ny, 'Niederlassungen ab 250 Beschäftigten · Kreis' + (NR && NR[ny] && NR[ny]['NILA01|BESB0B250UM'] != null ? ' · Region ' + fmtN(NR[ny]['NILA01|BESB0B250UM'], 0, '') : '')) : '<div class="mbox none"></div>')
       + (gw && gw.ein != null ? box(fmtN(gw.ein / 1000, 0, ''), 'Tsd.', 'Einpendler ' + gw.pjahr, 'über die Kreisgrenze · Saldo ' + ((gw.ein - gw.aus) >= 0 ? '+' : '') + fmtN((gw.ein - gw.aus) / 1000, 0, 'Tsd.')) : '<div class="mbox none"></div>');
     const sz = inkSer('zentral'), cI = sz ? tsChart('Arbeitsplatzzentralität', 'Beschäftigte am Arbeitsort je Beschäftigte am Wohnort · ' + sz.lvl + ', Region, DE · INKAR', sz.loc, RG ? RG.ser('zentral') : null, sz.de, { d: 2, locN: sz.lvl, h: hI, w: 330 }) : '';
-    out.push({ cls: 'mp5 mpb', brk: true, h: secH('', 'Wirtschaft und Arbeitskräfte', 'Betriebe · Pendler · Lkw · Steuern' + (x.pr ? ' · Erschließung und Planungsrecht' : '')) + leg
+    out.push({ cls: 'mp5 mpb', brk: true, h: secH('', 'Wirtschaft und Arbeitskräfte', 'Betriebe · Pendler · Flächen · Steuern' + (x.pr ? ' · Erschließung und Planungsrecht' : '')) + leg
       + `<div class="mtiles">${tiles}</div>`
       + `<div class="m5"><div class="mgrid">${cP || NA('Einpendler', 105)}${pN || NA('Niederlassungen nach Größe', 150)}</div></div>`
-      + `<div class="m5"><div class="mgrid">${cL || NA('Lkw-Bestand', 105)}${cI || NA('Arbeitsplatzzentralität', 105)}</div></div>`
-      + '<div class="tsrc">Quelle: Regionaldatenbank Deutschland (Beschäftigtenstatistik, Unternehmensregister, Gewerbeanzeigen, Kfz-Bestand, Realsteuervergleich) und INKAR · Region = Raumordnungsregion</div>'
+      + `<div class="m5"><div class="mgrid">${cL || NA('Industrie- und Gewerbeflächen', 105)}${cI || NA('Arbeitsplatzzentralität', 105)}</div></div>`
+      + '<div class="tsrc">Quelle: Regionaldatenbank Deutschland (Beschäftigtenstatistik, Unternehmensregister, Gewerbeanzeigen, Flächenerhebung, Realsteuervergleich) und INKAR · Region = Raumordnungsregion</div>'
       + (x.pr ? `<div class="m5x">${x.pr}</div>` : '') });
     return out;
   }
