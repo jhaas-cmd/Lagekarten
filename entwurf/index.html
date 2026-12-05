@@ -1312,7 +1312,7 @@ return maplibregl$1;
   for (const kk of KINDS) S.zone[kk] = Object.assign({ lblSize: 5.5, lblColor: '', lblBg: true, lblBgCol: '#FFFFFF', tspeed: 65 }, S.zone[kk]);
   // Logistik-Infrastruktur als Kartenzeichen (Julius 5.12.): Frachtflughäfen, KV-Terminals, Binnen-, Seehäfen
   S.lgi = S.lgi || {}; for (const kk of KINDS) S.lgi[kk] = Object.assign({ on: false, ap: true, kv: true, hb: true, hs: true, yard: false, grenze: false, kreuz: false, gvz: true, kep: false, rast: false, hpc: false, zoll: false,
-    lbl: true, size: 2.4, color: '#14284B', legend: true, font: '', fs: 5.5, fw: 600, fcol: '', caps: false, halo: true, italic: false }, S.lgi[kk]);   // Schrift (Julius 5.12. 16:14)
+    lbl: true, size: 2.4, color: '#14284B', legend: true, font: '', fs: 5.5, fw: 600, fcol: '', caps: false, halo: true, italic: false, rel: true, relA: 60, ton: false }, S.lgi[kk]);   // Schrift (Julius 5.12. 16:14)
   // Fokus: Radius um den Projektpunkt farbig, außerhalb Graustufen
   S.focus = S.focus || {};
   for (const kk of KINDS) S.focus[kk] = Object.assign({ on: false, r: kk === 'ov' ? 60000 : kk === 'mi' ? 1500 : 300, fade: 20 }, S.focus[kk]);
@@ -2334,7 +2334,7 @@ return maplibregl$1;
   }
   function lgiList(L) {
     const out = [];
-    if (L.ap) { for (const c of CARGO_AP) { const a = AIRPORTS.find(x => x[0] === c); if (a) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3] }); }
+    if (L.ap) { for (const c of CARGO_AP) { const a = AIRPORTS.find(x => x[0] === c); if (a) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3], ton: CARGO_T[c] }); }
       for (const a of CARGO_EU) out.push({ t: 'ap', n: 'Flughafen ' + a[1], lat: a[2], lon: a[3] }); }
     if (L.kv) for (const x of KV_TERM) out.push({ t: 'kv', n: x[0].replace(/^KV-Terminal /, ''), lat: x[1], lon: x[2] });
     if (L.hb) for (const x of PORT_IN) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2] });
@@ -2345,35 +2345,50 @@ return maplibregl$1;
     if (L.kep && GS && GS.gs) for (const g of GS.gs) if (/Logistik|Fracht|Paket/i.test(g.br || '') && !/Tower|Zentrale/i.test(g.n + (g.fn || ''))) out.push({ t: 'kep', n: g.n, lat: g.lat, lon: g.lon, big: true });
     return out;
   }
+  // Symbole im 24er-Raster (Material Icons, Apache 2.0 – vereinfacht), vollflächig
+  const P2 = (d, r) => { try { return [new Path2D(d), r]; } catch (e) { return null; } };
+  const LGI_ICON = {
+    ap: P2('M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z'),
+    kv: P2('M7 3.5L1.5 9 7 14.5V11h9V7H7z M17 9.5l5.5 5.5-5.5 5.5V17H8v-4h9z'),
+    hb: P2('M1.5 15h21l-3.2 5.5H4.7z M4 9.5h10v4.5H4z M15.5 6h3.5v8h-3.5z'),
+    hs: P2('M17 15l1.55 1.55c-.96 1.69-3.33 3.04-5.55 3.37V11h3V9h-3V7.82C14.16 7.4 15 6.3 15 5c0-1.65-1.35-3-3-3S9 3.35 9 5c0 1.3.84 2.4 2 2.82V9H8v2h3v8.92c-2.22-.33-4.59-1.68-5.55-3.37L7 15l-4-3v3c0 3.88 4.92 7 9 7s9-3.12 9-7v-3l-4 3zM12 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1z'),
+    yard: P2('M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'),
+    kreuz: P2('M5.3 3.2L12 9.9l6.7-6.7 2.1 2.1-6.7 6.7 6.7 6.7-2.1 2.1-6.7-6.7-6.7 6.7-2.1-2.1 6.7-6.7-6.7-6.7z'),
+    grenze: P2('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'),
+    gvz: P2('M22 21V7L12 3 2 7v14h5v-9h10v9zM11 19H9v2h2zm2-3h-2v2h2zm2 3h-2v2h2z'),
+    kep: P2('M3 7l9-4.5L21 7v10l-9 4.5L3 17z M12 11.5L5 8v8.3l7 3.5z', 'evenodd'),
+    rast: P2('M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'),
+    hpc: P2('M7 2v11h3v9l7-12h-4l4-8z'),
+    zoll: P2('M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5z M10 17l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9z', 'evenodd')
+  };
+  // Bezugsgröße je Art (größter Hub = voller Relevanzkreis): Luftfracht t, Seehafen t, Binnenhafen t
+  const LGI_TREF = { ap: 2.1e6, hs: 1.2e8, hb: 5e7 };
+  const fmtTon = t => t >= 1e6 ? (t / 1e6).toLocaleString('de-DE', { maximumFractionDigits: t >= 1e7 ? 0 : 2 }) + ' Mio. t' : Math.round(t / 1000).toLocaleString('de-DE') + ' Tsd. t';
   const lgiFont = (L, kind, px) => { const T = ST(kind) || {}, w = +L.fw || 600; return `${L.italic ? 'italic ' : ''}${w} ${px}px ${famOf(L.font || T.font, w)}`; };
   function drawLgi(g, map, kind, k, W, H) {
     const L = S.lgi && S.lgi[kind], boxes = []; if (!L || !L.on) return boxes;
     const mm = v => v * k, pt = v => v * 0.3528 * k, s = mm(+L.size || 2.4), used = new Set();
-    const mark = (t, x, y, r) => { g.beginPath();
-      if (t === 'ap') { g.moveTo(x, y - r * 1.15); g.lineTo(x + r, y + r * 0.75); g.lineTo(x - r, y + r * 0.75); g.closePath(); }
-      else if (t === 'kv') g.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
-      else if (t === 'hb') { g.moveTo(x, y - r * 1.1); g.lineTo(x + r * 1.1, y); g.lineTo(x, y + r * 1.1); g.lineTo(x - r * 1.1, y); g.closePath(); }
-      else if (t === 'kreuz') { g.save(); g.strokeStyle = L.color; g.lineWidth = r * 0.55; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r * 0.8, y - r * 0.8); g.lineTo(x + r * 0.8, y + r * 0.8); g.moveTo(x + r * 0.8, y - r * 0.8); g.lineTo(x - r * 0.8, y + r * 0.8); g.stroke(); g.restore(); return; }
-      else if (t === 'yard' || t === 'grenze') { g.rect(x - r * 0.95, y - r * 0.75, r * 1.9, r * 1.5); g.fillStyle = L.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = mm(0.35); g.fill(); g.stroke();
-        g.strokeStyle = '#FFFFFF'; g.lineWidth = r * 0.2; g.beginPath();
-        if (t === 'yard') for (const dy of [-0.38, 0, 0.38]) { g.moveTo(x - r * 0.7, y + r * dy); g.lineTo(x + r * 0.7, y + r * dy); }
-        else for (const dx of [-0.25, 0.25]) { g.moveTo(x + r * dx, y - r * 0.55); g.lineTo(x + r * dx, y + r * 0.55); }
-        g.stroke(); return; }
-      else if (LGI_BADGE[t]) { const q = r * 0.95; g.moveTo(x - q + r * 0.3, y - q); g.arcTo(x + q, y - q, x + q, y + q, r * 0.3); g.arcTo(x + q, y + q, x - q, y + q, r * 0.3); g.arcTo(x - q, y + q, x - q, y - q, r * 0.3); g.arcTo(x - q, y - q, x + q, y - q, r * 0.3); g.closePath();
-        g.fillStyle = L.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = mm(0.35); g.fill(); g.stroke();
-        g.fillStyle = '#FFFFFF'; g.font = `800 ${r * 1.35}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(LGI_BADGE[t], x, y + r * 0.06); g.textAlign = 'left'; return; }
-      else g.arc(x, y, r * 0.95, 0, Math.PI * 2);
-      g.fillStyle = L.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = mm(0.35); g.fill(); g.stroke();
-      if (t === 'hs') { g.beginPath(); g.arc(x, y, r * 0.38, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill(); } };   // Seehafen als Ring, nicht mit Ortspunkten verwechselbar
+    // runde Piktogramme (Julius 5.12.): Scheibe in Zeichenfarbe ohne Rand, leichter Schlagschatten, Symbol vollflächig weiß
+    const mark = (t, x, y, r) => {
+      g.save(); g.shadowColor = 'rgba(10,20,40,.35)'; g.shadowBlur = r * 0.45; g.shadowOffsetX = r * 0.12; g.shadowOffsetY = r * 0.2;
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = L.color; g.fill(); g.restore();
+      const ic = LGI_ICON[t]; if (!ic) return;
+      g.save(); g.translate(x, y); const sc = r * 1.3 / 24; g.scale(sc, sc); g.translate(-12, -12);
+      g.fillStyle = '#FFFFFF'; g.fill(ic[0], ic[1] || 'nonzero'); g.restore(); };
+    // Relevanz: zweiter, darunterliegender Kreis (Deckkraft relA %), Größe nach Umschlag (Wurzel, bezogen auf den größten Hub der Art)
+    const relR = o => { if (!L.rel || !o.ton) return 0; const ref = LGI_TREF[o.t] || 1; return s / 2 * (1.35 + 1.45 * Math.sqrt(Math.min(1, o.ton / ref))); };
     g.save();
     // nahe beieinander liegende Zeichen gleicher Lage (z. B. Hafen und KV-Terminal Mannheim) leicht versetzen
     const pts = lgiList(L).concat(lgiLoad(map, L)).map(o => Object.assign(o, { p: map.project([o.lon, o.lat]) })).filter(o => o.p.x > -s && o.p.y > -s && o.p.x < W + s && o.p.y < H + s);
     pts.forEach((o, i) => { for (let j = 0; j < i; j++) { const q = pts[j]; if (Math.hypot(q.p.x - o.p.x, q.p.y - o.p.y) < s * 1.6) { o.p = { x: o.p.x + s * 1.9, y: o.p.y }; } } });
+    g.save(); g.globalAlpha = Math.max(0.05, Math.min(1, (+L.relA || 60) / 100)); g.fillStyle = L.color;
+    for (const o of pts) { const rr = relR(o); if (rr) { g.beginPath(); g.arc(o.p.x, o.p.y, rr, 0, Math.PI * 2); g.fill(); } }
+    g.restore();
     for (const o of pts) { mark(o.t, o.p.x, o.p.y, s / 2); used.add(o.t); boxes.push({ x: o.p.x - s * 0.7, y: o.p.y - s * 0.7, w: s * 1.4, h: s * 1.4 }); }
     const many = pts.length > 60;
     if (L.lbl) {
       const fs = pt(+L.fs || 5.5); g.font = lgiFont(L, kind, fs); g.textBaseline = 'middle'; g.textAlign = 'left';
-      for (const o of pts) { if (many && /^(kreuz|rast|hpc|zoll|kep)$/.test(o.t) && !o.big) continue; if (!o.n) continue; const nm = L.caps ? o.n.toUpperCase() : o.n, x = o.p.x + s * 0.8, y = o.p.y, tw = g.measureText(nm).width, b = { x: x - mm(0.4), y: y - fs * 0.7, w: tw + mm(0.8), h: fs * 1.4 };
+      for (const o of pts) { if (many && /^(kreuz|rast|hpc|zoll|kep)$/.test(o.t) && !o.big) continue; if (!o.n) continue; const n0 = L.ton && o.ton ? o.n + ' · ' + fmtTon(o.ton) : o.n, nm = L.caps ? n0.toUpperCase() : n0, x = o.p.x + Math.max(s * 0.8, relR(o) + s * 0.15), y = o.p.y, tw = g.measureText(nm).width, b = { x: x - mm(0.4), y: y - fs * 0.7, w: tw + mm(0.8), h: fs * 1.4 };
         if (boxes.some(q => q.x < b.x + b.w && b.x < q.x + q.w && q.y < b.y + b.h && b.y < q.y + q.h && !(q.x === o.p.x - s * 0.7 && q.y === o.p.y - s * 0.7))) continue;
         if (L.halo !== false) { g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = mm(0.8); g.strokeText(nm, x, y); }
         g.fillStyle = L.fcol || L.color; g.fillText(nm, x, y); boxes.push(b); }
@@ -2714,6 +2729,9 @@ return maplibregl$1;
     ['LUX', 'Luxemburg', 49.6233, 6.2044], ['AMS', 'Amsterdam', 52.3105, 4.7683, 1], ['PRG', 'Prag', 50.1008, 14.2600]
   ];
   // Logistik (Auswahl, Stand 12/2026): Flughäfen mit nennenswertem Frachtumschlag (Codes aus AIRPORTS), KV-Terminals Straße/Schiene, Binnen- und Seehäfen – Name, Breite, Länge
+  // Luftfrachtaufkommen 2025 in Tonnen (ADV, veröffentlicht über Logistik Heute) – Relevanzkreis im Logistiknetz; übrige ohne Angabe
+  const CARGO_T = { FRA: 2071665, LEJ: 1391681, CGN: 842377, MUC: 347240, HHN: 106640, BER: 52293, DUS: 37317, STR: 34597, HAM: 31418, HAJ: 23196 };
+  const TON_SRC = { ap: 'ADV 2025' };
   const CARGO_AP = ['FRA', 'LEJ', 'CGN', 'MUC', 'HHN', 'BER', 'HAJ', 'NUE', 'HAM', 'DUS', 'STR'];
   const KV_TERM = [
     ['KV-Terminal München-Riem', 48.1395, 11.6905], ['KV-Terminal Nürnberg Hafen', 49.4005, 11.0500], ['KV-Terminal Regensburg', 49.0310, 12.1370], ['KV-Terminal Ulm-Dornstadt', 48.4680, 9.9480],
@@ -4496,6 +4514,11 @@ return maplibregl$1;
         <label class="f">Größe (mm)<input type="number" data-lg="size" min="1" max="6" step="0.2"></label>
         <label class="f">Farbe<button class="sw" data-lg="color" aria-label="Farbe Logistik-Zeichen"></button></label>
       </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" data-lg="rel"> Relevanz nach Umschlag (Kreis)</label>
+        <label class="f">Deckkraft Kreis (%)<input type="number" data-lg="relA" min="10" max="100" step="5"></label>
+      </div>
+      <div class="row"><label class="check"><input type="checkbox" data-lg="ton"> Umschlag beim Namen</label></div>
       <p class="hint" style="margin:6px 0 2px"><b>Schrift der Namen und Legende</b></p>
       <div class="row">
         <label class="f">Schriftart<select data-lg="font">${FONT_OPTS}</select></label>
@@ -4726,7 +4749,7 @@ return maplibregl$1;
       if (el.classList.contains('sw')) { const cur = () => L()[key] || L().color; swatchBtn(el, cur, col => { L()[key] = col; el.style.background = col; saveS(); repaint(); }, el.closest('.row')); el.style.background = cur(); return; }
       if (el.type === 'checkbox') el.checked = key === 'halo' ? L()[key] !== false : !!L()[key]; else el.value = String(L()[key] ?? '');
       el.onchange = () => { const v = el.value;
-        L()[key] = el.type === 'checkbox' ? el.checked : key === 'font' ? v : key === 'fw' ? +v : key === 'fs' ? Math.min(14, Math.max(3, +v || 5.5)) : Math.min(6, Math.max(1, +v || 2.4));
+        L()[key] = el.type === 'checkbox' ? el.checked : key === 'font' ? v : key === 'fw' ? +v : key === 'fs' ? Math.min(14, Math.max(3, +v || 5.5)) : key === 'relA' ? Math.min(100, Math.max(10, +v || 60)) : Math.min(6, Math.max(1, +v || 2.4));
         saveS(); repaint(); };
     });
   }
