@@ -2569,7 +2569,7 @@ return maplibregl$1;
     return ISO[key];
   }
   // Grenzen des freien Routing-Dienstes (FOSSGIS Valhalla, Standardwerte): Zeit in Minuten ohne Verkehrszuschlag, Strecke in km
-  const ISO_LIM = { min: 120, km: 200 };
+  const ISO_LIM = { min: 60, km: 100 };   // Grenzen des FOSSGIS-Servers laut Julius' Routing-Prüfung 5.12.: „Exceeded max time: 60“ / „max distance: 100“
   // Lkw: der freie Dienst rechnet das Lkw-Profil nicht zuverlässig → Pkw-Straßennetz, Fahrzeit ×1,25 (Lkw ≤ 80 km/h auf der Autobahn, langsamer auf Landstraßen); Strecken-Stufen unverändert
   const LKW_F = 1.25;
   const mercY = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)), unMercY = y => (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI;
@@ -2712,10 +2712,13 @@ return maplibregl$1;
         return got;
       };
       const vDown = Date.now() - VAL_DOWN < 600e3;
-      let feats = vDown ? [] : await run({}), alt = '', src = 'val';
+      let feats = [], alt = '', src = 'val';
+      // Liegt eine Stufe über der Grenze des Servers, rechnet ATLAS alle Stufen selbst aus dem Straßennetz (Julius 5.12.: hochgerechnete Zonen folgten nicht den Autobahnen)
+      if (mins.some(over)) { try { feats = await tileIso(kind, mins.filter(m => km ? m <= 320 : true), { md, km, f }); if (feats.length) src = 'tiles'; } catch (e) { errs.push('Kartendaten: ' + e.message); } }
+      if (!feats.length && !vDown) feats = await run({});
       if (!feats.length && errs.some(x => /nicht erreichbar|keine Antwort| 50\d/.test(x))) VAL_DOWN = Date.now();
       // Eigene Berechnung aus den Kartendaten – alle Stufen, auch über der Grenze des Routing-Servers
-      if (!feats.length) { try { feats = await tileIso(kind, mins.filter(m => km ? m <= 320 : true), { md, km, f }); if (feats.length) { src = 'tiles'; alt = ''; } }
+      if (!feats.length && src !== 'tiles') { try { feats = await tileIso(kind, mins.filter(m => km ? m <= 320 : true), { md, km, f }); if (feats.length) { src = 'tiles'; alt = ''; } }
         catch (e) { errs.push('Kartendaten: ' + e.message); } }
       // Rückfall (Julius 5.12.: Zonen-Dienst „nicht erreichbar“): Strahlen-Verfahren über die Fahrzeit-Matrix – dieselbe, die die Verkehrsanbindung nutzt
       if (!feats.length && real.length) { try { feats = await isoMatrix(kind, real, { md, km, f, errs }); if (feats.length) { alt = 'Zonen aus Einzelfahrzeiten in 24 Richtungen angenähert'; src = 'mx'; } } catch (e) { errs.push('Matrix: ' + e.message); } }
@@ -2750,7 +2753,7 @@ return maplibregl$1;
     const luft = zkm(kind) ? 'Kreise nach Luftlinie mit dem gewählten Radius.'
       : 'Kreise nach Luftlinie: 10 min ≈ ' + Math.round(10 * zSpeed(kind)).toLocaleString('de-DE') + ' m.';
     el.textContent = !c.on || !zOn(kind).length ? 'Stufen wählen, um Zonen zu zeigen.' : !e ? luft : ({
-      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + (e.src === 'tiles' ? ' – von ATLAS selbst aus den Straßen der Kartendaten berechnet (Routing-Server nicht erreichbar).' : e.src === 'mx' ? '.' : ' (Routing: FOSSGIS Valhalla).')
+      ok: 'Zonen entlang des ' + ({ walk: 'Fußwegenetzes', bike: 'Radwegenetzes', drive: 'Straßennetzes', truck: 'Straßennetzes für Lkw' })[c.mode] + (zkm(kind) ? ' als Wegstrecke' : '') + (e.src === 'tiles' ? ' – von ATLAS selbst aus dem Straßennetz der Kartendaten berechnet (der Routing-Server rechnet nur bis 60 min bzw. 100 km).' : e.src === 'mx' ? '.' : ' (Routing: FOSSGIS Valhalla).')
         + (Z(kind).mode === 'truck' && !zkm(kind) ? (e.src === 'tiles' ? ' Lkw-Tempo: Autobahn 80, Bundesstraße 70, Landstraße 55–60 km/h.' : ' Lkw-Zonen: Straßennetz wie Pkw, Fahrzeiten um 25 % verlängert (Lkw-Tempo).') : '')
         + (e.est && e.est.length ? ' Stufen ' + e.est.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' liegen über der Reichweite des freien Routing-Dienstes (ca. 2 h bzw. 200 km) – hochgerechnet aus der größten gerechneten Zone, mit „≈“ beschriftet.' : '')
         + (e.miss && e.miss.length ? ' Stufen ' + e.miss.map(m => zTxt(kind, m).toLowerCase()).join(', ') + ' rechnet der Routing-Dienst nicht so weit – dafür Kreise nach Luftlinie' + (c.mode === 'truck' || zkm(kind) ? ' (Umwegfaktor 1,25)' : '') + '.' : ''),
@@ -2891,10 +2894,11 @@ return maplibregl$1;
       const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k;
         if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
       const dP = i => Math.hypot((X[i] - P.lon) * 111.32 * cl, (Y[i] - P.lat) * 110.54);
-      const near = []; for (let i = 0; i < n; i++) { const d = dP(i); if (d < 3) near.push([d, i]); }
+      const nearR = walk || z >= 12 ? 3 : z >= 10 ? 8 : 20;   // bei kleinen Maßstäben enthalten die Kacheln nur Hauptstraßen
+      const near = []; for (let i = 0; i < n; i++) { const d = dP(i); if (d < nearR) near.push([d, i]); }
       near.sort((a, b) => a[0] - b[0]);
-      if (!near.length) throw new Error('keine Straße in 3 km');
-      for (const [d, i] of near.slice(0, 8)) { const c = km ? d : d / (walk ? vw : 30) * 60; if (c < cost[i]) { cost[i] = c; dist[i] = d; push(c, i); } }
+      if (!near.length) throw new Error('keine Straße in ' + nearR + ' km');
+      for (const [d, i] of near.slice(0, 8)) { const c = km ? d * 1.3 : d * 1.3 / (walk ? vw : 50) * 60; if (c < cost[i]) { cost[i] = c; dist[i] = d; push(c, i); } }
       const LIM = Math.max(...mins.map(lim));
       while (heap.length) { const [c, i] = pop(); if (c > cost[i]) continue; if (c > LIM) break;
         const A = adj[i]; for (let k = 0; k < A.length; k += 3) { const j = A[k], cj = c + A[k + 1]; if (cj < cost[j]) { cost[j] = cj; dist[j] = dist[i] + A[k + 2]; push(cj, j); } } }
