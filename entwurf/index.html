@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 23:55</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 5.12. 23:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -8061,7 +8061,7 @@ return maplibregl$1;
     const accEmpty = (t, what) => `<table class="dacc"><tr><th class="g">${t}</th><th>Entfernung</th><th>Bestes Verkehrsmittel</th><th>Bewertung</th></tr><tr><td colspan="4" class="accna">${what} konnten nicht ermittelt werden – Kartendienst (OpenStreetMap/Routing) gerade nicht erreichbar. Später neu berechnen.</td></tr></table>`;
     const NETS = 'Strecken über das Straßennetz (OSRM/Valhalla), Nummern wie in der Karte · Lkw-Fahrzeit = Pkw-Fahrzeit mit üblichem Verkehr × 1,25 (Lkw höchstens 80 km/h) · Luftl. = Routing nicht verfügbar';
     if (asset === 'logistik') {   // Julius 5.12.: eigene Seite Verkehrsanbindung (Karte 182 × 182 mm), in der Makrolage stattdessen Unternehmen und Cluster im Umkreis 100 km
-      const nt = netTable(accRows('logistik')); SEC.net.push({ h: secH('', 'Verkehrsanbindung', 'Logistiknetz und nächste Verkehrsknoten') + dosFigHtml('net') + `<div class="dmikt dmak">${nt || accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div><div class="tsrc">${NETS}</div>`, brk: true });
+      const nt = netTable(accRows('logistik')); SEC.net.push({ h: secH('', 'Verkehrsanbindung', 'Logistiknetz und nächste Verkehrsknoten') + dosFigHtml('net') + netTiles() + `<div class="dmikt dmak">${nt || accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div><div class="tsrc">${NETS}</div>`, brk: true });
       SEC.mak.push({ h: bigTable100() });
     }
     else if (!accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div>` });
@@ -8468,7 +8468,7 @@ return maplibregl$1;
     ov:  { kind: 'mk', st: DST_TITEL, sc: 30000, w: 182, h: 74, rings: [500, 1000], rc: '#14284B', dot: true, cap: 'Projektstandort' },
     mak: { kind: 'mi', st: DST_MAKRO, sc: 75000, w: 182, h: 72, rings: [1000, 3000], rc: '#6E747A', places: true, cap: 'Makrolage · Städte und Stadtteile' },
     mik: { kind: 'mk', st: DST_MIKRO, sc: 15000, w: 182, h: 84, rings: [250, 500], rc: '#6E747A', bld: true, map: true, cap: 'Funktionen im Umfeld · nächstgelegene Einrichtung weiß umrandet' },
-    net: { kind: 'ov', st: DST_NET, sc: 4000000, w: 182, h: 182, rings: [100000, 200000], rc: '#6E747A', lgi: true, cap: 'Logistiknetz · blaue Flächen: Reichweite Lkw über das Straßennetz · Nummern wie in der Tabelle' }
+    net: { kind: 'ov', st: DST_NET, sc: 4000000, w: 182, h: 150, rings: [100000, 200000], rc: '#6E747A', lgi: true, cap: 'Logistiknetz · blaue Flächen: Reichweite Lkw über das Straßennetz · Nummern wie in der Tabelle' }
   };
   // Gewerbe: größere Ausschnitte und Maßstabskreise je Nutzung (Julius 1.12.2026); Wohnen wie oben
   const DOSA = {
@@ -8957,6 +8957,19 @@ return maplibregl$1;
     for (const o of L.list || []) if (o.t === 'Lager und Logistik' && o.d <= 10000 && !/locker|packstation|paketshop|paketbox|klinik/i.test(o.n)) S.add(w1(o.n));
     for (const g of gsNear(10)) if (/logist|fracht|paket|post/i.test(g.br || '')) S.add(w1(g.n));
     return S.size; }
+  // Logistik, Seite Verkehrsanbindung (Julius 5.12. 23:15): vier Kennzahlen zwischen Karte und Tabelle
+  function netTiles() {
+    const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`, no = '<div class="mbox none"></div>';
+    const hm = m => m < 60 ? [String(Math.round(m)), 'min'] : [Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0'), 'h'];
+    const pr = popWithin(240), K = P.kpiList || [], fast = k => K.filter(a => a.key === k && a.min != null).sort((a, b) => a.min - b.min)[0];
+    const as = fast('as'), sx = fast('sx'), A = sx && (!as || sx.min < as.min) ? sx : as;
+    const mu = SF.multi(), lg = lgDens();
+    const t1 = pr ? box(fmtN(pr / 1e6, 1, ''), 'Mio. EW', 'In Lkw-Reichweite', 'rund 300 km Straße · nur Deutschland') : no;
+    const t2 = A ? (h => box(h[0], h[1], A.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut(A.label.replace(/^(Autobahn|Schnellstraße|Bundesstraße) /, ''), 28)) + ' · ' + fmtN(A.km, A.km < 10 ? 1 : 0, 'km') + ' · Lkw'))(hm(A.min * LKW_F)) : no;
+    const t3 = mu ? box(mu.val.replace(/^\S+ /, ''), '', mu.val.split(' ')[0], 'bester multimodaler Knoten') : no;
+    const t4 = lg != null ? box(String(lg), '', 'Logistikbetriebe', 'im Umkreis 10 km · OSM, Ortssuche') : no;
+    return `<div class="mtiles ntiles">${t1}${t2}${t3}${t4}</div>`;
+  }
   async function gsData() { if (GS) return GS;
     try { const r = await fetch(ZBASE.replace(/zensus\/$/, '') + 'grossstandorte.json'); GS = r.ok ? await r.json() : { gs: [] }; } catch (e) { GS = { gs: [] }; }
     renderKz(); return GS; }
