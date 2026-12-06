@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 6.12. 22:05</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 6.12. 22:20</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -6566,6 +6566,18 @@ return maplibregl$1;
       return Object.assign({}, best, { val: nm + ' ' + best.val, ref: 'bester Knoten zählt · ' + best.ref }); },
     popR: (f) => { const v = popWithin(f.km); if (!(v > 0)) return null; const p = 100 * Math.max(0, Math.min(1, Math.log(v / f.lo) / Math.log(f.hi / f.lo)));
       return { p, val: fmtN(v / 1e6, 1, 'Mio. EW'), ref: 'Luftlinie ' + f.km + ' km ≈ ' + Math.round(f.km * 1.25) + ' km Straße · null bis ' + fmtN(f.lo / 1e6, 0, '') + ' Mio., voll ab ' + fmtN(f.hi / 1e6, 0, 'Mio.'), src: 'Zensus 2022, nur Deutschland' }; },
+    // Julius 6.12. 22:07: Logistik = Erreichbarkeit vieler Menschen und Märkte – regional (Umkreis 50 km) ODER überregional (Lkw-Reichweite), das Bessere zählt
+    mreach: () => { const nat = popWithin(240), Rr = P.kz && P.kz.r50, reg = Rr && Rr.p;
+      const sc = (v, lo, hi) => v > 0 ? 100 * Math.max(0, Math.min(1, Math.log(v / lo) / Math.log(hi / lo))) : null;
+      const pn = sc(nat, 15e6, 45e6), pr = sc(reg, 600000, 6000000); if (pn == null && pr == null) return null;
+      const natB = pn != null && (pr == null || pn >= pr);
+      return { p: Math.max(pn || 0, pr || 0), val: (natB ? 'überregional: ' : 'regional: ') + (natB ? fmtN(nat / 1e6, 1, 'Mio. EW in Lkw-Reichweite') : fmtN(reg / 1e6, 1, 'Mio. EW im Umkreis 50 km')),
+        ref: 'das Bessere zählt · Lkw-Reichweite (≈ 300 km Straße) null bis 15 Mio., voll ab 45 Mio. · Umkreis 50 km null bis 0,6 Mio., voll ab 6 Mio.', src: 'Zensus 2022, nur Deutschland' }; },
+    // Logistikbesatz des Kreises: Anteil der Unternehmen in Verkehr und Lagerei (WZ H) gegen Deutschland – amtlich, unabhängig von der OSM-Pflege
+    lbes: () => { const T = rgT('demo'), a = P.kz && P.kz.ink && P.kz.ink.ags; if (!T || !a) return null; const y = rgLastY(T.de), K = (T.k[a] || {})[y], D = T.de[y];
+      if (!K || !D || !K['UNT002|INSGESAMT'] || K['UNT002|WZ08-H|INSGESAMT'] == null) return null;
+      const s = K['UNT002|WZ08-H|INSGESAMT'] / K['UNT002|INSGESAMT'], sd = D['UNT002|WZ08-H|INSGESAMT'] / D['UNT002|INSGESAMT'], q = s / sd;
+      return { p: 100 * Math.max(0, Math.min(1, (q - 0.7) / 0.9)), val: fmtN(s * 100, 1, '%') + ' der Unternehmen (DE ' + fmtN(sd * 100, 1, '%') + ')', ref: 'Verkehr und Lagerei, Anteil gegen Deutschland: 70 % null, 160 % voll', src: 'Unternehmensregister ' + y + ', Kreis' }; },
     lgdens: () => { const n = lgDens(); if (n == null) return null; const p = n <= 2 ? 0 : 100 * Math.min(1, Math.log(n / 2) / Math.log(25 / 2));
       return { p, val: n + ' Logistikbetriebe', ref: 'Umkreis 10 km · null bis 2, voll ab 25', src: 'OpenStreetMap-Mitwirkende, Ortssuche, ATLAS-Großstandorte' }; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
@@ -6685,10 +6697,11 @@ return maplibregl$1;
     ],
     logistik: [
       // Julius 5.12. 23:02: bester Knoten zählt (Seehafen nicht mehr einzeln), Absatzmarkt über Lkw-Reichweite, neues Thema Logistikstandort
-      { n: 'Verkehrsinfrastruktur', w: 45, f: [{ t: 'fern', w: 2, g: 3, z: 12, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', via: true, w: 2.5, n: 'Autobahnkreuz' }, { t: 'multi', w: 2.5, n: 'Multimodaler Knoten' }] },
-      { n: 'Logistikstandort', w: 20, f: [{ t: 'lgdens', w: 2, n: 'Logistikumfeld (10 km)' }, { t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
-      { n: 'Arbeitskräfte', w: 20, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
-      { n: 'Absatzmarkt', w: 15, f: [{ t: 'pop', k: 'r50', lo: 600000, hi: 6000000, n: 'Einwohner im Umkreis 50 km' }, { t: 'korr', n: 'Lage zwischen Ballungsräumen' }] }   // Julius 5.12. 23:41: Einwohner in Lkw-Reichweite nur Information (Kachel), zählt nicht
+      // Julius 6.12. 22:07 (Bad Hersfeld 41): Marktreichweite zuerst – regional oder überregional; Multimodalität bleibt in der Verkehrsinfrastruktur
+      { n: 'Marktreichweite', w: 45, f: [{ t: 'mreach', w: 3, n: 'Einwohner erreichbar (regional oder überregional)' }, { t: 'korr', n: 'Lage zwischen Ballungsräumen' }] },
+      { n: 'Verkehrsinfrastruktur', w: 30, f: [{ t: 'fern', w: 2, g: 3, z: 12, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', via: true, w: 2.5, n: 'Autobahnkreuz' }, { t: 'multi', w: 2.5, n: 'Multimodaler Knoten' }] },
+      { n: 'Logistikstandort', w: 15, f: [{ t: 'lbes', w: 2, n: 'Logistikbesatz (Kreis)' }, { t: 'lgdens', n: 'Logistikbetriebe (10 km)' }, { t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
+      { n: 'Arbeitskräfte', w: 10, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] }
     ],
     fue: [   // Julius 3.12.: Cluster und Nähe zu Hochschulen/Forschung (Fraunhofer, Max-Planck …) zählen mehr als Zentralität; Anbindung und Mikrolage wie Büro
       { n: 'Cluster & Forschungsumfeld', w: 35, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }, { t: 'gs', w: 1.5, n: 'Prägender Großstandort' }] },
