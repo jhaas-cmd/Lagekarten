@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 6.12. 22:25</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 6.12. 22:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -6701,7 +6701,7 @@ return maplibregl$1;
       { n: 'Marktreichweite', w: 45, f: [{ t: 'mreach', w: 3, n: 'Einwohner erreichbar (regional oder überregional)' }, { t: 'korr', n: 'Lage zwischen Ballungsräumen' }] },
       { n: 'Verkehrsinfrastruktur', w: 30, f: [{ t: 'fern', w: 2, g: 3, z: 12, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', via: true, w: 2.5, n: 'Autobahnkreuz' }, { t: 'multi', w: 2.5, n: 'Multimodaler Knoten' }] },
       { n: 'Logistikstandort', w: 15, f: [{ t: 'lbes', w: 2, n: 'Logistikbesatz (Kreis)' }, { t: 'lgdens', n: 'Logistikbetriebe (10 km)' }, { t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
-      { n: 'Arbeitskräfte', w: 10, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] }
+      { n: 'Arbeitskräfte', w: 10, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }, { t: 'mik', id: 'opv', u: [400, 1500], l: [800, 3000], n: 'ÖPNV-Halt (Beschäftigte)' }] }
     ],
     fue: [   // Julius 3.12.: Cluster und Nähe zu Hochschulen/Forschung (Fraunhofer, Max-Planck …) zählen mehr als Zentralität; Anbindung und Mikrolage wie Büro
       { n: 'Cluster & Forschungsumfeld', w: 35, f: [{ t: 'wiss', k: 'c', w: 3, n: 'Cluster oder Forschung' }, { t: 'wiss', k: 'f', w: 2, n: 'Forschungseinrichtung' }, { t: 'wiss', k: 'h', w: 2, n: 'Hochschule' }, { t: 'wiss', k: 'n', n: 'Einrichtungen bis 3 km' }, { t: 'gs', w: 1.5, n: 'Prägender Großstandort' }] },
@@ -8249,7 +8249,7 @@ return maplibregl$1;
       const M = MIK[id], d = id === 'opv' ? opvD() : infraD(id);
       if (d == null) { const E = id === 'opv' ? (I.bahn || {}) : (I[id] || {}); if (E.far) out.push({ g: 'n', id, n: M.n, nm: '', dist: 'über ' + fmtK(E.far), bm: { m: '–', t: null }, p: 0 });
         else if (E.unk) out.push({ g: 'n', id, n: M.n, nm: '', dist: 'nicht ermittelt', bm: { m: '–', t: null }, p: null }); continue; }
-      const [full, zero] = urb ? M.u : M.l, p = ptsDist(d, full, zero), bm = bestMode(d * 1.3, null, null);
+      const [full, zero] = urb ? M.u : M.l, p = asset === 'logistik' && id !== 'opv' ? null : ptsDist(d, full, zero), bm = bestMode(d * 1.3, null, null);
       out.push({ g: 'n', id, n: M.n, nm: id === 'opv' ? opNm() : (I[id] || {}).nm || '', dist: fmtK(d), bm, p });
     }
     const opv = opvD();
