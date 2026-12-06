@@ -623,3 +623,7 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Einwohner in Lkw-Reichweite nur noch Information (Kachel), Absatzmarkt = Einwohner 50 km. Logistikbetriebe-Skala unverändert.
 - Schwächen ab ≤ 45 Punkten (vorher 35), alle Nutzungen.
 - Zur Diskussion: Lage zwischen Ballungsräumen (Leipheim zwischen München und Stuttgart) als Faktor.
+## Logistik nach Dossier Keferloh (Julius 6.12.2026, 21:35 – 76 Punkte „zu gut“)
+- Autobahn wieder strenger und stärker: `fern` bei Logistik Gewicht 2, Straßen-km voll bis 3 km, null ab 12 km (`f.g`/`f.z` in `SF.anb`). Keferloh: Anschlussstelle 10 km über Landstraße.
+- Autobahnkreuz zählt höchstens so nah wie die nächste Auffahrt (`via: true` → Entfernung = max(Kreuz, Anschlussstelle/Schnellstraße), Wert „… (über die Anschlussstelle)“).
+- Neuer Faktor „Lage zwischen Ballungsräumen“ (`SF.korr`, Absatzmarkt neben Einwohner 50 km – Julius: daneben, Ulm/Augsburg zählen mit): Paare von Großstädten ≥ 100.000 EW (`CITIES`, auch Ausland), beide 8–150 km entfernt; Umweg über den Standort ≤ 5 % voll, ab 25 % null; je Seite Gewicht min(1, (EW/500.000)/(km/80)), schwächere Seite zählt. Offline: Leipheim 100 (München–Stuttgart), Schkeuditz 100 (Leipzig–Halle), Duisburg 100, Emmering 100 (München–Augsburg), Bad Mergentheim 78, Karlsruhe 65, Keferloh 23.
