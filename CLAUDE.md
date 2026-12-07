@@ -647,3 +647,4 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Faktor „Logistikregion“ (`SF.lreg`, `LREG`, `lregNear`): `daten/logistikregionen.json` (27 Regionen, Entwurf nach Branchenrankings – von Julius zu prüfen; {n, ort, lat, lon, r}); in der Region 100, bis 25 km außerhalb abnehmend (höchstens 60). Lädt in `renderKz` nur bei Logistik.
 - Beide im Thema Logistikstandort (je ×1,5); Gewichte der Themen unverändert (45/30/15/10). Offline: Duisburg 100/100 · Schkeuditz 100/100 · Nürnberg Hafen 50/100 · Bad Hersfeld 0/100 · Leipheim 40/100 · Giengen 33/36 · Keferloh 50/100 · Regen 0/0.
 - Routing ausgefallen (`P.kpiAt.rf`): Verkehrsanbindung gilt nach 3 min (statt 15) als veraltet, und ATLAS versucht es nach gut 3 min selbst noch einmal, solange das Lagedossier offen ist.
+- Julius 7.12. 10:48: Gewichte Logistik jetzt Marktreichweite 40 · Verkehrsinfrastruktur 30 · Logistikstandort 20 · Arbeitskräfte 10.
