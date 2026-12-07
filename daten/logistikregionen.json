@@ -1,195 +1,203 @@
 {
-"quelle": "ATLAS-Liste Logistikregionen (Entwurf 7.12.2026, nach gängigen Branchenrankings – von Julius zu prüfen)",
+"quelle": "24 Top-Logistikregionen nach Fraunhofer SCS (wie im Logivest-Seismograph 2025/26); Top 7 = Märkte Berlin, Düsseldorf, Frankfurt, Hamburg, Köln, München, Stuttgart; Spezialregion = Vorschlag ATLAS (Gateway-Funktion), von Julius zu prüfen; Mitte und Radius genähert",
 "stand": "2026-12",
+"kat": {
+"top7": "Top-7-Region",
+"sek": "Sekundärmarkt",
+"spez": "Spezialregion"
+},
 "lr": [
 {
-"n": "Rhein-Ruhr West / Duisburg–Niederrhein",
-"ort": "Duisburg",
-"lat": 51.43,
-"lon": 6.72,
-"r": 28
-},
-{
-"n": "Niederrhein / Venlo-Korridor",
-"ort": "Kempen–Venlo",
+"n": "Duisburg/Niederrhein",
+"k": "top7",
 "lat": 51.4,
-"lon": 6.3,
-"r": 20
+"lon": 6.7,
+"r": 30,
+"note": "Düsseldorf als Top-7-Markt"
 },
 {
-"n": "Östliches Ruhrgebiet / Dortmund–Unna–Hamm",
-"ort": "Dortmund",
-"lat": 51.56,
-"lon": 7.62,
-"r": 25
-},
-{
-"n": "Köln / Bonn",
-"ort": "Köln",
+"n": "Kölner Bucht",
+"k": "top7",
 "lat": 50.9,
-"lon": 7.0,
-"r": 25
+"lon": 6.95,
+"r": 30,
+"note": ""
 },
 {
-"n": "Rhein-Main / Frankfurt",
-"ort": "Frankfurt am Main",
-"lat": 50.04,
-"lon": 8.6,
-"r": 30
-},
-{
-"n": "Rhein-Neckar",
-"ort": "Mannheim",
-"lat": 49.45,
-"lon": 8.5,
-"r": 25
-},
-{
-"n": "Mittlerer Oberrhein / Karlsruhe",
-"ort": "Karlsruhe",
-"lat": 49.0,
-"lon": 8.4,
-"r": 20
-},
-{
-"n": "Stuttgart",
-"ort": "Stuttgart",
-"lat": 48.8,
-"lon": 9.2,
-"r": 25
-},
-{
-"n": "Ulm / Neu-Ulm",
-"ort": "Ulm",
+"n": "Schwaben",
+"k": "sek",
 "lat": 48.4,
-"lon": 10.0,
-"r": 20
+"lon": 10.55,
+"r": 40,
+"note": "Augsburg–Ulm"
 },
 {
-"n": "Augsburg",
-"ort": "Augsburg",
-"lat": 48.37,
-"lon": 10.9,
-"r": 20
-},
-{
-"n": "München",
-"ort": "München",
-"lat": 48.2,
-"lon": 11.62,
-"r": 30
-},
-{
-"n": "Ingolstadt",
-"ort": "Ingolstadt",
-"lat": 48.76,
-"lon": 11.42,
-"r": 15
-},
-{
-"n": "Regensburg",
-"ort": "Regensburg",
-"lat": 49.0,
-"lon": 12.1,
-"r": 20
-},
-{
-"n": "Nürnberg",
-"ort": "Nürnberg",
-"lat": 49.45,
-"lon": 11.05,
-"r": 25
-},
-{
-"n": "Mainfranken / Würzburg–Schweinfurt",
-"ort": "Würzburg",
-"lat": 49.85,
-"lon": 10.05,
-"r": 25
-},
-{
-"n": "Nordhessen / Kassel–Bad Hersfeld",
-"ort": "Kassel–Bad Hersfeld",
-"lat": 51.08,
-"lon": 9.6,
-"r": 35
-},
-{
-"n": "Erfurt / Thüringer Kreuz",
-"ort": "Erfurt",
-"lat": 50.9,
-"lon": 10.9,
-"r": 30
-},
-{
-"n": "Leipzig / Halle",
-"ort": "Leipzig–Halle",
-"lat": 51.42,
-"lon": 12.2,
-"r": 30
-},
-{
-"n": "Dresden",
-"ort": "Dresden",
-"lat": 51.05,
-"lon": 13.75,
-"r": 20
-},
-{
-"n": "Magdeburg",
-"ort": "Magdeburg",
-"lat": 52.1,
-"lon": 11.6,
-"r": 20
-},
-{
-"n": "Berlin / Brandenburg",
-"ort": "Berlin",
+"n": "Berlin/Brandenburg",
+"k": "top7",
 "lat": 52.45,
 "lon": 13.4,
-"r": 35
+"r": 40,
+"note": ""
 },
 {
-"n": "Hannover / Braunschweig",
-"ort": "Hannover",
-"lat": 52.35,
-"lon": 9.95,
-"r": 30
+"n": "Hannover",
+"k": "sek",
+"lat": 52.37,
+"lon": 9.8,
+"r": 35,
+"note": ""
 },
 {
-"n": "Ostwestfalen-Lippe",
-"ort": "Bielefeld–Gütersloh",
-"lat": 51.95,
-"lon": 8.45,
-"r": 25
+"n": "Mitte D",
+"k": "spez",
+"lat": 50.9,
+"lon": 9.65,
+"r": 45,
+"note": "Bad Hersfeld–Kassel–Fulda, Distribution in der Mitte Deutschlands"
 },
 {
-"n": "Osnabrück / Münsterland",
-"ort": "Osnabrück",
-"lat": 52.25,
-"lon": 7.9,
-"r": 25
+"n": "Östliches Ruhrgebiet",
+"k": "sek",
+"lat": 51.55,
+"lon": 7.55,
+"r": 30,
+"note": "Dortmund–Unna–Hamm"
+},
+{
+"n": "Oberrhein",
+"k": "sek",
+"lat": 48.6,
+"lon": 7.95,
+"r": 50,
+"note": "Karlsruhe–Offenburg–Freiburg"
+},
+{
+"n": "Rhein-Main",
+"k": "top7",
+"lat": 50.05,
+"lon": 8.65,
+"r": 35,
+"note": "Frankfurt"
+},
+{
+"n": "Leipzig/Halle",
+"k": "spez",
+"lat": 51.4,
+"lon": 12.2,
+"r": 35,
+"note": "Luftfracht-Drehkreuz LEJ"
+},
+{
+"n": "Münster/Osnabrück",
+"k": "sek",
+"lat": 52.1,
+"lon": 7.8,
+"r": 40,
+"note": ""
 },
 {
 "n": "Bremen",
-"ort": "Bremen",
-"lat": 53.1,
-"lon": 8.8,
-"r": 25
+"k": "spez",
+"lat": 53.2,
+"lon": 8.7,
+"r": 45,
+"note": "Seehäfen Bremen/Bremerhaven"
 },
 {
 "n": "Hamburg",
-"ort": "Hamburg",
-"lat": 53.5,
+"k": "top7",
+"lat": 53.55,
 "lon": 10.0,
-"r": 30
+"r": 40,
+"note": ""
+},
+{
+"n": "Stuttgart",
+"k": "top7",
+"lat": 48.8,
+"lon": 9.2,
+"r": 30,
+"note": ""
+},
+{
+"n": "Nürnberg",
+"k": "sek",
+"lat": 49.45,
+"lon": 11.05,
+"r": 35,
+"note": ""
+},
+{
+"n": "Rhein-Neckar",
+"k": "sek",
+"lat": 49.45,
+"lon": 8.55,
+"r": 30,
+"note": ""
+},
+{
+"n": "München",
+"k": "top7",
+"lat": 48.15,
+"lon": 11.6,
+"r": 40,
+"note": ""
+},
+{
+"n": "Würzburg/Schweinfurt",
+"k": "sek",
+"lat": 49.9,
+"lon": 10.05,
+"r": 35,
+"note": ""
+},
+{
+"n": "Erfurt",
+"k": "sek",
+"lat": 50.95,
+"lon": 10.95,
+"r": 35,
+"note": ""
+},
+{
+"n": "Koblenz",
+"k": "sek",
+"lat": 50.35,
+"lon": 7.55,
+"r": 30,
+"note": ""
 },
 {
 "n": "Saarland",
-"ort": "Saarbrücken",
-"lat": 49.3,
+"k": "sek",
+"lat": 49.35,
 "lon": 6.95,
-"r": 25
+"r": 30,
+"note": ""
+},
+{
+"n": "Dresden/Chemnitz",
+"k": "sek",
+"lat": 50.95,
+"lon": 13.3,
+"r": 50,
+"note": ""
+},
+{
+"n": "Magdeburg",
+"k": "sek",
+"lat": 52.1,
+"lon": 11.65,
+"r": 30,
+"note": ""
+},
+{
+"n": "Donau",
+"k": "sek",
+"lat": 48.85,
+"lon": 12.55,
+"r": 35,
+"note": "Regensburg–Straubing–Deggendorf"
 }
 ]
 }
