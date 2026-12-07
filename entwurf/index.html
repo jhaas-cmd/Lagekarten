@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:31</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:50</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -6163,6 +6163,8 @@ return maplibregl$1;
     { g: 'alter', n: 'Durchschnittsalter', ink: 'alt', u: 'Jahre', d: 1, assets: ['wohnen'] },
     { g: 'arbeit', n: 'Beschäftigte am Arbeitsort', ink: 'sva', u: '', d: 0, tr: true, sum: true, assets: ['buero', 'light', 'logistik', 'fue'] },
     { g: 'arbeit', n: 'Beschäftigte mit akademischem Abschluss', ink: 'akad', u: '%', d: 1, assets: ['buero', 'fue'] },
+    { g: 'arbeit', n: 'Beschäftigte mit Berufsabschluss (Wohnort)', ink: 'berufwo', u: '%', d: 1, assets: ['light', 'logistik'] },   // 7.12.2026, Facharbeiterpotenzial
+    { g: 'arbeit', n: 'Auszubildende je 1.000 Beschäftigte', ink: 'azubi', d: 1, assets: ['light', 'logistik'] },
     { g: 'arbeit', n: 'Beschäftigte unternehmensnahe Dienstleistungen', ink: 'udl', u: '%', d: 1, assets: ['buero'] },
     { g: 'arbeit', n: 'Beschäftigte IT und Naturwissenschaften', ink: 'it', u: '%', d: 1, assets: ['buero', 'fue'] },
     { g: 'arbeit', n: 'Beschäftigte wissensintensive Industrie', ink: 'wissind', u: '%', d: 1, assets: ['light', 'fue'] },
@@ -6523,7 +6525,8 @@ return maplibregl$1;
     ink: (f) => { const R = inkRaw(f.id, f.kreis); if (!R || R.v == null) return null; const Rg = regRef(f.id, R.jahr), ref = Rg ? Rg.v : R.land, rN = Rg ? 'Region' : 'Land';
       const p = f.mode === 'diff' ? ptsDiff(R.v, ref, f.span, f.dir) : ptsRel(R.v, ref, f.span, f.dir);
       const I = (INK.ind || {})[f.id] || {}, u = I.u && !/je|Verhältnis/.test(I.u) ? ' ' + I.u : '';
-      return p == null ? null : { p, val: fmtN(R.v, I.d || 0, '', f.mode === 'diff') + u, ref: ref != null ? rN + ' ' + fmtN(ref, I.d || 0, '', f.mode === 'diff') + u : '', src: 'INKAR, ' + (R.lvl || 'Kreis') }; },
+      const sg = f.mode === 'diff' && !f.abs;   // Vorzeichen nur bei Salden
+      return p == null ? null : { p, val: fmtN(R.v, I.d || 0, '', sg) + u, ref: ref != null ? rN + ' ' + fmtN(ref, I.d || 0, '', sg) + u : '', src: 'INKAR, ' + (R.lvl || 'Kreis') }; },
     trend: (f) => { const R = inkRaw(f.id), Rg = regTrend(f.id), L = Rg || landTrend(f.id); if (!R || !R.tr || !L) return null;
       return { p: ptsDiff(R.tr.p, L.p, f.span), val: (R.tr.p >= 0 ? '+' : '') + fmtN(R.tr.p, 0, '%') + ' seit ' + R.tr.y0, ref: (Rg ? 'Region ' : 'Land ') + (L.p >= 0 ? '+' : '') + fmtN(L.p, 0, '%'), src: 'INKAR, ' + R.lvl }; },
     rent: () => { const B = P.kz && P.kz.bbsr, Rg = regRef('amiete'), L = Rg ? Rg.v : landLast('amiete'); if (!B || !(B.v > 0) || !L) return null;
@@ -6755,7 +6758,7 @@ return maplibregl$1;
         { t: 'mik', id: 'opv', u: [400, 1500], l: [800, 3000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'fh', a: 30, b: 75, w: 0.5, n: 'Flughafen' }] },
       { n: 'Gewerbestandort', w: 25, f: [{ t: 'lish', w: 1.5, n: 'Industriebesatz' }, { t: 'clus', w: 1.5, n: 'Cluster' }, { t: 'gs', n: 'Prägender Großstandort' }, { t: 'gdyn', tr: true, n: 'Gewerbedynamik' }, { t: 'gfl', n: 'Gewerbeflächenanteil' }, { t: 'kmu', n: 'Mittelstand (Betriebe 10–249)' }] },
       { n: 'Flächenmarkt', w: 15, f: [{ t: 'libil', w: 2, n: 'Hallenflächenbilanz' }, { t: 'liTr', w: 1.5, tr: true, n: 'Beschäftigte Produktion' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }] },
-      { n: 'Arbeitskräfte', w: 15, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
+      { n: 'Arbeitskräfte', w: 15, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'berufwo', mode: 'diff', span: 10, abs: true, w: 1.5, n: 'Facharbeiteranteil' }, { t: 'ink', id: 'azubi', mode: 'diff', span: 10, abs: true, w: 0.5, n: 'Auszubildende' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
       { n: 'Umfeld und Erschließung', w: 15, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }, { t: 'tech', k: 'pow', w: 1.5, n: 'Stromanschluss' }, { t: 'tech', k: 'fib', w: 0.5, n: 'Glasfaser am Standort' }] }
     ],
     logistik: [
