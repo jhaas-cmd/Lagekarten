@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:50</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 22:05</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -3102,7 +3102,7 @@ return maplibregl$1;
       const refs = [];
       for (const f of map.querySourceFeatures('omt', { sourceLayer: 'transportation_name' })) if (f.properties.class === cls && f.properties.ref) pts(f.geometry).forEach(c => refs.push([c, f.properties.ref]));
       if (cls === 'trunk' && !ramps.length) return [];   // Bundesstraße ohne planfreie Anschlüsse: keine Schnellstraße
-      const src = (ramps.length ? ramps : road).map(c => [c, crow(here, c)]).filter(x => x[1] < (cls === 'trunk' ? 20 : 30)).sort((a, b) => a[1] - b[1]), pick = [];
+      const src = (ramps.length ? ramps : road).map(c => [c, crow(here, c)]).filter(x => x[1] < (cls === 'trunk' ? 20 : z === 12 ? 30 : 60)).sort((a, b) => a[1] - b[1]), pick = [];
       for (const [c] of src) { if (pick.every(p => crow(p, c) > 1.5)) pick.push(c); if (pick.length >= 3) break; }
       return pick.map(c => { const r = refs.map(x => [x[1], crow(c, x[0])]).sort((a, b) => a[1] - b[1])[0];
         const ref = r && r[1] < 3 ? String(r[0]).split(';')[0].replace(/^A\s*/, 'A ').replace(/^B\s*/, 'B ') : '';
@@ -3212,7 +3212,8 @@ return maplibregl$1;
         const ref = way ? T(way).ref.split(';')[0].replace(/^A\s*/, 'A ') : '';
         goals.push({ key: 'as', label: 'Autobahn' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
       }
-      if (!js.length) { try { let A = []; try { A = await asFromTiles(12); } catch (e) {} if (!A.length) A = await asFromTiles(11); A.forEach(g => goals.push(g)); } catch (e) { console.warn('Autobahn aus Kacheln nicht ermittelt', e.message); } }
+      var asNone = false;   // 7.12. (Salzwedel): Kacheln geladen, aber keine Autobahn im Umkreis 60 km = Befund, kein Ausfall
+      if (!js.length) { try { let A = []; try { A = await asFromTiles(12); } catch (e) {} if (!A.length) { A = await asFromTiles(11); if (!A.length) asNone = true; } A.forEach(g => goals.push(g)); } catch (e) { console.warn('Autobahn aus Kacheln nicht ermittelt', e.message); } }
       // nur Verkehrsflughäfen mit Linienverkehr (keine Sonder- und Werksflughäfen wie Oberpfaffenhofen)
       const byD = list => list.slice().sort((a, b) => crow(here, [a[3], a[2]]) - crow(here, [b[3], b[2]]));
       // Flughafen: die drei nächsten (Luftlinie) routen, der schnellste zählt (Schliersee: München statt Innsbruck)
@@ -3274,7 +3275,7 @@ return maplibregl$1;
       });
       P.kpiList = list;
       if (g0 !== KZGEN || P.lon !== here[0] || P.lat !== here[1]) return;   // 7.12.: inzwischen gewechselt → verwerfen
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: wantSx, b4: wantSx ? 3 : 0, noRail: needLg() || undefined, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined, rf: luft || undefined };
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: wantSx, b4: wantSx ? 3 : 0, noRail: needLg() || undefined, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || (!goals.some(g => g.key === 'as') && !asNone) || undefined, rf: luft || undefined, noAs: asNone || undefined };
       if (luft) { const at0 = P.kpiAt.at; setTimeout(() => { if (P.kpiAt && P.kpiAt.at === at0 && kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); }, 185e3); }   // 7.12.: Routing ausgefallen – nach gut 3 min selbst neu versuchen   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
@@ -6666,8 +6667,9 @@ return maplibregl$1;
     liTr: () => { const A = liA(), R = A && liRegion(A.ags); if (!A || A.tr == null || !R || R.tr == null) return null;
       return { p: ptsDiff(A.tr, R.tr, 6), val: (A.tr >= 0 ? '+' : '') + fmtN(A.tr, 1, '%') + ' ' + A.y0 + '–' + A.y1, ref: 'Region ' + (R.tr >= 0 ? '+' : '') + fmtN(R.tr, 1, '%'), src: 'Regionaldatenbank, Kreis' }; },
     libil: () => { const A = liA(); if (!A || A.sup == null) return null; const M = rgMed(), r = A.dem > 0 ? A.sup / A.dem : null;
-      const p = r == null ? 15 : 100 * Math.max(0, Math.min(1, 1 - Math.log(Math.max(r, 0.5) / 0.5) / Math.log(8)));
-      return { p, val: r == null ? 'Produktion schrumpft · ' + fmtN(A.sup / 1000, 0, 'Tsd. m²') + ' fertiggestellt' : fmtN(r, 2, '') + ' m² neu je m² Bedarf',
+      let p = r == null ? 15 : 100 * Math.max(0, Math.min(1, 1 - Math.log(Math.max(r, 0.5) / 0.5) / Math.log(8)));
+      if (A.shr) p = Math.min(p, 50);   // 7.12.: schrumpft die Produktion, gilt wenig Neubau nicht als Engpass – höchstens Durchschnitt
+      return { p, val: r == null ? 'Produktion schrumpft · ' + fmtN(A.sup / 1000, 0, 'Tsd. m²') + ' fertiggestellt' : fmtN(r, 2, '') + ' m² neu je m² Bedarf' + (A.shr ? ' (Produktion schrumpft, nur Ersatzbedarf)' : ''),
         ref: 'angespannt bis 0,5, Überangebot ab 4' + (M && M.liRatio ? ' · Bund ' + fmtN(M.liRatio, 1, '') : ''), src: 'Regionaldatenbank, Kreis (abgeleitet)' }; },
     gdyn: () => { const A = liA(), M = rgMed(); if (!A || A.dyn == null || !M || M.dyn == null) return null;
       return { p: ptsDiff(A.dyn, M.dyn, 0.3), val: fmtN(A.dyn, 2, '') + ' Gründungen je Aufgabe (' + A.gy0 + '–' + A.gy1 + ')', ref: 'Bund ' + fmtN(M.dyn, 2, ''), src: 'Regionaldatenbank, Gewerbeanzeigen' }; },
@@ -6702,6 +6704,7 @@ return maplibregl$1;
     fern: (f) => { const B = f.time ? SF.anbT : SF.anb, a = B(Object.assign({}, f, { key: 'as' })), x = B(Object.assign({}, f, { key: 'sx' })), xp = x && x.p != null ? x.p * 0.85 : null;
       if (xp != null && (!a || a.p == null || xp > a.p)) { const S = (P.kpiList || []).find(k => k.key === 'sx');
         return Object.assign({}, x, { p: xp, val: x.val + (S ? ' · ' + cut(S.label.replace(/ · AS .*$/, ''), 24) : ''), ref: 'Schnellstraße zählt 85 % · ' + x.ref }); }
+      if ((!a || a.p == null) && kpiOk() && P.kpiAt.noAs) return { p: 0, val: 'keine Autobahn im Umkreis 60 km', ref: f.time ? 'voll bis ' + f.a + ' min, null ab ' + f.b + ' min' : '', src: 'OpenFreeMap-Kacheln' };
       return a; },
     anb: (f) => { let km = anbKm(f.key); const A = ANB[f.key]; if (km == null || !A) return null;
       // Julius 6.12. (Keferloh): das Kreuz erreicht man nur über die Anschlussstelle – es zählt höchstens so nah wie die Auffahrt
@@ -7701,7 +7704,7 @@ return maplibregl$1;
     const GU = I.gewu, AS = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min)[0] : null, gs = gsNear(15)[0];
     const tiles = (GU ? box(fmtN(GU.share * 100, 0, ''), '%', 'Gewerbe und Industrie', 'Flächenanteil im Umkreis 1 km') : '<div class="mbox none"></div>')
       + (GU ? box(GU.dres >= 1000 ? '> 1' : fmtK(GU.dres).replace(/ (m|km)$/, ''), GU.dres >= 1000 || / km$/.test(fmtK(GU.dres)) ? 'km' : 'm', 'Abstand Wohnbebauung', 'nächste Wohnbaufläche') : '<div class="mbox none"></div>')
-      + (AS ? box(fmtN(AS.min, 0, ''), 'min', AS.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut((AS.label || '').replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(AS.km, AS.km < 10 ? 1 : 0, 'km')) : '<div class="mbox none"></div>')
+      + (AS ? box(fmtN(AS.min, 0, ''), 'min', AS.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut((AS.label || '').replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(AS.km, AS.km < 10 ? 1 : 0, 'km')) : kpiOk() && P.kpiAt.noAs ? box('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : '<div class="mbox none"></div>')
       + techTile();
     const L = umfeldList(8); let tab = '';
     if (L.length) { const td = o => `<td class="no">${o.no ? `<i>${o.no}</i>` : ''}</td><td class="nm">${esc(cut(o.nm, 34))}<small>${esc(cut(o.t, 26))}</small></td><td class="v">${o.d == null ? 'im Cluster' : fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
@@ -8283,7 +8286,7 @@ return maplibregl$1;
     if (!sc || sc.total == null) return '';
     const G = sc.gated, tp = t => t.na ? null : t.p;
     // Julius 7.12.: Routing ausgefallen (nur Luftlinie) oder Autobahn nicht gefunden → Punktzahl vorläufig, roter Hinweis
-    const KA = P.kpiAt || {}, rtx = !G && !!P.kpiAt && (KA.rf || (sc.asset !== 'wohnen' && !(P.kpiList || []).some(k => k.key === 'as')));
+    const KA = P.kpiAt || {}, rtx = !G && !!P.kpiAt && (KA.rf || (sc.asset !== 'wohnen' && !KA.noAs && !(P.kpiList || []).some(k => k.key === 'as')));
     const rows = sc.themes.map(t => `<div class="sbr"><span class="sbn">${esc(t.n)} <small>${String(t.w).replace('.', ',')} %</small></span>${ampel(tp(t), 'sbs1')}<span class="sbv">${tp(t) == null ? '–' : Math.round(t.p)}</span></div>`).join('');
     const li = (x, c) => `<li class="${c}"><i></i>${esc(x.n)} <span>${esc(x.val || '')}</span></li>`;
     return `<div class="sboard"><div class="sbtop"><div class="sbl"><div class="kick">Lagebewertung ${esc(sc.asset === 'fue' ? 'F&E' : ANAME[sc.asset])}</div><div class="idx">${G ? '–' : sc.total}<small>/ 100</small>${(sc.pot || sc.vp) && !G ? `<span class="spot" title="Aufwertungspotenzial">↗</span>` : sc.risk && !G ? `<span class="spot neg" title="Abwertungsrisiko">↘</span>` : ''}</div><div class="sblab" style="color:${G ? '#8A97AB' : scoreCol(sc.total)}">${G ? 'vorläufig' : scoreLab(sc.total) + (rtx ? ' · vorläufig' : '')}</div></div>
@@ -8339,7 +8342,8 @@ return maplibregl$1;
       out.push({ g: 'a', key: a.key, at: a.at, min: a.min, luft: a.luft, km: a.km, tt: bm.t != null ? bm.t : a.min != null ? a.min : 999, n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: accP(asset, a, A) });
     }
     // Autobahn immer aufführen (Julius 3.12.): fehlt sie (OSM-Server ausgefallen), Zeile „nicht ermittelt“ statt Weglassen
-    if (kpiOk() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push({ g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'nicht ermittelt', bm: { m: 'OSM-Dienst nicht erreichbar – später neu berechnen', t: null }, p: null });
+    if (kpiOk() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push(P.kpiAt.noAs ? { g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'über 60 km', bm: { m: 'keine Autobahn im Umkreis 60 km', t: null }, p: 0 }
+      : { g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'nicht ermittelt', bm: { m: 'OSM-Dienst nicht erreichbar – später neu berechnen', t: null }, p: null });
     // Verkehrsanbindung strikt nach Reisezeit (Julius 2.12.: sonst Flughafen Frankfurt vor Messe Stuttgart), höchstens 7 (Autobahn bleibt immer drin)
     // Schnellstraße nur, wenn sie schneller erreichbar ist als die Autobahn (Julius 5.12. 23:02)
     { const asMin = Math.min(...out.filter(r => r.key === 'as' && r.min != null).map(r => r.min)); for (let i = out.length - 1; i >= 0; i--) if (out[i].key === 'sx' && out[i].min != null && out[i].min >= asMin) out.splice(i, 1); }
@@ -8454,12 +8458,12 @@ return maplibregl$1;
         if (inC) return kt(big(cluTheme(inC), inC.br.split(/,\s*/)[0]), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
         if (PF.length) return kt(big(PF[0].nm.replace(/^.* und /, '')), '', 'Lage im Umfeld', `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
         return null; },
-      __fern: () => { const L = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min) : [], A = L[0]; if (!A) return null;
+      __fern: () => { const L = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min) : [], A = L[0]; if (!A) return kpiOk() && P.kpiAt.noAs ? kt('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : null;
         return kt(fmtN(A.min, 0, ''), 'min', A.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut(A.label.replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(A.km, A.km < 10 ? 1 : 0, 'km')); },
       __lisch: () => { const A = liA(), R = A && liRegion(A.ags); if (!A || A.sh == null) return null;
         return kt(fmtN(A.sh, 0, ''), '%', 'Industriebesatz', 'Produzierendes Gewerbe ' + A.y1 + ' · Kreis' + (R && R.sh != null ? ' · Region ' + fmtN(R.sh, 0, '%') : '')); },
       __libil: () => { const A = liA(); if (!A || A.sup == null) return null; const r = A.dem > 0 ? A.sup / A.dem : null, M = rgMed();
-        return kt(r != null ? fmtN(r, 2, '') : '–', r != null ? 'm²/m²' : '', 'Hallenflächenbilanz', r != null ? 'Neubau je m² Bedarf ' + A.y0 + '–' + (A.y1 - 1) + (M && M.liRatio ? ' · Bund ' + fmtN(M.liRatio, 1, '') : '') : 'Produktion schrumpft'); },
+        return kt(r != null ? fmtN(r, 2, '') : '–', r != null ? 'm²/m²' : '', 'Hallenflächenbilanz', r != null ? (A.shr ? 'Bedarf nur Ersatz (Produktion schrumpft) · ' : 'Neubau je m² Bedarf ') + A.y0 + '–' + (A.y1 - 1) + (M && M.liRatio ? ' · Bund ' + fmtN(M.liRatio, 1, '') : '') : 'Produktion schrumpft'); },
       __bbil: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null; if (!A || A.sup == null) return null; const r = A.dem > 0 ? A.sup / A.dem : null, M = rgMed();
         return kt(r != null ? fmtN(r, 2, '') : '–', r != null ? 'm²/m²' : '', 'Büroflächenbilanz', r != null ? 'Neubau je m² Bedarf ' + A.y0 + '–' + (A.y1 - 1) + (M && M.ratio ? ' · Bund ' + fmtN(M.ratio, 1, '') : '') : 'Bürobeschäftigte rückläufig'); },
       __bbesch: () => { const A = P.kz && P.kz.ink && P.kz.ink.ags ? gwOf(P.kz.ink.ags) : null, R = A ? gwRegion(A.ags) : null; if (!A || !A.bb0) return null; const t = (A.bb1 / A.bb0 - 1) * 100;
@@ -9318,7 +9322,7 @@ return maplibregl$1;
     return b0 ? { b0, b1, y1, y0: y1 - 5, tr: (b1 / b0 - 1) * 100 } : null; }
   // Gewerbesteuer-Hebesatz der Gemeinde; Mittel aller Gemeinden der Region und des Landes (ungewichtet)
   function hebOf() {
-    const Z = P.kz, g8 = Z && Z.ink && Z.ink.gem, ags = Z && Z.ink && Z.ink.ags; if (!g8 || !ags) return null;
+    const Z = P.kz, ags = Z && Z.ink && Z.ink.ags, g8 = (Z && Z.ink && Z.ink.gem) || (ags ? ags + '000' : null); if (!g8 || !ags) return null;   // kreisfreie Stadt: Gemeinde = Kreis + 000
     const G = RGDG[RGT.heb + '/' + g8.slice(0, 2)]; if (!G || !G[g8]) return null;
     const key = 'HBSTZ02|GWRBST', y = rgLastY(G[g8]), v = (G[g8][y] || {})[key]; if (!(v > 0)) return null;
     const kro = INK && INK.kro, code = kro && kro[ags]; let sr = 0, nr = 0, sl = 0, nl = 0;
@@ -9342,7 +9346,7 @@ return maplibregl$1;
     for (const y in gy) if (hallHas(gy[y])) out.gen[y] = hallOf(gy[y]);
     if (out.p1 && out.p0) { let su = 0, ge = 0, n = 0;
       for (let y = y0; y < y1; y++) { if (out.fert[y] != null) { su += out.fert[y]; n++; } if (out.gen[y] != null) ge += out.gen[y]; }
-      out.dem = ((out.p1 - out.p0) + ERS_HALLE * 5 * out.p1) * M2_HALLE;     // Zuwachs + Ersatz über fünf Jahre
+      out.shr = out.p1 < out.p0; out.dem = (Math.max(0, out.p1 - out.p0) + ERS_HALLE * 5 * out.p1) * M2_HALLE;     // Zuwachs + Ersatz über fünf Jahre; schrumpft die Produktion, bleibt der Ersatzbedarf (7.12.)
       if (n >= 3) { out.sup = su; out.genS = ge; out.ratio = out.dem > 0 ? su / out.dem : null; } }
     // Gewerbeanzeigen: Betriebsgründungen je Betriebsaufgabe, letzte drei Jahre
     const GA = rgT('gewa'), ga = GA && GA.k[ags];
