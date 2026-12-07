@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:40</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:31</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -1023,7 +1023,8 @@ return maplibregl$1;
     <label class="f">Suchbegriffe (je Zeile einer, Groß-/Kleinschreibung egal)<textarea id="inkKeys" rows="5" style="width:100%;font:12px/1.4 monospace"></textarea></label>
     <label class="f">Zeile muss außerdem enthalten (optional, z. B. „Kreise“ – mehrere mit Komma: eines davon genügt)<input type="text" id="inkMust" placeholder="leer = keine Einschränkung"></label>
     <div class="row"><button id="inkDef" style="font-size:11px">Suchbegriffe: breiter ATLAS-Vorschlag</button><label class="cb"><input type="checkbox" id="inkGz" checked> gepackt speichern (.gz, viel kleiner)</label></div>
-    <label class="f">INKAR-Datei (CSV)<input type="file" id="inkFile" accept=".csv,.txt"></label>
+    <label class="f">INKAR-Datei (CSV, auch gepackt .gz)<input type="file" id="inkFile" accept=".csv,.txt,.gz"></label>
+    <div class="row"><button id="inkGo" class="primary" style="font-size:12px">Mit diesen Suchbegriffen starten</button><span class="hint" style="margin:0">Nach jeder Änderung der Suchbegriffe erneut drücken.</span></div>
     <div id="inkProg" class="hint"></div>
     <pre id="inkPrev" style="max-height:180px;overflow:auto;font-size:10.5px;background:#F4F5F7;padding:6px;white-space:pre" hidden></pre>
     <div class="row" style="justify-content:flex-end"><button id="inkStop" hidden>Abbrechen</button><button id="inkSave" class="primary" disabled>Auswahl speichern</button><button id="inkClose">Schließen</button></div>
@@ -10586,7 +10587,10 @@ return maplibregl$1;
         if (e.data === 'stop') { stop = true; return; }
         const { file, keys, must, gz } = e.data, nk = keys.map(norm), mu = must.map(norm), hits = nk.map(() => 0);
         try {
-          const probe = new Uint8Array(await file.slice(0, 1 << 20).arrayBuffer());
+          const mg = new Uint8Array(await file.slice(0, 2).arrayBuffer()), isGz = mg[0] === 0x1f && mg[1] === 0x8b;
+          if (isGz && !self.DecompressionStream) throw new Error('Dieser Browser kann .gz nicht entpacken – bitte Chrome oder Edge nehmen.');
+          const rd = isGz ? file.stream().pipeThrough(new DecompressionStream('gzip')).getReader() : file.stream().getReader();
+          let first = await rd.read(); const probe = first.done ? new Uint8Array(0) : first.value.subarray(0, 1 << 20);
           let enc = 'utf-8'; try { new TextDecoder('utf-8', { fatal: true }).decode(probe.subarray(0, probe.length - 4)); } catch (x) { enc = 'windows-1252'; }
           postMessage({ t: 'head', text: new TextDecoder(enc).decode(probe.subarray(0, 4000)) });
           const te = new TextEncoder(); let gzW = null, gzBlob = null; const parts = [];
@@ -10612,16 +10616,16 @@ return maplibregl$1;
             let hit = false; for (let i = 0; i < nk.length; i++) if (l.includes(nk[i])) { hits[i]++; hit = true; }
             if (hit) { emit(line); kept++; if (prev.length < 15) prev.push(line); }
           };
-          const dec = new TextDecoder(enc), rd = file.stream().getReader(); let pend = [], read = 0;
+          const dec = new TextDecoder(enc); let pend = [], read = 0;
           for (;;) {
             if (stop) break;
-            const { done, value } = await rd.read(); if (done) break;
+            const { done, value } = first || await rd.read(); first = null; if (done) break;
             read += value.length; const txt = dec.decode(value, { stream: true });
             let s = 0, i;
             while ((i = txt.indexOf('\\n', s)) >= 0) { pend.push(txt.slice(s, i)); let ln = pend.join(''); pend = []; if (ln.endsWith('\\r')) ln = ln.slice(0, -1); take(ln); s = i + 1; }
             if (s < txt.length) pend.push(txt.slice(s));
             if (buf.length > 4e6) await flush();
-            if (Date.now() - last > 300) { last = Date.now(); postMessage({ t: 'prog', read, total: file.size, kept, size, wide }); }
+            if (Date.now() - last > 300) { last = Date.now(); postMessage({ t: 'prog', read, total: isGz ? 0 : file.size, kept, size, wide }); }
           }
           if (!stop) { const ln = pend.join('') + dec.decode(); if (ln) take(ln.replace(/\\r$/, '')); }
           await flush();
@@ -10630,8 +10634,8 @@ return maplibregl$1;
         } catch (err) { postMessage({ t: 'err', msg: err.message }); }
       };`;
     let inkW = null;
-    $('inkFile').onchange = e => {
-      const file = e.target.files[0]; if (!file) return;
+    const inkRun = () => {
+      const file = $('inkFile').files[0]; if (!file) { $('inkProg').textContent = 'Bitte zuerst die INKAR-Datei auswählen.'; return; }
       const keys = $('inkKeys').value.split('\n').map(k => k.trim()).filter(Boolean); store.set('inkKeys', keys);
       const must = $('inkMust').value.split(',').map(x => x.trim()).filter(Boolean); store.set('inkMust', $('inkMust').value);
       if (inkW) inkW.terminate();
@@ -10639,7 +10643,7 @@ return maplibregl$1;
       $('inkSave').disabled = true; inkOut = null; $('inkStop').hidden = false; $('inkProg').textContent = 'wird gelesen …';
       inkW.onmessage = ({ data: m }) => {
         if (m.t === 'head') { $('inkPrev').textContent = 'Anfang der Datei:\n' + m.text.split(/\r?\n/).slice(0, 8).map(l => l.slice(0, 400)).join('\n'); $('inkPrev').hidden = false; }
-        else if (m.t === 'prog') $('inkProg').textContent = `gelesen ${Math.round(m.read / 1048576)} von ${Math.round(m.total / 1048576)} MB · ${m.kept.toLocaleString('de-DE')} Zeilen behalten (${(m.size / 1048576).toFixed(0)} MB ungepackt)${m.wide ? ' · Aufbau: Indikatoren in Spalten' : ''}`;
+        else if (m.t === 'prog') $('inkProg').textContent = `gelesen ${Math.round(m.read / 1048576)}${m.total ? ' von ' + Math.round(m.total / 1048576) : ''} MB${m.total ? '' : ' (entpackt)'} · ${m.kept.toLocaleString('de-DE')} Zeilen behalten (${(m.size / 1048576).toFixed(0)} MB ungepackt)${m.wide ? ' · Aufbau: Indikatoren in Spalten' : ''}`;
         else if (m.t === 'err') { $('inkProg').textContent = 'Fehler: ' + m.msg; $('inkStop').hidden = true; }
         else if (m.t === 'done') {
           inkOut = m.blob; inkOut.gz = m.gz; $('inkStop').hidden = true; $('inkSave').disabled = false;
@@ -10650,6 +10654,7 @@ return maplibregl$1;
       };
       inkW.postMessage({ file, keys, must, gz: $('inkGz').checked });
     };
+    $('inkFile').onchange = inkRun; $('inkGo').onclick = inkRun;
     $('inkStop').onclick = () => { if (inkW) inkW.postMessage('stop'); };
     $('inkDef').onclick = () => { $('inkKeys').value = INK_KEYS.join('\n'); store.set('inkKeys', INK_KEYS); };
     $('inkSave').onclick = () => { if (inkOut) saveBlob(inkOut, inkOut.gz ? 'INKAR_Auswahl.csv.gz' : 'INKAR_Auswahl.csv'); };
