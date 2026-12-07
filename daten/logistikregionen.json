@@ -1,5 +1,5 @@
 {
-"quelle": "24 Top-Logistikregionen nach Fraunhofer SCS (wie im Logivest-Seismograph 2025/26); Top 7 = Märkte Berlin, Düsseldorf, Frankfurt, Hamburg, Köln, München, Stuttgart; Spezialregion = Vorschlag ATLAS (Gateway-Funktion), von Julius zu prüfen; Mitte und Radius genähert",
+"quelle": "24 Top-Logistikregionen nach Fraunhofer SCS (wie im Logivest-Seismograph 2025/26); Einteilung Top-7-Region / Spezialregion / Sekundärmarkt von Julius geprüft (7.12.2026, Leipzig/Halle als Top-Region); Mitte und Radius genähert",
 "stand": "2026-12",
 "kat": {
 "top7": "Top-7-Region",
@@ -81,7 +81,7 @@
 },
 {
 "n": "Leipzig/Halle",
-"k": "spez",
+"k": "top7",
 "lat": 51.4,
 "lon": 12.2,
 "r": 35,
