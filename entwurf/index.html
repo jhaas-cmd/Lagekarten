@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:40</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -6387,6 +6387,7 @@ return maplibregl$1;
         if (!P.kz.city || P.kz.city.err || (P.kz.city.s && !P.kz.city.s.rq)) later.push(loadCity());
         if (empNeed() && (empStale() || (P.kz.emp && P.kz.emp.err))) later.push(loadEmployers());
         if (techOn() && techStale()) later.push(loadTech().catch(() => {}));
+        if (K.asset === 'light' && ctchStale()) later.push(loadCatch().catch(() => {}));   // 7.12.: Absatzmarkt 30 min nur Light Industrial
         if (infraStale()) later.push(loadInfra().catch(e => { P.kz.infraErr = true; renderKz(); }));
         if (!kpiOk()) later.push(computeKpi().then(() => renderKz()));
         if (!P.kz.ra || opt.ra) later.push(loadRA().then(() => { renderKz(); snap(); }));
@@ -6666,6 +6667,13 @@ return maplibregl$1;
         ref: 'angespannt bis 0,5, Überangebot ab 4' + (M && M.liRatio ? ' · Bund ' + fmtN(M.liRatio, 1, '') : ''), src: 'Regionaldatenbank, Kreis (abgeleitet)' }; },
     gdyn: () => { const A = liA(), M = rgMed(); if (!A || A.dyn == null || !M || M.dyn == null) return null;
       return { p: ptsDiff(A.dyn, M.dyn, 0.3), val: fmtN(A.dyn, 2, '') + ' Gründungen je Aufgabe (' + A.gy0 + '–' + A.gy1 + ')', ref: 'Bund ' + fmtN(M.dyn, 2, ''), src: 'Regionaldatenbank, Gewerbeanzeigen' }; },
+    // Light Industrial (Julius 7.12.): Mittelstand als Mieterbasis – Anteil der Niederlassungen mit 10–249 Beschäftigten gegen die Region
+    kmu: () => { const s = kmuOf(); if (!s || s.reg == null) return null;
+      return { p: ptsDiff(s.v, s.reg, 4), val: fmtN(s.v, 1, '%') + ' der Betriebe (' + s.y + ')', ref: 'Region ' + fmtN(s.reg, 1, '%'), src: 'Unternehmensregister, Kreis' }; },
+    // Absatzmarkt: Einwohner, die in 30 min mit dem Pkw erreichbar sind (Valhalla-Zone, sonst 20 km Luftlinie)
+    ctch: () => { const C = P.kz && P.kz.ctch; if (!C || C.ew == null || !samePt(C)) return null;
+      const p = 100 * Math.max(0, Math.min(1, Math.log(Math.max(C.ew, 2e5) / 2e5) / Math.log(15)));
+      return { p, val: fmtN(C.ew / 1e6, 2, 'Mio. EW') + (C.src === 'luft' ? ' (20 km Luftlinie)' : ''), ref: 'null bis 0,2 Mio., voll ab 3 Mio.', src: 'Zensus 2022, Routing (Valhalla)' }; },
     gfl: () => { const G = glOf(); if (!G || G.reg == null) return null;
       return { p: ptsDiff(G.v, G.reg, 10), val: fmtN(G.v, 1, '%') + ' der Siedlungsfläche (' + G.lvl + ')', ref: 'Region ' + fmtN(G.reg, 1, '%'), src: 'Regionaldatenbank, Flächenerhebung ' + G.y }; },
     // F&E (3.12.2026): Hochschulen und Forschungseinrichtungen (Fraunhofer, Max-Planck, Helmholtz, Leibniz …) aus Wikidata und OpenStreetMap, Luftlinie
@@ -6742,9 +6750,9 @@ return maplibregl$1;
     ],
     // Light Industrial (Julius 5.12.2026): Gewerbehöfe, kleinteilige Produktion, Werkstätten, Lager – Kaufkraft und Prognose ohne Einfluss; Cluster und Großstandort zählen (nicht doppelt)
     light: [
-      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'fern', time: true, a: 5, b: 20, w: 3, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anbT', key: 'zc', a: 20, b: 50, n: 'Großstadt (Absatzraum)' },
+      { n: 'Erreichbarkeit', w: 30, f: [{ t: 'fern', time: true, a: 5, b: 20, w: 3, n: 'Autobahn / Schnellstraße' }, { t: 'ctch', w: 1.5, n: 'Absatzmarkt 30 min' }, { t: 'anb', key: 'kreuz', n: 'Autobahnkreuz' }, { t: 'anbT', key: 'zc', a: 20, b: 50, n: 'Großstadt (Absatzraum)' },
         { t: 'mik', id: 'opv', u: [400, 1500], l: [800, 3000], n: 'ÖPNV-Halt' }, { t: 'anbT', key: 'fh', a: 30, b: 75, w: 0.5, n: 'Flughafen' }] },
-      { n: 'Gewerbestandort', w: 25, f: [{ t: 'lish', w: 1.5, n: 'Industriebesatz' }, { t: 'clus', w: 1.5, n: 'Cluster' }, { t: 'gs', n: 'Prägender Großstandort' }, { t: 'gdyn', tr: true, n: 'Gewerbedynamik' }, { t: 'gfl', n: 'Gewerbeflächenanteil' }] },
+      { n: 'Gewerbestandort', w: 25, f: [{ t: 'lish', w: 1.5, n: 'Industriebesatz' }, { t: 'clus', w: 1.5, n: 'Cluster' }, { t: 'gs', n: 'Prägender Großstandort' }, { t: 'gdyn', tr: true, n: 'Gewerbedynamik' }, { t: 'gfl', n: 'Gewerbeflächenanteil' }, { t: 'kmu', n: 'Mittelstand (Betriebe 10–249)' }] },
       { n: 'Flächenmarkt', w: 15, f: [{ t: 'libil', w: 2, n: 'Hallenflächenbilanz' }, { t: 'liTr', w: 1.5, tr: true, n: 'Beschäftigte Produktion' }, { t: 'heb', w: 0.5, n: 'Gewerbesteuer-Hebesatz' }] },
       { n: 'Arbeitskräfte', w: 15, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }] },
       { n: 'Umfeld und Erschließung', w: 15, f: [{ t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }, { t: 'tech', k: 'pow', w: 1.5, n: 'Stromanschluss' }, { t: 'tech', k: 'fib', w: 0.5, n: 'Glasfaser am Standort' }] }
@@ -7227,7 +7235,7 @@ return maplibregl$1;
       const ags = Z.ink && Z.ink.ags, A = ags && rgT('besch') ? liOf(ags) : null, LR = A ? liRegion(ags) : null, gw = ags && rgT('besch') ? gwOf(ags) : null, r25 = Z.r25 && Z.r25.p;
       const tb = (A && A.p1 ? box(fmtN(A.p1 / 1000, 1, ''), 'Tsd.', 'Produzierendes Gewerbe ' + A.y1, 'Beschäftigte Kreis' + (A.tr != null ? ' · ' + sg(A.tr) + ' % seit ' + A.y0 : '')) : '<div class="mbox none"></div>')
         + (A && A.sh != null ? box(fmtN(A.sh, 1, ''), '%', 'Industriebesatz', 'Anteil an allen Beschäftigten · Region ' + (LR && LR.sh != null ? fmtN(LR.sh, 1, '%') : '–')) : '<div class="mbox none"></div>')
-        + (r25 ? box(fmtN(r25 / 1000, 0, ''), 'Tsd.', 'Einwohner 25 km', 'Arbeitskräftepotenzial · Zensus 2022') : '<div class="mbox none"></div>')
+        + (P.kz.ctch && P.kz.ctch.ew != null ? box(fmtN(P.kz.ctch.ew / 1000, 0, ''), 'Tsd.', 'Einwohner in 30 min', P.kz.ctch.src === 'luft' ? 'Absatzmarkt · 20 km Luftlinie (Routing nicht erreichbar)' : 'Absatzmarkt · Pkw · Zensus 2022') : r25 ? box(fmtN(r25 / 1000, 0, ''), 'Tsd.', 'Einwohner 25 km', 'Arbeitskräftepotenzial · Zensus 2022') : '<div class="mbox none"></div>')
         + (gw && gw.ein != null ? box(fmtN(gw.ein / 1000, 0, ''), 'Tsd.', 'Einpendler ' + gw.pjahr, 'Saldo ' + ((gw.ein - gw.aus) >= 0 ? '+' : '') + fmtN((gw.ein - gw.aus) / 1000, 0, 'Tsd.')) : '<div class="mbox none"></div>');
       const o2 = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tb}</div>`, brk: true }];
       const et = empTable(); if (et) o2.push({ h: et });
@@ -8115,7 +8123,7 @@ return maplibregl$1;
     if (P.lon !== lon || P.lat !== lat) return;
     P.tech = T; renderKz(); snap();
   }
-  loadTech = track('Technische Infrastruktur', loadTech);
+  loadTech = track('Technische Infrastruktur', loadTech); loadCatch = track('Absatzmarkt', loadCatch);
   // Textbausteine für Dossier (Erschließung) und Kachel
   function techInfo() {
     const T = P.tech && samePt(P.tech) ? P.tech : null, S = P.strom || {}, gb = (() => { try { return inkRaw('gbit'); } catch (e) { return null; } })();
@@ -8368,7 +8376,8 @@ return maplibregl$1;
     if (!GS && !gsData.busy) { gsData.busy = true; gsData(); }
     if (kzSet().asset === 'logistik' && !LREG && !renderKz.lrP) renderKz.lrP = fetch(ZBASE.replace(/zensus\/$/, '') + 'logistikregionen.json').then(r => r.json()).then(d => { LREG = d; renderKz(); }).catch(() => { LREG = { lr: [] }; });
     if (kzSet().asset === 'logistik' && !LAND_EU && !renderKz.leP) renderKz.leP = fetch(ZBASE.replace(/zensus\/$/, '') + 'laender_eu.json').then(r => r.json()).then(d => { LAND_EU = d; renderKz(); }).catch(() => {});
-    if (kzSet().asset === 'logistik' && !ZC.kew && !renderKz.kewP) renderKz.kewP = zjson('kacheln_ew.json').then(d => { ZC.kew = d; renderKz(); }).catch(() => {});
+    if (kzSet().asset === 'light' && P.kz && samePt(P.kz) && !P.kz.ctch && !kzBusy && !busyOn('Absatzmarkt')) loadCatch().catch(() => {});
+    if (/^(light|logistik)$/.test(kzSet().asset) && !ZC.kew && !renderKz.kewP) renderKz.kewP = zjson('kacheln_ew.json').then(d => { ZC.kew = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && P.kz && samePt(P.kz) && lgfStale() && !busyOn('Unternehmen')) loadLgFirms();
     if (kzSet().asset === 'wohnen' && P.kz && samePt(P.kz) && !P.kz.wl && !renderKz.wlP && !kzBusy) { const [cx, cy] = laea(P.lon, P.lat); renderKz.wlP = wohnlageAt(cx, cy).then(w => { if (P.kz) P.kz.wl = w; }).catch(() => {}).finally(() => { renderKz.wlP = null; renderKz(); }); }   // 7.12.: Wohnlage erst, wenn Wohnen gewählt ist
     if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
@@ -8965,7 +8974,7 @@ return maplibregl$1;
   // Sicherheitsnetz: nach 4 min wird gezeigt, was da ist (fehlende Werte rot); „Zwischenstand ansehen“ zeigt sofort.
   const DOS_LN = { 'Zensus-Auswertung': 'Zensus', 'Entfernungen und Fahrzeiten': 'Verkehrsanbindung', 'Infrastruktur': 'Einrichtungen im Umfeld', 'Arbeitgeber': 'Arbeitgeber',
     'Unternehmen': 'Unternehmen im Umfeld', 'Technische Infrastruktur': 'Technische Infrastruktur', 'Stadtvergleich': 'Stadtvergleich', 'Regionalatlas': 'Regionalatlas',
-    'Planungsrecht': 'Planungsrecht', 'Erreichbarkeit': 'Reichweitenflächen' };
+    'Planungsrecht': 'Planungsrecht', 'Erreichbarkeit': 'Reichweitenflächen', 'Absatzmarkt': 'Absatzmarkt 30 min' };
   const dosIds = () => ['ov', 'net', 'mak', 'mik'].filter(id => id !== 'net' || kzSet().asset === 'logistik');
   function kzGate() {
     let on = false; try { on = kzOn; } catch (e) { return; }
@@ -9136,6 +9145,42 @@ return maplibregl$1;
   // {gs: [{n, ort, br, ma (Beschäftigte am Standort, null = nicht veröffentlicht), fn, fe (eigene F&E), tr, st, lat, lon}]}
   let GS = null;
   // Einwohner im Umkreis (Luftlinie) aus den Einwohnersummen der 10-km-Zensuskacheln (`kacheln_ew.json`, nur Deutschland)
+  // Mittelstandsanteil (Julius 7.12.): Niederlassungen mit 10–249 Beschäftigten je alle Niederlassungen, Kreis und Raumordnungsregion
+  function kmuOf() {
+    const N = rgT('nst'), ags = P.kz && P.kz.ink && P.kz.ink.ags; if (!N || !ags || !N.k[ags]) return null;
+    const y = rgLastY(N.k[ags]); if (!y) return null;
+    const sh = d => { if (!d) return null; const g = k => d['NILA01|' + k] || 0, a = g('BESB0000B010'), b = g('BESB0000B1050'), c = g('BESB0000B50250'), e = g('BESB0B250UM'), t = a + b + c + e; return t > 0 ? 100 * (b + c) / t : null; };
+    const NR = rgRegSum(N, ags); return { v: sh(N.k[ags][y]), reg: NR && NR[y] ? sh(NR[y]) : null, y };
+  }
+  // Einwohner in einer Fläche (LAEA-Vielecke) aus den 10-km-Zensuskacheln, je Kachel 6 × 6 Stichproben (Anteil der Kachel in der Fläche)
+  function popInPoly(polys) {
+    if (!ZC.kew) return null; let s = 0, bb = [Infinity, Infinity, -Infinity, -Infinity];
+    polys.forEach(r => r.forEach(([x, y]) => { bb[0] = Math.min(bb[0], x); bb[1] = Math.min(bb[1], y); bb[2] = Math.max(bb[2], x); bb[3] = Math.max(bb[3], y); }));
+    const inR = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const inP = (x, y) => { let c = false; for (const r of polys) if (inR(r, x, y)) c = !c; return c; };
+    for (const k in ZC.kew) { const i = k.indexOf('_'), x0 = +k.slice(0, i) * 1e4, y0 = +k.slice(i + 1) * 1e4;
+      if (x0 + 1e4 < bb[0] || x0 > bb[2] || y0 + 1e4 < bb[1] || y0 > bb[3]) continue;
+      let n = 0; for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) if (inP(x0 + (a + 0.5) * 1e4 / 6, y0 + (b + 0.5) * 1e4 / 6)) n++;
+      s += ZC.kew[k] * n / 36; }
+    return Math.round(s);
+  }
+  // Absatzmarkt 30 min Pkw (Light Industrial): Zone vom Routing-Dienst, sonst Kreis 20 km Luftlinie
+  async function loadCatch() {
+    const Z = P.kz; if (!Z) return; const at = { lon: P.lon, lat: P.lat };
+    if (!ZC.kew) ZC.kew = await zjson('kacheln_ew.json').catch(() => null);
+    let polys = null;
+    try {
+      const body = { locations: [{ lat: P.lat, lon: P.lon }], costing: 'auto', contours: [{ time: 30 / 1.2 }], polygons: true, denoise: 0.3, generalize: 120 };
+      const fs = await isoAsk(async () => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
+        try { const r = await fetch(VALHALLA + '/isochrone?json=' + encodeURIComponent(JSON.stringify(body)), { signal: ctl.signal }); if (!r.ok) throw new Error('Routing ' + r.status); return (await r.json()).features || []; } finally { clearTimeout(t); } });
+      const g = fs[0] && fs[0].geometry; if (g) polys = (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).flat().map(r => r.map(c => laea(c[0], c[1])));
+    } catch (e) { console.warn('Absatzmarkt 30 min', e.message); }
+    let ew = null, src = 'val';
+    if (polys && polys.length) ew = popInPoly(polys);
+    if (ew == null) { src = 'luft'; ew = popWithin(20); }
+    if (P.kz === Z) { Z.ctch = Object.assign({ ew, src, v: 1 }, at); renderKz(); }
+  }
+  const ctchStale = () => { const C = P.kz && P.kz.ctch; return !C || !samePt(C) || (C.src === 'luft' && !C.retry); };
   function popWithin(km) { if (!ZC.kew || P.lon == null) return null; const [x, y] = laea(P.lon, P.lat), R2 = (km * 1000) ** 2; let s = 0;
     for (const k in ZC.kew) { const i = k.indexOf('_'), dx = +k.slice(0, i) * 1e4 + 5e3 - x, dy = +k.slice(i + 1) * 1e4 + 5e3 - y; if (dx * dx + dy * dy <= R2) s += ZC.kew[k]; } return s; }
   // Logistikbetriebe im Umkreis 10 km (je Unternehmen einmal): OSM/Ortssuche (Art „Lager und Logistik“) + Logistik-Großstandorte
