@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 15:50</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 16:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -3148,7 +3148,8 @@ return maplibregl$1;
         `node["highway"="motorway_junction"](around:30000,${A})->.j;.j out body;way(bn.j)["highway"~"^(motorway|trunk)$"];out body;` +
         (needLg() ? `node["highway"="motorway_junction"]["name"~"Kreuz|Dreieck"](around:60000,${A});out body;` : '')); } catch (e) { ovFail = true; console.warn('Overpass nicht erreichbar – Bahnhof und Autobahn fehlen', e.message); }
       // vierspurige Bundesstraßen in der Nähe (Julius 5.12.: B 6 am Grundstück) – eigene, kleine Abfrage, damit ein Fehler hier die übrigen Ziele nicht kostet
-      try { els = els.concat(await overpassQ('[out:json][timeout:25];' + `way["highway"~"^(trunk|primary)$"]["ref"~"^B"](around:4000,${A});out geom;`)); } catch (e) { console.warn('Bundesstraßen', e.message); }
+      const wantSx = kzSet().asset !== 'wohnen';   // 7.12.: Schnellstraße/vierspurige B-Straße zählt bei Wohnen nicht – nicht suchen
+      if (wantSx) try { els = els.concat(await overpassQ('[out:json][timeout:25];' + `way["highway"~"^(trunk|primary)$"]["ref"~"^B"](around:4000,${A});out geom;`)); } catch (e) { console.warn('Bundesstraßen', e.message); }
       const at = e => e.type === 'node' ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null;
       const near = list => list.filter(at).sort((a, b) => crow(here, at(a)) - crow(here, at(b)))[0];
       const T = e => e.tags || {}, nm = e => T(e)['name:de'] || T(e).name || '';
@@ -3175,15 +3176,15 @@ return maplibregl$1;
       // Anschlüsse an autobahnähnlichen Bundesstraßen (highway=trunk, z. B. B 17 Augsburg–Landsberg) getrennt als Schnellstraße (Julius 5.12.)
       const jw = j => els.filter(e => e.type === 'way' && (e.nodes || []).includes(j.id)), isTr = j => { const W = jw(j); return W.length && W.every(w => T(w).highway === 'trunk'); };
       const jAll = els.filter(e => T(e).highway === 'motorway_junction' && at(e)).sort((a, b) => crow(here, at(a)) - crow(here, at(b)));
-      const js = jAll.filter(j => !isTr(j)).slice(0, 3), jsx = jAll.filter(isTr).filter(j => crow(here, at(j)) < 20).slice(0, 3);
+      const js = jAll.filter(j => !isTr(j)).slice(0, 3), jsx = !wantSx ? [] : jAll.filter(isTr).filter(j => crow(here, at(j)) < 20).slice(0, 3);
       for (const j of jsx) {   // alle Nutzungen (Julius 5.12. 11:39)
         const way = jw(j).find(w => T(w).ref), ref = way ? T(way).ref.split(';')[0].replace(/^B\s*/, 'B ') : '';
         goals.push({ key: 'sx', label: 'Schnellstraße' + (ref ? ' ' + ref : '') + (nm(j) ? ' · AS ' + nm(j) : ''), at: at(j), loc: { radius: 400, search_filter: { max_road_class: 'trunk' } } });
       }
-      if (!jsx.length) { try { (await asFromTiles(12, 'trunk')).forEach(g => goals.push(g)); } catch (e) {} }
+      if (wantSx && !jsx.length) { try { (await asFromTiles(12, 'trunk')).forEach(g => goals.push(g)); } catch (e) {} }
       // vierspurige Bundesstraße (lanes ≥ 4, Richtungsfahrbahnen mit je ≥ 2 Spuren oder trunk) bis 4 km: nächster Punkt als Ziel
       // Regen (7.12.): kurze Abschnitte mit Abbiegespuren an Kreuzungen sind keine vierspurige Straße – je Straße mindestens 2 km vierspurig im Umkreis
-      { let bb = null; const len = {}, cand = [];
+      if (wantSx) { let bb = null; const len = {}, cand = [];
         for (const w of els.filter(e => e.type === 'way' && e.geometry && /^(trunk|primary)$/.test(T(e).highway) && /^B ?\d/.test(T(e).ref || ''))) {
           const t = T(w), ln = parseInt(t.lanes) || 0, turn = !!(t['turn:lanes'] || t['turn:lanes:forward'] || t['turn:lanes:backward']);
           const four = t.highway === 'trunk' || (!turn && (ln >= 4 || (t.oneway === 'yes' && ln >= 2) || t.dual_carriageway === 'yes'));
@@ -3247,7 +3248,8 @@ return maplibregl$1;
         goals.length = 0; sel.forEach(x => goals.push(x.g)); if (road) road = sel.map(x => x.r); }
       // Bahnzeit zum Hauptbahnhof (und zum Großstadtzentrum) aus dem Fahrplan
       const rail = {};
-      if (!luft) for (const g of goals.filter(g => g.rail || g.key === 'zc')) { if (crow(here, g.at) < 3) continue; const v = await railTime(here, g.at); if (v) rail[g.key] = v; }
+      if (!luft && !needLg()) for (const g of goals.filter(g => g.rail || g.key === 'zc'))   // 7.12.: Bahnzeiten nicht bei Light/Logistik
+        { if (crow(here, g.at) < 3) continue; const v = await railTime(here, g.at); if (v) rail[g.key] = v; }
       const wg = goals.filter(g => g.walk);
       if (wg.length && !luft) { try { const r = await matrix('pedestrian', wg); foot = {}; wg.forEach((g, i) => foot[g.key] = r[i]); } catch (e) {} }
       const list = [];
@@ -3260,7 +3262,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true, at: g.at }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: 3, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined, rf: luft || undefined };
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: wantSx, b4: wantSx ? 3 : 0, noRail: needLg() || undefined, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined, rf: luft || undefined };
       if (luft) { const at0 = P.kpiAt.at; setTimeout(() => { if (P.kpiAt && P.kpiAt.at === at0 && kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); }, 185e3); }   // 7.12.: Routing ausgefallen – nach gut 3 min selbst neu versuchen   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
@@ -3620,6 +3622,7 @@ return maplibregl$1;
     const act = MAPCATS.filter(c => S.map[c.id].on);
     renderMapCats();
     if (!act.length || !mapView()) { mapData = {}; computeMapGeo(); return; }
+    if (!S.mapIn[active === 'mk' ? 'mk' : 'mi']) return;   // 7.12.: Mapping an dieser Karte aus → nichts laden (wird beim Einschalten nachgeholt)
     if (active === 'ov') return;                          // Standorte nur für Makro- und Mikrolage
     const b = mapView().map.getBounds(), padX = (b.getEast() - b.getWest()) * 0.03, padY = (b.getNorth() - b.getSouth()) * 0.03;
     const bb = [b.getSouth() - padY, b.getWest() - padX, b.getNorth() + padY, b.getEast() + padX].map(v => v.toFixed(4)).join(',');
@@ -5367,7 +5370,7 @@ return maplibregl$1;
   $('scale').onchange = () => { S.scale = +$('scale').value; saveS(); relayout(); setTimeout(() => loadMapping(), 400); };
   $('ovScale').onchange = () => { S.ovScale = $('ovScale').value; saveS(); restyleOv(); };
   renderMapCats();
-  $('mapInCur').onchange = () => { S.mapIn[active] = $('mapInCur').checked; saveS(); relayout(); renderMapCats(); };
+  $('mapInCur').onchange = () => { S.mapIn[active] = $('mapInCur').checked; saveS(); relayout(); renderMapCats(); if (S.mapIn[active]) loadMapping(); };
   $('mapDot').value = S.mapDot; $('mapDot').oninput = () => { S.mapDot = Math.min(3, Math.max(0.4, +$('mapDot').value || 0.8)); saveS(); repaint(); };
   $('mapArea').checked = !!S.mapArea; $('mapArea').onchange = () => { S.mapArea = $('mapArea').checked; saveS(); computeMapGeo(); };
   $('clusterOn').checked = !!S.cluster.on; $('clusterOn').onchange = () => { S.cluster.on = $('clusterOn').checked; saveS(); computeMapGeo(); };
@@ -6051,7 +6054,8 @@ return maplibregl$1;
     if (P.kz === Z) Z.emp = list ? { v: 4, at: Date.now(), lon: P.lon, lat: P.lat, r: R * 1000, list } : { v: 4, err: 'Wikidata gerade nicht erreichbar', lon: P.lon, lat: P.lat };
     renderKz(); snap();
   }
-  const empStale = () => { const E = P.kz && P.kz.emp; return !E || !samePt(E) || E.v !== 4 || (kzSet().asset === 'fue' && wissStale()); };
+  const empNeed = () => kzSet().asset !== 'wohnen';   // 7.12.: Wohnen zeigt und bewertet keine Arbeitgeber
+  const empStale = () => { if (!empNeed()) return false; const E = P.kz && P.kz.emp; return !E || !samePt(E) || E.v !== 4 || (kzSet().asset === 'fue' && wissStale()); };
   // F&E (3.12.2026): Hochschulen und Forschungseinrichtungen im Umkreis 15 km aus Wikidata – unabhängig von Overpass; Träger (Fraunhofer, Max-Planck …) über P749
   const WISS_R = 15, WISS_NOT = /volkshochschule|musikschule|berufsschule|fahrschule|tanzschule|sprachschule|bibliothek|museum|archiv\b|gymnasium|grundschule|garten\b|denkmal|sammlung|heilpraktik|stadtakademie|bildungswerk|ausbildung|seminar|kunst|künste|musik|schauspiel|theater|kirche|evangelisch|katholisch/i;
   // Julius' Prüfung 4.12. (Stachus: „Alter Botanischer Garten“, „Heilpraktiker-Ausbildung“): Einrichtung zählt nur mit eindeutigem Namen
@@ -6250,7 +6254,7 @@ return maplibregl$1;
   const KZGS = { wiss: 'Hochschulen und Forschung', infra: 'Infrastruktur im Umgriff', anb: 'Verkehrsanbindung', bau: 'Bautätigkeit', bestand: 'Gebäudebestand', kk: 'Einkommen', arbg: 'Große Arbeitgeber' };
   const KZG = { wiss: 'Hochschulen und Forschung', arbg: 'Große Arbeitgeber im Umkreis', infra: 'Nahversorgung, soziale Infrastruktur und ÖPNV im Umgriff', anb: 'Verkehrsanbindung', bau: 'Bautätigkeit und Entwicklung (Gemeinde)', miete: 'Mieten', bev: 'Bevölkerung', kk: 'Einkommen und Kaufkraft', pend: 'Pendler', boden: 'Boden', hh: 'Haushalte', alter: 'Altersstruktur', bestand: 'Wohnungs- und Gebäudebestand', arbeit: 'Arbeitsmarkt', verkehr: 'Verkehr', err: 'Erreichbarkeit' };
   const KZORDER = {
-    wohnen: ['miete', 'infra', 'bev', 'bau', 'kk', 'anb', 'arbg', 'hh', 'alter', 'bestand', 'pend', 'boden'],
+    wohnen: ['miete', 'infra', 'bev', 'bau', 'kk', 'anb', 'hh', 'alter', 'bestand', 'pend', 'boden'],
     buero: ['anb', 'infra', 'arbg', 'bev', 'arbeit', 'kk', 'bau', 'miete', 'alter', 'pend', 'boden'],
     light: ['anb', 'arbg', 'verkehr', 'bev', 'arbeit', 'kk', 'miete', 'pend', 'boden'],
     logistik: ['anb', 'arbg', 'verkehr', 'bev', 'arbeit', 'kk', 'miete', 'pend', 'boden'],
@@ -6263,7 +6267,9 @@ return maplibregl$1;
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < (P.kpiAt.rf ? 3 : 15) * 60e3)   // 7.12.: Routing ausgefallen → schon nach 3 min neu versuchen
                        // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
-    && !!P.kpiAt.sxs && P.kpiAt.b4 === 3                                                // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
+    && (kzSet().asset === 'wohnen' || (!!P.kpiAt.sxs && P.kpiAt.b4 === 3))   // 7.12.: nur Gewerbe braucht Schnellstraßen
+    && (needLg() || !P.kpiAt.noRail)                                              // 7.12.: Bahnzeiten nur Wohnen/Büro/F&E
+                                                  // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
     && (kzSet().asset !== 'logistik' || !!P.kpiAt.pos)                             // 5.12.: Logistik braucht die Lage der Ziele (Karte Verkehrsanbindung)
     && (!needLg() || ((P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset) && P.kpiAt.kz === 1));   // 5.12.: Kreuz notfalls aus den Kartenkacheln   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
@@ -6273,7 +6279,7 @@ return maplibregl$1;
   const evDist = (v, txt) => v == null ? '' : `<span class="ev ${v > 0 ? 'pos' : v < 0 ? 'neg' : 'mid'}"><i></i>${txt[v + 1]}</span>`;
   const radTxt = r => r >= 1000 ? (r / 1000).toLocaleString('de-DE') + ' km' : r + ' m';
   const samePt = o => o && o.lon === P.lon && o.lat === P.lat;
-  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || (K.asset === 'logistik' && !Z.r50) || Z.zv !== 5 || !!(Z.wl && Z.wl.none && !Z.wl.v2) || berlinOld(); };
+  const kzStale = () => { const Z = P.kz, K = kzSet(); return !Z || !samePt(Z) || Z.r !== K.r || (K.asset !== 'wohnen' && !Z.r25) || (K.asset === 'logistik' && !Z.r50) || Z.zv !== 5 || (K.asset === 'wohnen' && !!(Z.wl && Z.wl.none && !Z.wl.v2)) || berlinOld(); };
   const berlinOld = () => { const I = P.kz && P.kz.ink; return !!(I && /^11(?!000)/.test(String(I.ags || ''))); };   // alter Berlin-Bezirk statt Kreis 11000 → neu rechnen   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
     const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero' || K.asset === 'fue'); document.body.classList.toggle('kza-tech', /^(buero|fue|light|logistik)$/.test(K.asset));
@@ -6361,9 +6367,9 @@ return maplibregl$1;
         else syncKzUI();
         renderKz();
         const later = [];
-        later.push(wohnlageAt(cx, cy).then(w => { if (P.kz) { P.kz.wl = w; renderKz(); } }).catch(() => {}));
+        if (K.asset === 'wohnen') later.push(wohnlageAt(cx, cy).then(w => { if (P.kz) { P.kz.wl = w; renderKz(); } }).catch(() => {}));
         if (!P.kz.city || P.kz.city.err || (P.kz.city.s && !P.kz.city.s.rq)) later.push(loadCity());
-        if (empStale() || P.kz.emp.err) later.push(loadEmployers());
+        if (empNeed() && (empStale() || (P.kz.emp && P.kz.emp.err))) later.push(loadEmployers());
         if (techOn() && techStale()) later.push(loadTech().catch(() => {}));
         if (infraStale()) later.push(loadInfra().catch(e => { P.kz.infraErr = true; renderKz(); }));
         if (!kpiOk()) later.push(computeKpi().then(() => renderKz()));
@@ -8339,6 +8345,7 @@ return maplibregl$1;
     if (kzSet().asset === 'logistik' && !LAND_EU && !renderKz.leP) renderKz.leP = fetch(ZBASE.replace(/zensus\/$/, '') + 'laender_eu.json').then(r => r.json()).then(d => { LAND_EU = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && !ZC.kew && !renderKz.kewP) renderKz.kewP = zjson('kacheln_ew.json').then(d => { ZC.kew = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && P.kz && samePt(P.kz) && lgfStale() && !busyOn('Unternehmen')) loadLgFirms();
+    if (kzSet().asset === 'wohnen' && P.kz && samePt(P.kz) && !P.kz.wl && !renderKz.wlP && !kzBusy) { const [cx, cy] = laea(P.lon, P.lat); renderKz.wlP = wohnlageAt(cx, cy).then(w => { if (P.kz) P.kz.wl = w; }).catch(() => {}).finally(() => { renderKz.wlP = null; renderKz(); }); }   // 7.12.: Wohnlage erst, wenn Wohnen gewählt ist
     if (['buero', 'fue', 'light', 'logistik'].includes(kzSet().asset) && P.kz && P.kz.ink && P.kz.ink.ags && rgEnsure.done !== P.kz.ink.ags.slice(0, 2)) { rgEnsure.done = null; rgEnsure(); }
     if (P.kz && P.kz.ink && P.kz.ink.ags && !renderKz.inkP && (!INK || (P.kz.ink.gem && !(P.kz.ink.gem.slice(0, 2) in INKG))))
       renderKz.inkP = inkData().then(d => d.missing ? null : P.kz.ink.gem ? inkGem(P.kz.ink.gem.slice(0, 2)) : null).then(() => { renderKz.inkP = null; renderKz(); }).catch(() => { renderKz.inkP = null; });
@@ -9364,7 +9371,7 @@ return maplibregl$1;
     status('Alle Lagekennzahlen werden im Hintergrund berechnet – oben rechts steht, was gerade läuft.');
     const jobs = [computeKpi()];
     if (!P.kz || kzStale()) jobs.push(runKz());
-    else { if (!P.kz.city || P.kz.city.err) jobs.push(loadCity()); if (infraStale()) jobs.push(loadInfra().catch(() => {})); if (empStale() || P.kz.emp.err) jobs.push(loadEmployers()); if (!P.kz.ra || P.kz.raErr) jobs.push(loadRA().then(() => { renderKz(); snap(); })); }
+    else { if (!P.kz.city || P.kz.city.err) jobs.push(loadCity()); if (infraStale()) jobs.push(loadInfra().catch(() => {})); if (empNeed() && (empStale() || (P.kz.emp && P.kz.emp.err))) jobs.push(loadEmployers()); if (!P.kz.ra || P.kz.raErr) jobs.push(loadRA().then(() => { renderKz(); snap(); })); }
     await Promise.all(jobs.map(j => j.catch(() => {}))); renderCalc();
     status('Lagekennzahlen berechnet – Auswertung im Reiter Lagedossier.');
   };
