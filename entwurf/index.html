@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 11:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 13:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -8301,7 +8301,9 @@ return maplibregl$1;
     let aa = aAll.slice(0, 7); if (asR && !aa.includes(asR)) aa = aa.slice(0, 6).concat(asR).sort((x, y) => x.tt - y.tt);
     if (asset === 'logistik') { const FF = aAll.find(r => r.key === 'fhf'), nmA = r => String(r.n || '').replace(/^(Fracht)?[Ff]lughafen\s*/, '').trim();
       // Julius 6.12.: hat der angezeigte Flughafen ein Frachtterminal, nur das Frachtterminal zeigen (nicht zweimal derselbe Flughafen)
-      aa = aAll.filter(r => /^(as|sx|kreuz|fhf|fh|kv|hb|hs|hbf)$/.test(r.key || '') && !(r.key === 'fh' && FF && ((r.at && FF.at && crow(r.at, FF.at) < 5) || nmA(r) === nmA(FF)))).slice(0, 9); if (asR && !aa.includes(asR)) aa = aa.slice(0, 8).concat(asR).sort((x, y) => (x.min != null ? x.min : 999) - (y.min != null ? y.min : 999)); let no = 0; aa.forEach(r => { if (r.at) r.no = ++no; }); }   // Logistik: Nummern wie in der Karte Verkehrsanbindung
+      // Julius 7.12.: Hauptbahnhof nur mit Frachtkomponente (KV-Terminal oder Rangierbahnhof bis 3 km), reine Personenbahnhöfe sind für Logistik ohne Belang
+      const hbfFr = r => !!r.at && KV_TERM.concat(YARDS).some(k => crow(r.at, [k[2], k[1]]) < 3);
+      aa = aAll.filter(r => /^(as|sx|kreuz|fhf|fh|kv|hb|hs|hbf)$/.test(r.key || '') && (r.key !== 'hbf' || hbfFr(r)) && !(r.key === 'fh' && FF && ((r.at && FF.at && crow(r.at, FF.at) < 5) || nmA(r) === nmA(FF)))).slice(0, 9); if (asR && !aa.includes(asR)) aa = aa.slice(0, 8).concat(asR).sort((x, y) => (x.min != null ? x.min : 999) - (y.min != null ? y.min : 999)); let no = 0; aa.forEach(r => { if (r.at) r.no = ++no; }); }   // Logistik: Nummern wie in der Karte Verkehrsanbindung
     return na.concat(aa);
   }
   const ACC_SRC = '<div class="tsrc">Einrichtungen: OpenStreetMap-Mitwirkende, Luftlinie · Anbindung über das Straßennetz (Valhalla, Zuschlag für üblichen Verkehr) · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst ÖPNV geschätzt · zu Fuß 4,8 km/h, Rad 15 km/h · bestes Verkehrsmittel: zu Fuß bis 12 min, sonst Rad bis 15 min, sonst ÖPNV oder Auto</div>';
