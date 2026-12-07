@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 16:40</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 17:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -7696,7 +7696,7 @@ return maplibregl$1;
       let rows = ''; for (let i = 0; i < h; i++) rows += `<tr>${td(L[i])}${L[i + h] ? td(L[i + h]) : '<td></td><td></td><td></td>'}</tr>`;
       tab = `<table class="dumf"><tr><th colspan="6" class="g">Wer sitzt im Umfeld? · Unternehmen und Betriebe bis 1 km</th></tr>${rows}</table><div class="tsrc">OpenStreetMap-Mitwirkende und Wikidata · Auswahl, keine vollständige Liste · Luftlinie · Nummern wie in der Karte</div>`; }
     if (lg) return `<div class="mtiles">${tiles}</div>` + lgFirmTable();
-    const gsl = gs ? `<p class="dnote"><b>Prägender Großstandort:</b> ${esc(gs.n)} · ${esc(gs.ort)} (${esc(gs.br || '')}${gs.ma ? ', ' + fmtN(gs.ma, 0, '') + ' Beschäftigte am Standort' : ''}) · ${fmtK(gs.d)}${gs.wn ? ' · <span class="prx">im Umbruch</span>' : ''}</p>` : '';
+    const gsl = gs ? `<p class="dnote"><b>${gs.d <= 5000 ? 'Prägender' : 'Nächster'} Großstandort:</b> ${esc(gs.n)} · ${esc(gs.ort)} (${esc(gs.br || '')}${gs.ma ? ', ' + fmtN(gs.ma, 0, '') + ' Beschäftigte am Standort' : ''}) · ${fmtK(gs.d)}${gs.wn ? ' · <span class="prx">im Umbruch</span>' : ''}</p>` : '';
     return `<div class="mtiles">${tiles}</div>` + profilTable() + gsl + tab;
   }
   // Markt (Wohnen) auf zwei Seiten: Seite „Markt“ in drei gleich hohen Dritteln (Bauland · Miete · Ringe),
@@ -8297,6 +8297,14 @@ return maplibregl$1;
     if (pt != null && (pt <= c || (urbanNow() && pt <= c * 1.3))) return { m: 'ÖPNV', t: pt, est: true };
     return { m: 'Auto', t: c, est: car == null };
   }
+  // Ampel in der Tabelle wie in der Bewertung (Julius 7.12., Böblingen: Flughafen „optimal“ in der Tabelle, Schwäche im Scoreboard):
+  // bewertet die Nutzung ein Ziel nach Fahrzeit, gilt dieselbe Zeitskala, sonst die Entfernung
+  function accP(asset, a, A) {
+    const fs = (SCORE[asset] || []).flatMap(t => t.f || []);
+    const f = fs.find(x => x.t === 'anbT' && x.key === a.key) || (/^(as|sx)$/.test(a.key) ? fs.find(x => x.t === 'fern' && x.time) : null);
+    if (f) { const t = [a.min, a.rail].filter(v => v != null && isFinite(v)); if (t.length) return ptsDist(Math.min(...t), f.a, f.b); }
+    return ptsDist(a.km, A.good, 2 * A.ok - A.good);
+  }
   function accRows(asset) {
     const urb = urbanNow(), out = [];
     const ids = asset === 'wohnen' ? ['nahv', 'opv', 'erhol', 'kita', 'schule', 'arzt', 'apo', 'gastro'] : asset === 'fue' ? ['opv', 'gastro', 'nahv', 'hotel']   /* F&E: Hochschulen/Forschung stehen in eigener Tabelle */ : asset === 'buero' ? ['opv', 'gastro', 'nahv', 'hotel', 'kita'] : ['opv', 'gastro', 'nahv'];
@@ -8314,8 +8322,9 @@ return maplibregl$1;
       const A = ANB[a.key]; if (!A || a.km == null) continue;
       const car = a.mode === 'Pkw' ? a.min : null, m = a.km * 1000;
       const pt = opv != null && opv <= 1200 && a.km > 2 && /^(zt|zc|hbf|st|messe|fh)$/.test(a.key) && (urb || a.key !== 'fh') ? opv * 1.3 / 80 + 5 + a.km * 60 / (urb ? 25 : 40) : null;
-      const bm = a.mode === 'Fuß' && a.min <= 12 ? { m: 'zu Fuß', t: a.min } : a.rail != null && (car == null || a.rail <= car * (urb ? 1.3 : 1.1)) ? { m: a.key === 'hbf' ? 'Bahn' : 'ÖPNV', t: a.rail } : bestMode(m, car, a.rail != null ? null : pt);
-      out.push({ g: 'a', key: a.key, at: a.at, min: a.min, luft: a.luft, km: a.km, tt: bm.t != null ? bm.t : a.min != null ? a.min : 999, n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: ptsDist(a.km, A.good, 2 * A.ok - A.good) });
+      const road = /^(as|sx|kreuz)$/.test(a.key) || /^(light|logistik)$/.test(asset);   // 7.12.: Autobahn, Schnellstraße, Kreuz und Gewerbeziele nie zu Fuß/Rad
+      const bm = road ? { m: 'Auto', t: car != null ? car : a.min, est: car == null } : a.mode === 'Fuß' && a.min <= 12 ? { m: 'zu Fuß', t: a.min } : a.rail != null && (car == null || a.rail <= car * (urb ? 1.3 : 1.1)) ? { m: a.key === 'hbf' ? 'Bahn' : 'ÖPNV', t: a.rail } : bestMode(m, car, a.rail != null ? null : pt);
+      out.push({ g: 'a', key: a.key, at: a.at, min: a.min, luft: a.luft, km: a.km, tt: bm.t != null ? bm.t : a.min != null ? a.min : 999, n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: accP(asset, a, A) });
     }
     // Autobahn immer aufführen (Julius 3.12.): fehlt sie (OSM-Server ausgefallen), Zeile „nicht ermittelt“ statt Weglassen
     if (kpiOk() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push({ g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'nicht ermittelt', bm: { m: 'OSM-Dienst nicht erreichbar – später neu berechnen', t: null }, p: null });

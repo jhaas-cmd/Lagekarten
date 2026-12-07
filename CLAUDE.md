@@ -667,3 +667,8 @@ GIEAG-Akzentfarbe #255AA8. Haltung: schlicht, wenig Text, präzise – die Karte
 - Abbruch statt Wechsel: `KZGEN`/`kzAbort()` bei Standortwechsel (`setPoint`), Nutzung, Radius, Projektwechsel. Wartende Overpass-Abfragen der Bewertung (prio 0) für den alten Stand werden verworfen (Standard-`stale` in `overpassQ`); `computeKpi` schreibt kein Ergebnis mehr, wenn inzwischen gewechselt wurde. Laufende Einzelabfragen (Wikidata, Routing) laufen aus, ihr Ergebnis wird über `samePt` verworfen.
 - Firmenliste Logistik: keine Namen ohne Buchstaben, nur Gattungswörter („529“, „Logistik“) oder „E-Werk“/„Werk <Ort>“.
 - Julius 7.12. 16:47: Freischaltung gesammelt – erst wenn alle Assetklassen durch sind, werden alle (Logistik inkl.) ohne Entwicklermodus freigegeben und die Beta neu gebaut. Bis dahin Logistik nur im Entwicklermodus. Offen vor der Freigabe: Light Industrial an echten Musterlagen prüfen.
+## Light Industrial an Musterlagen (Julius 7.12.2026, 16:55)
+- Königsbrunn (B 17) 44 · Böblingen (Schickardstraße) 77 – Reihenfolge plausibel.
+- Verkehrsanbindung: Autobahn, Schnellstraße, Kreuz immer mit dem Auto (nicht „zu Fuß 2 min“/„Rad 9 min“); bei Light/Logistik alle Ziele mit dem Auto (`road` in `accRows`).
+- Ampel der Tabelle wie die Bewertung (`accP`): bewertet die Nutzung ein Ziel nach Fahrzeit (`anbT`, `fern` mit `time`), gilt dieselbe Zeitskala, sonst Entfernung (Böblingen: Flughafen in der Tabelle „optimal“, im Scoreboard Schwäche).
+- Mikrolage Light/Logistik: „Prägender Großstandort“ nur bis 5 km, sonst „Nächster Großstandort“ (Königsbrunn: KUKA 14 km).
