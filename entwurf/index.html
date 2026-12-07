@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 6.12. 23:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 09:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -2730,7 +2730,9 @@ return maplibregl$1;
       if (!vDown && real.length) feats = await run({});
       if (!feats.length && errs.some(x => /nicht erreichbar|keine Antwort| 50\d/.test(x))) VAL_DOWN = Date.now();
       const got0 = new Set(feats.map(ft => ft.properties.min)), rest = mins.filter(m => !got0.has(m));
-      if (rest.length) { try { const mx = await isoMatrix(kind, rest, { md, km, f, errs, NR: 36 }); if (mx.length) { feats = feats.concat(mx); src = feats.length > mx.length ? 'mix' : 'mx'; } } catch (e) { errs.push('Matrix: ' + e.message); } }
+      // Dossier-Karte Verkehrsanbindung (Julius 7.12.): nur die Stufe bis zur Server-Grenze wird gerechnet, größere (200/300 km) bewusst als Kreis nach Luftlinie
+      const restMx = kind === 'dnet' ? rest.filter(m => !over(m)) : rest;
+      if (restMx.length) { try { const mx = await isoMatrix(kind, restMx, { md, km, f, errs, NR: 36 }); if (mx.length) { feats = feats.concat(mx); src = feats.length > mx.length ? 'mix' : 'mx'; } } catch (e) { errs.push('Matrix: ' + e.message); } }
       const ok = new Set(feats.map(ft => ft.properties.min));
       const est = [], miss = mins.filter(m => !ok.has(m));
       if (!feats.length) { const e = new Error('Routing nicht verfügbar'); e.errs = errs; throw e; }
