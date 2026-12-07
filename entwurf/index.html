@@ -366,6 +366,16 @@ return maplibregl$1;
   .kzrep .mrent { display: grid; grid-template-columns: minmax(0, 1fr) 44mm; gap: 6mm; align-items: start; margin: 2px 0 4mm; }
   .kzrep .mboxes { display: grid; gap: 3.5mm; padding-top: 2mm; } .kzrep .mbox { background: linear-gradient(160deg, #F4F7FC, #E8EEF8); border-radius: 12px; padding: 10px 13px 9px; box-shadow: 0 3px 10px rgba(20, 40, 75, .14), 0 1px 2px rgba(20, 40, 75, .1); min-height: 19mm; }
   .kzrep .mbox.none { background: none; box-shadow: none; }
+  /* Julius 7.12.: Dossier erst zeigen, wenn alle Berechnungen und Karten fertig sind */
+  .kzpanel.wait > .kzrep { display: none; }
+  .kzwait { display: flex; justify-content: center; padding: 18vh 24px 0; }
+  .kzw-in { width: 420px; max-width: 100%; text-align: center; color: #14284B; }
+  .kzw-t { font: 800 20px Archivo, Inter, sans-serif; margin-bottom: 10px; }
+  .kzw-s { font-size: 12.5px; color: #5A6B85; min-height: 3.2em; line-height: 1.6; }
+  .kzw-bar { height: 4px; background: #E4E7EB; border-radius: 2px; overflow: hidden; margin: 14px 0 18px; }
+  .kzw-bar i { display: block; height: 100%; width: 0; background: #255AA8; transition: width .4s; }
+  .kzw-now { background: none; border: 0; color: #255AA8; font-size: 12px; text-decoration: underline; cursor: pointer; }
+  #kzPrint:disabled { opacity: .45; cursor: wait; }
   /* Julius 4.12.: fehlende Daten sichtbar – graue Fläche, roter Hinweis; Ladezustand über .kzld am Bericht */
   .kzrep .mbox.none:not(.man), .kzrep .nabox { background: #ECEEF1; box-shadow: none; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px; box-sizing: border-box; }
   .kzrep .mbox.none:not(.man) { min-height: 16mm; }
@@ -642,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 16:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 16:40</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -818,7 +828,7 @@ return maplibregl$1;
     <div class="stage" id="stage">
       <div class="panel" data-kind="ov"><div class="frame" id="ovFrame"><canvas class="ov" id="ovSc"></canvas><div class="map" id="ovMap"></div><div class="focus" id="ovFocus" hidden></div><canvas class="ov" id="ovCanvas"></canvas></div></div>
       <div class="panel" data-kind="mi"><div class="frame" id="miFrame"><canvas class="ov" id="miSc"></canvas><div class="map" id="miMap"></div><div class="focus" id="miFocus" hidden></div><canvas class="ov" id="miCanvas"></canvas></div></div>
-      <div class="panel kzpanel" data-kind="kz" hidden><div class="kzrep" id="kzRep"></div></div>
+      <div class="panel kzpanel" data-kind="kz" hidden><div class="kzwait" id="kzWait" hidden><div class="kzw-in"><div class="kzw-t">Dossier wird erstellt …</div><div class="kzw-s" id="kzWaitS"></div><div class="kzw-bar"><i id="kzWaitBar"></i></div><button type="button" class="kzw-now" id="kzWaitNow">Zwischenstand ansehen</button></div></div><div class="kzrep" id="kzRep"></div></div>
       <div class="panel" data-kind="mk"><div class="frame" id="mkFrame"><canvas class="ov" id="mkSc"></canvas><div class="map" id="mkMap"></div><div class="focus" id="mkFocus" hidden></div><canvas class="ov" id="mkCanvas"></canvas></div></div>
     </div>
     <div class="statusbar" id="status" aria-live="polite"></div>
@@ -3134,7 +3144,7 @@ return maplibregl$1;
     } finally { map.remove(); div.remove(); }
   }
   async function computeKpi() {
-    const here = [P.lon, P.lat], A = P.lat.toFixed(5) + ',' + P.lon.toFixed(5);
+    const g0 = KZGEN, here = [P.lon, P.lat], A = P.lat.toFixed(5) + ',' + P.lon.toFixed(5);
     $('kpiGo').disabled = true; $('kpiHint').textContent = 'Ziele werden gesucht …';
     try {
       // Bahnhöfe und Autobahn aus Overpass; fällt Overpass aus, geht es mit den festen Zielen (Flughafen, Messe, Zentren) weiter
@@ -3262,6 +3272,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true, at: g.at }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
+      if (g0 !== KZGEN || P.lon !== here[0] || P.lat !== here[1]) return;   // 7.12.: inzwischen gewechselt → verwerfen
       P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: wantSx, b4: wantSx ? 3 : 0, noRail: needLg() || undefined, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined, rf: luft || undefined };
       if (luft) { const at0 = P.kpiAt.at; setTimeout(() => { if (P.kpiAt && P.kpiAt.at === at0 && kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); }, 185e3); }   // 7.12.: Routing ausgefallen – nach gut 3 min selbst neu versuchen   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
@@ -3532,6 +3543,10 @@ return maplibregl$1;
   // prio 0 = für Bewertung/Dossier (Bahnhof, Autobahn, Einrichtungen), 1 = Kartenschmuck (Orte, Bäume, Logistiknetz, Mapping);
   // Kartenschmuck wird verworfen, wenn er bis zum Start nicht mehr gebraucht wird (stale, z. B. Karte inzwischen verschoben)
   const OVJOBS = []; let ovBusy = false, ovSeq = 0;
+  // Abbruch statt Wechsel (Julius 7.12.): Standort, Nutzung, Radius oder Projekt ändern → KZGEN + 1; wartende Overpass-Abfragen
+  // der Bewertung (prio 0) für den alten Stand werden verworfen, laufende Berechnungen schreiben ihr Ergebnis nicht mehr
+  let KZGEN = 0;
+  function kzAbort() { KZGEN++; try { kzGate.t0 = 0; kzGate.force = null; } catch (e) {} }
   function ovEnq(fn, prio = 0, stale) {
     return new Promise((res, rej) => { OVJOBS.push({ fn, prio, stale, res, rej, n: ovSeq++ }); ovPump(); });
   }
@@ -3551,7 +3566,7 @@ return maplibregl$1;
     // erst im dauerhaften Zwischenspeicher (24 h) nachsehen, dann erst die Server fragen (o.store === false: Aufrufer merkt selbst, z. B. ovCells)
     const key = 'ovp:' + q, keep = o.store !== false;
     const p = (keep ? DBC.get(key) : Promise.resolve(null)).then(c => c && Date.now() - c.t < 24 * 36e5 && (!ok || ok(c.v)) ? c.v
-      : ovEnq(() => overpassRace(q, ok), o.prio || 0, o.stale).then(v => { if (keep) DBC.set(key, { t: Date.now(), v }); return v; }))
+      : ovEnq(() => overpassRace(q, ok), o.prio || 0, o.stale || (!o.prio ? (g => () => g !== KZGEN)(KZGEN) : null)).then(v => { if (keep) DBC.set(key, { t: Date.now(), v }); return v; }))
       .then(v => { OVQ.set(q, { v, t: Date.now() }); if (OVQ.size > 60) OVQ.delete(OVQ.keys().next().value); return v; },
         e => { OVQ.delete(q); throw e; });
     OVQ.set(q, { p }); return p;
@@ -4344,6 +4359,7 @@ return maplibregl$1;
     relayout(false); status(KNAME[active] + ' auf das Projekt zentriert.');
   };
   function setPoint(lon, lat, recenter = true, keepOv = false) {
+    if (lon !== P.lon || lat !== P.lat) kzAbort();
     P.lon = lon; P.lat = lat;
     if (recenter) { P.miCenter = [lon, lat]; P.mkCenter = [lon, lat]; if (!keepOv) P.ov.center = [lon, lat]; }
     if (recenter) relayout(false); else repaint();
@@ -4429,7 +4445,7 @@ return maplibregl$1;
     for (const p of projects) { const o = document.createElement('option'); o.value = p.id; o.textContent = (p.name || 'Ohne Namen').replace(/\s*\n\s*/g, ' '); sel.appendChild(o); }
     sel.value = P.id; $('projName').value = P.name || ''; $('kpiOut').value = P.kpi || ''; renderNotes(); renderPois();
   }
-  $('projSel').onchange = () => {
+  $('projSel').onchange = () => { kzAbort();
     const p = projects.find(x => x.id === $('projSel').value); if (!p) return;
     P = JSON.parse(JSON.stringify(p)); drawRing = []; store.set('current', P.id); if (P.asset) kzSet().asset = P.asset; renderCalc(); if (kzOn) { syncKzUI(); renderKz(); if (kzStale()) runKz(); }
     $('projName').value = P.name || ''; $('kpiOut').value = P.kpi || ''; renderNotes(); renderPois(); renderHl(); relayout(false); refreshData();
@@ -6309,10 +6325,10 @@ return maplibregl$1;
   $('sec_kzx').addEventListener('change', () => setTimeout(xtSync, 50)); $('sec_kzx').addEventListener('click', () => setTimeout(xtSync, 300));
   $('kzAnh').onchange = () => { kzSet().anh = $('kzAnh').checked; saveS(); document.body.classList.toggle('kzv-anh', kzSet().anh); if (kzOn) setTimeout(() => fitFazit($('kzRep').querySelector('.dv-anh')), 50); };
   // Nutzung wechseln: Radius und Kartenmaßstäbe der Nutzung übernehmen (START_DEF), Verkehrsziele bei Bedarf neu rechnen (Kreuze, Häfen …)
-  $('kzAsset').querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a, old = kzSet().asset; kzSet().asset = a; P.asset = a;
+  $('kzAsset').querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a, old = kzSet().asset; if (a !== old) kzAbort(); kzSet().asset = a; P.asset = a;
     if (a !== old) { try { kzSet().r = START_DEF.radius[a][isUrban() ? 0 : 1]; } catch (e) {} try { autoScale(); } catch (e) {} }
     saveS(); syncKzUI(); renderKz(); if (kzOn && kzStale()) runKz(); else if (kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); });
-  $('kzR').onchange = () => { kzSet().r = +$('kzR').value; saveS(); syncKzUI(); repaint(); if (kzOn) runKz(); };
+  $('kzR').onchange = () => { kzAbort(); kzSet().r = +$('kzR').value; saveS(); syncKzUI(); repaint(); if (kzOn) runKz(); };
   // Marktmiete je Assetklasse (P.mm[asset] = {v, v2, art, d, src, t})
   const MMART = { neu: 'Neuvermietung Ø', erst: 'Neubau Erstbezug', spitze: 'Spitzenmiete', spanne: 'Marktspanne', spiegel: 'Mietspiegel' };
   const mmSync = () => { const a = kzSet().asset, M = (P.mm || {})[a] || {}; $('mmFor').textContent = '· ' + ANAME[a];
@@ -7653,7 +7669,7 @@ return maplibregl$1;
     const lev1 = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, d = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return d + (a.length - i) + (b.length - j) <= 1; };
     const dup = o => sel.some(q => { const t1 = toks(o.n), t2 = toks(q.n); if (t1[0] && t2[0] && t1[0].length >= 5 && lev1(t1[0], t2[0])) return true;
       return (o.gs || q.gs) && o.at && q.at && crow(o.at, q.at) < 2 && t1.some(t => t2.includes(t)); });
-    const okN = o => !NOT.test(o.n + ' ' + (o.t || ''));
+    const okN = o => !NOT.test(o.n + ' ' + (o.t || '')) && /[a-zäöüß]{3}/i.test(o.n || '') && toks(o.n).some(t => !/^\d+$/.test(t)) && !/^(e-?werk|werk \S+)$/i.test(String(o.n).trim());   // 7.12.: keine Namen wie „529“, „Logistik“, „E-Werk“, „Werk Tauperlitz“ (FRAPORT, Hof)
     for (const o of big) { const k = key(o.n); if (seen.has(k) || !okN(o) || dup(o)) continue; seen.add(k); sel.push(o); if (sel.length >= 6) break; }
     const L = (P.kz && P.kz.lgf && samePt(P.kz.lgf) && P.kz.lgf.list || []).slice().sort((a, b) => b.ha - a.ha);
     for (const o of L) { if (sel.length >= max) break; const k = key(o.n); if (seen.has(k) || !okN(o) || dup(o)) continue; seen.add(k); sel.push(o); }
@@ -8936,6 +8952,41 @@ return maplibregl$1;
     g.fillStyle = 'rgba(60,66,74,.8)'; g.font = `400 ${mm(1.6)}px ${F}`; g.textBaseline = 'alphabetic'; g.fillText('© OpenStreetMap-Mitwirkende', mm(3), mm(4.5));
     return c.toDataURL('image/jpeg', 0.9);
   }
+  // Dossier erst zeigen und drucken lassen, wenn alle Berechnungen und Karten fertig sind (Julius 7.12.) – sonst exportiert man zu früh.
+  // Sicherheitsnetz: nach 4 min wird gezeigt, was da ist (fehlende Werte rot); „Zwischenstand ansehen“ zeigt sofort.
+  const DOS_LN = { 'Zensus-Auswertung': 'Zensus', 'Entfernungen und Fahrzeiten': 'Verkehrsanbindung', 'Infrastruktur': 'Einrichtungen im Umfeld', 'Arbeitgeber': 'Arbeitgeber',
+    'Unternehmen': 'Unternehmen im Umfeld', 'Technische Infrastruktur': 'Technische Infrastruktur', 'Stadtvergleich': 'Stadtvergleich', 'Regionalatlas': 'Regionalatlas',
+    'Planungsrecht': 'Planungsrecht', 'Erreichbarkeit': 'Reichweitenflächen' };
+  const dosIds = () => ['ov', 'net', 'mak', 'mik'].filter(id => id !== 'net' || kzSet().asset === 'logistik');
+  function kzGate() {
+    let on = false; try { on = kzOn; } catch (e) { return; }
+    const pan = document.querySelector('.kzpanel'), W = $('kzWait'); if (!pan || !W) return;
+    if (kzGate.gen !== KZGEN) { kzGate.gen = KZGEN; kzGate.seen = new Set(); kzGate.t0 = 0; kzGate.force = null; }
+    const busy = [];
+    try { if (kzBusy) busy.push('Kennzahlen'); } catch (e) {}
+    for (const l in DOS_LN) if (busyOn(l) && (l !== 'Erreichbarkeit' || kzSet().asset === 'logistik')) busy.push(DOS_LN[l]);
+    if (renderKz.wlP) busy.push('Wohnlage');
+    if (renderKz.inkP || renderKz.kwP || rgEnsure.p) busy.push('Regionaldaten');
+    const ids = P.kz ? dosIds() : [], rd = id => { try { if (id === 'mik' && !P.kz.infra) return !!P.kz.infraErr; const X = DSH[id]; return X.key === dosKey(id) && !!(X.url || X.fail); } catch (e) { return false; } };
+    const mDone = ids.filter(rd).length, noPt = P.lon == null;
+    const ready = noPt || (!!P.kz && !busy.length && mDone === ids.length);
+    busy.forEach(b => kzGate.seen.add(b));
+    if (!ready && !kzGate.t0) kzGate.t0 = Date.now();
+    if (ready) kzGate.t0 = 0;
+    const late = !ready && kzGate.t0 && Date.now() - kzGate.t0 > 240e3, show = ready || late || kzGate.force === KZGEN;
+    const was = !pan.classList.contains('wait');
+    pan.classList.toggle('wait', !show); W.hidden = show;
+    $('kzPrint').disabled = on && !ready && !late;
+    $('kzPrint').title = $('kzPrint').disabled ? 'Das Dossier wird noch erstellt – Druck erst, wenn alles fertig ist.' : '';
+    if (!show) {
+      const parts = busy.slice(); if (ids.length && mDone < ids.length) parts.push('Karten ' + mDone + ' von ' + ids.length);
+      $('kzWaitS').textContent = parts.length ? 'Noch in Arbeit: ' + parts.join(' · ') : 'Kennzahlen werden vorbereitet …';
+      const tot = kzGate.seen.size + ids.length + 1, dn = (kzGate.seen.size - busy.filter(b => kzGate.seen.has(b)).length) + mDone + (P.kz ? 1 : 0);
+      $('kzWaitBar').style.width = Math.max(4, Math.min(100, 100 * dn / tot)) + '%';
+    } else if (!was && on) setTimeout(() => { fitFazit($('kzRep').querySelector('.dv-dos')); if (kzSet().anh) fitFazit($('kzRep').querySelector('.dv-anh')); }, 60);
+  }
+  $('kzWaitNow').onclick = () => { kzGate.force = KZGEN; kzGate(); };
+  setInterval(kzGate, 700);
   $('kzPrint').onclick = async () => {
     if (!P.kz) { status('Bitte zuerst die Kennzahlen berechnen.'); return; }
     // Dossier-Karten erst fertig erstellen lassen (höchstens 90 s), fehlgeschlagene noch einmal versuchen
