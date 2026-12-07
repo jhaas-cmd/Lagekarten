@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 09:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 10:05</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -3179,11 +3179,18 @@ return maplibregl$1;
       }
       if (!jsx.length) { try { (await asFromTiles(12, 'trunk')).forEach(g => goals.push(g)); } catch (e) {} }
       // vierspurige Bundesstraße (lanes ≥ 4, Richtungsfahrbahnen mit je ≥ 2 Spuren oder trunk) bis 4 km: nächster Punkt als Ziel
-      { let bb = null;
+      // Regen (7.12.): kurze Abschnitte mit Abbiegespuren an Kreuzungen sind keine vierspurige Straße – je Straße mindestens 2 km vierspurig im Umkreis
+      { let bb = null; const len = {}, cand = [];
         for (const w of els.filter(e => e.type === 'way' && e.geometry && /^(trunk|primary)$/.test(T(e).highway) && /^B ?\d/.test(T(e).ref || ''))) {
-          const t = T(w), ln = parseInt(t.lanes) || 0, four = t.highway === 'trunk' || ln >= 4 || (t.oneway === 'yes' && ln >= 2) || t.dual_carriageway === 'yes';
+          const t = T(w), ln = parseInt(t.lanes) || 0, turn = !!(t['turn:lanes'] || t['turn:lanes:forward'] || t['turn:lanes:backward']);
+          const four = t.highway === 'trunk' || (!turn && (ln >= 4 || (t.oneway === 'yes' && ln >= 2) || t.dual_carriageway === 'yes'));
           if (!four) continue;
-          for (const g of w.geometry) { const c = [g.lon, g.lat], d = crow(here, c); if (!bb || d < bb.d) bb = { d, c, ref: t.ref.split(';')[0].replace(/^B\s*/, 'B '), tr: t.highway === 'trunk' }; } }
+          const ref = t.ref.split(';')[0].replace(/^B\s*/, 'B '), G = w.geometry;
+          let L = 0; for (let k = 1; k < G.length; k++) L += crow([G[k - 1].lon, G[k - 1].lat], [G[k].lon, G[k].lat]);
+          len[ref] = (len[ref] || 0) + (t.oneway === 'yes' ? L / 2 : L);   // Richtungsfahrbahnen zählen je zur Hälfte
+          cand.push({ G, ref, tr: t.highway === 'trunk' }); }
+        for (const w of cand) { if (len[w.ref] < 2) continue;
+          for (const g of w.G) { const c = [g.lon, g.lat], d = crow(here, c); if (!bb || d < bb.d) bb = { d, c, ref: w.ref, tr: w.tr }; } }
         if (bb) goals.push({ key: 'sx', label: (bb.tr ? 'Schnellstraße ' : 'Bundesstraße ') + bb.ref + ' (vierspurig)', at: [+bb.c[0].toFixed(5), +bb.c[1].toFixed(5)], loc: { radius: 150 }, b4: true }); }
       for (const j of js) {
         const way = jw(j).find(w => T(w).ref);
@@ -3227,6 +3234,8 @@ return maplibregl$1;
         // Adlershof (4.12.): ein Ziel, das nicht einrastet oder zu weit ist, lässt die ganze Abfrage scheitern – dann jedes Ziel einzeln
         const one = await Promise.all(goals.map(g => matrix('auto', [g]).catch(() => matrix('auto', [Object.assign({}, g, { loc: null })])).then(r => r[0]).catch(() => null)));
         if (one.some(x => x && x.time != null)) road = one; else luft = true; } }   // zweiter Versuch ohne Einrast-Optionen
+      // Nürnberg Hafen (7.12.): Kreuz 26 km Straße bei wenigen km Luftlinie – Route ist auf die falsche Fahrbahn eingerastet. Unplausible Umwege (> 3 × Luftlinie + 4 km) verwerfen → Luftlinie
+      if (road) road = road.map((r, i) => r && r.distance != null && r.distance > 3 * crow(here, goals[i].at) + 4 ? null : r);
       // je Zielart nur das beste: Anschlussstelle / Flughafen mit der kürzesten Fahrzeit; Drehkreuz entfällt, wenn es schon der nächste Flughafen ist
       { const tOf = i => road && road[i] && road[i].time != null ? road[i].time : crow(here, goals[i].at) * 90, keep = new Set();
         for (const k of ['as', 'sx', 'fh', 'kreuz', 'fhf', 'kv', 'hb', 'hs']) { const ix = goals.map((g, i) => g.key === k ? i : -1).filter(i => i >= 0); if (ix.length) keep.add(ix.reduce((a, b) => tOf(b) < tOf(a) ? b : a)); }
@@ -3248,7 +3257,7 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true, at: g.at }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: 2, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: 3, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -6249,7 +6258,7 @@ return maplibregl$1;
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
-    && !!P.kpiAt.sxs && P.kpiAt.b4 === 2                                                // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
+    && !!P.kpiAt.sxs && P.kpiAt.b4 === 3                                                // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
     && (kzSet().asset !== 'logistik' || !!P.kpiAt.pos)                             // 5.12.: Logistik braucht die Lage der Ziele (Karte Verkehrsanbindung)
     && (!needLg() || ((P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset) && P.kpiAt.kz === 1));   // 5.12.: Kreuz notfalls aus den Kartenkacheln   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
   const fmtD = m => m == null ? '–' : m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km';
