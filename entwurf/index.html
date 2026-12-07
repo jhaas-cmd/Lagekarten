@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 22:05</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 22:20</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -9186,9 +9186,9 @@ return maplibregl$1;
     let ew = null, src = 'val';
     if (polys && polys.length) ew = popInPoly(polys);
     if (ew == null) { src = 'luft'; ew = popWithin(20); }
-    if (P.kz === Z) { Z.ctch = Object.assign({ ew, src, v: 1 }, at); renderKz(); }
+    const T = P.kz; if (T && P.lon === at.lon && P.lat === at.lat) { T.ctch = Object.assign({ ew, src, v: 1, t: Date.now() }, at); renderKz(); }   // auch wenn die Kennzahlen inzwischen neu angelegt wurden (sonst Dauerschleife)
   }
-  const ctchStale = () => { const C = P.kz && P.kz.ctch; return !C || !samePt(C) || (C.src === 'luft' && !C.retry); };
+  const ctchStale = () => { const C = P.kz && P.kz.ctch; return !C || !samePt(C) || (C.src === 'luft' && !(Date.now() - (C.t || 0) < 600e3)); };   // 7.12. (Salzwedel): Ersatzwert nach Luftlinie erst nach 10 min neu versuchen – vorher Endlosschleife, Dossier blieb bei 79 %
   function popWithin(km) { if (!ZC.kew || P.lon == null) return null; const [x, y] = laea(P.lon, P.lat), R2 = (km * 1000) ** 2; let s = 0;
     for (const k in ZC.kew) { const i = k.indexOf('_'), dx = +k.slice(0, i) * 1e4 + 5e3 - x, dy = +k.slice(i + 1) * 1e4 + 5e3 - y; if (dx * dx + dy * dy <= R2) s += ZC.kew[k]; } return s; }
   // Logistikbetriebe im Umkreis 10 km (je Unternehmen einmal): OSM/Ortssuche (Art „Lager und Logistik“) + Logistik-Großstandorte
