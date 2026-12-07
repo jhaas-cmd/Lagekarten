@@ -642,7 +642,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 10:05</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 11:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -2358,7 +2358,7 @@ return maplibregl$1;
     if (L.kv) for (const x of KV_TERM) out.push({ t: 'kv', n: x[0].replace(/^KV-Terminal /, ''), lat: x[1], lon: x[2] });
     if (L.hb) { for (const x of PORT_IN) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2], ton: PORT_IN_T[x[0]] });
       for (const x of PORT_IN_MAP) out.push({ t: 'hb', n: x[0], lat: x[1], lon: x[2], ton: x[3] }); }
-    if (L.hs) for (const x of PORT_SEA) out.push({ t: 'hs', n: x[0], lat: x[1], lon: x[2] });
+    if (L.hs) for (const x of PORT_SEA) out.push({ t: 'hs', n: x[0], lat: x[1], lon: x[2], ton: PORT_SEA_T[x[0]] });
     if (L.yard) for (const x of YARDS) out.push({ t: 'yard', n: 'Rbf ' + x[0], lat: x[1], lon: x[2] });
     if (L.grenze) for (const x of BORDERS) out.push({ t: 'grenze', n: x[0], lat: x[1], lon: x[2] });
     if (L.kep && !GS && !lgiList.gs) { lgiList.gs = 1; gsData().then(() => repaint()).catch(() => {}); }
@@ -3019,6 +3019,9 @@ return maplibregl$1;
     ['Hafen Hamburg', 53.5400, 9.9300], ['Hafen Bremerhaven', 53.5800, 8.5400], ['JadeWeserPort Wilhelmshaven', 53.5950, 8.1500], ['Seehafen Rostock', 54.1500, 12.1100], ['Hafen Lübeck', 53.9400, 10.8600],
     ['Hafen Kiel', 54.3200, 10.1400], ['Hafen Emden', 53.3500, 7.1900], ['Hafen Brake', 53.3300, 8.4800], ['Hafen Cuxhaven', 53.8700, 8.7100], ['Hafen Wismar', 53.9000, 11.4500]
   ];
+  // Seegüterumschlag 2025 in t (Destatis, Pressemitteilung Seeverkehr 2025; Lübeck 2024; Rotterdam, Antwerpen-Brügge, Koper: Hafenberichte 2025) – Relevanzkreis und Drehkreuz-Bewertung
+  const PORT_SEA_T = { 'Hafen Hamburg': 99.8e6, 'Hafen Bremerhaven': 46.9e6, 'JadeWeserPort Wilhelmshaven': 35.5e6, 'Seehafen Rostock': 24.9e6, 'Hafen Lübeck': 15.9e6, 'Hafen Emden': 4.7e6,
+    'Hafen Rotterdam (NL)': 428.4e6, 'Hafen Antwerpen (BE)': 266.5e6, 'Hafen Koper (SI)': 23.0e6 };
   // Mitteleuropa (Julius 5.12.): wichtige Logistik-Drehkreuze der Nachbarländer – Lage als Näherung (±1–2 km), für Karte und Verkehrsanbindung Logistik
   const CARGO_EU = [['LUX', 'Luxemburg (LU)', 49.6233, 6.2044], ['LGG', 'Lüttich (BE)', 50.6374, 5.4432], ['BRU', 'Brüssel (BE)', 50.9010, 4.4844], ['AMS', 'Amsterdam (NL)', 52.3086, 4.7639],
     ['MST', 'Maastricht-Aachen (NL)', 50.9117, 5.7701], ['VIE', 'Wien (AT)', 48.1103, 16.5697], ['LNZ', 'Linz (AT)', 48.2332, 14.1875], ['ZRH', 'Zürich (CH)', 47.4647, 8.5492],
@@ -3257,7 +3260,8 @@ return maplibregl$1;
         const d = crow(here, g.at); list.push({ key: g.key, label: g.label, km: d, min: d / spd * 60, mode: 'Pkw', luft: true, at: g.at }); return `${g.label} · ${fmtKm(d)} Luftlinie · ca. ${fmtMin(d / spd * 3600)} Pkw`;
       });
       P.kpiList = list;
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: 3, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined };   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: true, b4: 3, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || !goals.some(g => g.key === 'as') || undefined, rf: luft || undefined };
+      if (luft) { const at0 = P.kpiAt.at; setTimeout(() => { if (P.kpiAt && P.kpiAt.at === at0 && kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); }, 185e3); }   // 7.12.: Routing ausgefallen – nach gut 3 min selbst neu versuchen   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -6257,7 +6261,8 @@ return maplibregl$1;
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 6 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
-    && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < 15 * 60e3)                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
+    && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < (P.kpiAt.rf ? 3 : 15) * 60e3)   // 7.12.: Routing ausgefallen → schon nach 3 min neu versuchen
+                       // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
     && !!P.kpiAt.sxs && P.kpiAt.b4 === 3                                                // 5.12.: Schnellstraßen und vierspurige Bundesstraßen gesucht (alle Nutzungen)
     && (kzSet().asset !== 'logistik' || !!P.kpiAt.pos)                             // 5.12.: Logistik braucht die Lage der Ziele (Karte Verkehrsanbindung)
     && (!needLg() || ((P.kpiAt.lg === 'logistik' || P.kpiAt.lg === kzSet().asset) && P.kpiAt.kz === 1));   // 5.12.: Kreuz notfalls aus den Kartenkacheln   // Light/Logistik brauchen Kreuz, Häfen, Terminals   // v 3: Kleinstadtzentrum nur außerhalb der Großstadt, nächste Messe richtig sortiert
@@ -6589,6 +6594,14 @@ return maplibregl$1;
       if (!K || !D || !K['UNT002|INSGESAMT'] || K['UNT002|WZ08-H|INSGESAMT'] == null) return null;
       const s = K['UNT002|WZ08-H|INSGESAMT'] / K['UNT002|INSGESAMT'], sd = D['UNT002|WZ08-H|INSGESAMT'] / D['UNT002|INSGESAMT'], q = s / sd;
       return { p: 100 * Math.max(0, Math.min(1, (q - 0.7) / 0.9)), val: fmtN(s * 100, 1, '%') + ' der Unternehmen (DE ' + fmtN(sd * 100, 1, '%') + ')', ref: 'Verkehr und Lagerei, Anteil gegen Deutschland: 70 % null, 160 % voll', src: 'Unternehmensregister ' + y + ', Kreis' }; },
+    // Julius 7.12.: Nähe zu einem großen Logistik-Drehkreuz (Größe × Nähe, das Beste zählt) – voll bis 10 km, null ab 60 km Luftlinie
+    hub: () => { if (P.lon == null) return null; const here = [P.lon, P.lat]; let best = null;
+      for (const x of hubList()) { const d = crow(here, [x.lon, x.lat]), p = 100 * x.s * Math.max(0, Math.min(1, (60 - d) / 50)); if (!best || p > best.p) best = Object.assign({ p, d }, x); }
+      if (!best) return null; if (best.p <= 0) return { p: 0, val: 'kein großes Drehkreuz bis 60 km', ref: 'Größe × Nähe · voll bis 10 km, null ab 60 km', src: 'ADV, Destatis, Hafenberichte, ATLAS-Großstandorte' };
+      return { p: best.p, val: best.n.replace(/^Hafen /, 'Hafen ') + ' · ' + fmtK(best.d * 1000) + (best.q ? ' · ' + best.q : ''), ref: 'Größe (Umschlag bzw. Beschäftigte) × Nähe · voll bis 10 km, null ab 60 km Luftlinie', src: 'ADV, Destatis, Hafenberichte, ATLAS-Großstandorte' }; },
+    // Julius 7.12.: etablierte Logistikregion (ATLAS-Liste) – in der Region 100, bis 25 km außerhalb abnehmend auf 0
+    lreg: () => { const c = lregNear(); if (!c) return null; const out = Math.max(0, c.d - c.r), p = c.d <= c.r ? 100 : 100 * Math.max(0, 1 - out / 25) * 0.6;
+      return { p, val: c.d <= c.r ? 'in der Region ' + c.n : (p > 0 ? fmtK(out * 1000) + ' außerhalb ' + c.n : 'keine Logistikregion in der Nähe'), ref: 'in der Region voll, bis 25 km außerhalb abnehmend (höchstens 60)', src: 'ATLAS-Liste Logistikregionen' }; },
     lgdens: () => { const n = lgDens(); if (n == null) return null; const p = n <= 2 ? 0 : 100 * Math.min(1, Math.log(n / 2) / Math.log(25 / 2));
       return { p, val: n + ' Logistikbetriebe', ref: 'Umkreis 10 km · null bis 2, voll ab 25', src: 'OpenStreetMap-Mitwirkende, Ortssuche, ATLAS-Großstandorte' }; },
     gew: () => { const G = P.kz && P.kz.infra && P.kz.infra.items && P.kz.infra.items.gewu; if (!G) return null;
@@ -6718,7 +6731,7 @@ return maplibregl$1;
       // Julius 6.12. 22:07 (Bad Hersfeld 41): Marktreichweite zuerst – regional oder überregional; Multimodalität bleibt in der Verkehrsinfrastruktur
       { n: 'Marktreichweite', w: 45, f: [{ t: 'mreach', w: 3, n: 'Einwohner erreichbar' }, { t: 'korr', n: 'Lage zwischen Ballungsräumen' }] },
       { n: 'Verkehrsinfrastruktur', w: 30, f: [{ t: 'fern', w: 2, g: 3, z: 12, n: 'Autobahn / Schnellstraße' }, { t: 'anb', key: 'kreuz', via: true, w: 2.5, n: 'Autobahnkreuz' }, { t: 'multi', w: 2.5, n: 'Multimodaler Knoten' }] },
-      { n: 'Logistikstandort', w: 15, f: [{ t: 'lbes', w: 2, n: 'Logistikbesatz (Kreis)' }, { t: 'lgdens', n: 'Logistikbetriebe (10 km)' }, { t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
+      { n: 'Logistikstandort', w: 15, f: [{ t: 'lreg', w: 1.5, n: 'Logistikregion' }, { t: 'hub', w: 1.5, n: 'Logistik-Drehkreuz' }, { t: 'lbes', w: 2, n: 'Logistikbesatz (Kreis)' }, { t: 'lgdens', n: 'Logistikbetriebe (10 km)' }, { t: 'gew', n: 'Gewerbe-/Industrieumfeld' }, { t: 'wres', n: 'Abstand zur Wohnbebauung' }] },
       { n: 'Arbeitskräfte', w: 10, f: [{ t: 'pop', k: 'r25', lo: 150000, hi: 2500000, w: 2, n: 'Einwohner im Umkreis 25 km' }, { t: 'trend', id: 'sva', span: 10, tr: true, n: 'Beschäftigtenentwicklung' }, { t: 'ink', id: 'pend', mode: 'diff', span: 30, n: 'Pendlersaldo' }, { t: 'mik', id: 'opv', u: [400, 1500], l: [800, 3000], n: 'ÖPNV-Halt (Beschäftigte)' }] }
     ],
     fue: [   // Julius 3.12.: Cluster und Nähe zu Hochschulen/Forschung (Fraunhofer, Max-Planck …) zählen mehr als Zentralität; Anbindung und Mikrolage wie Büro
@@ -8316,6 +8329,7 @@ return maplibregl$1;
     if (KW === null && !renderKz.kwP) renderKz.kwP = kwData().then(() => { renderKz.kwP = null; renderKz(); });
     if (!CLU && !cluData.busy) { cluData.busy = true; cluData(); }
     if (!GS && !gsData.busy) { gsData.busy = true; gsData(); }
+    if (kzSet().asset === 'logistik' && !LREG && !renderKz.lrP) renderKz.lrP = fetch(ZBASE.replace(/zensus\/$/, '') + 'logistikregionen.json').then(r => r.json()).then(d => { LREG = d; renderKz(); }).catch(() => { LREG = { lr: [] }; });
     if (kzSet().asset === 'logistik' && !LAND_EU && !renderKz.leP) renderKz.leP = fetch(ZBASE.replace(/zensus\/$/, '') + 'laender_eu.json').then(r => r.json()).then(d => { LAND_EU = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && !ZC.kew && !renderKz.kewP) renderKz.kewP = zjson('kacheln_ew.json').then(d => { ZC.kew = d; renderKz(); }).catch(() => {});
     if (kzSet().asset === 'logistik' && P.kz && samePt(P.kz) && lgfStale() && !busyOn('Unternehmen')) loadLgFirms();
@@ -9026,6 +9040,19 @@ return maplibregl$1;
   let KW = null;
   // Bürolagen und Cluster (daten/cluster.json, Liste von Julius geprüft 2.12.2026): {cl: [{n, ort, typ, br, lat, lon, r (km), ok}]}
   let CLU = null;
+  // Logistikregionen (daten/logistikregionen.json, Julius 7.12.2026 – Entwurf, zu prüfen): {lr: [{n, ort, lat, lon, r (km)}]}
+  let LREG = null;
+  function lregNear() { if (!LREG || !LREG.lr || P.lon == null) return null; const here = [P.lon, P.lat];
+    return LREG.lr.map(c => Object.assign({ d: crow(here, [c.lon, c.lat]) }, c)).sort((a, b) => (a.d - a.r) - (b.d - b.r))[0] || null; }
+  // Logistik-Drehkreuze nach Größe: Frachtflughäfen, Binnen- und Seehäfen mit Umschlag, Logistik-Großstandorte (z. B. DHL Hub Leipzig)
+  function hubList() { const L = [];
+    for (const c in CARGO_T) { const a = AIRPORTS.find(x => x[0] === c); if (a) L.push({ n: 'Frachtflughafen ' + a[1], lat: a[2], lon: a[3], s: Math.sqrt(Math.min(1, CARGO_T[c] / 1e6)), q: fmtTon(CARGO_T[c]) }); }
+    for (const x of PORT_IN) if (PORT_IN_T[x[0]]) L.push({ n: x[0], lat: x[1], lon: x[2], s: Math.sqrt(Math.min(1, PORT_IN_T[x[0]] / 1e7)), q: fmtTon(PORT_IN_T[x[0]]) });
+    for (const x of PORT_IN_MAP) if (x[3]) L.push({ n: x[0], lat: x[1], lon: x[2], s: Math.sqrt(Math.min(1, x[3] / 1e7)), q: fmtTon(x[3]) });
+    for (const x of KV_TERM) L.push({ n: x[0], lat: x[1], lon: x[2], s: 0.5, q: '' });   // Umschlag der KV-Terminals nicht amtlich – halbe Größe
+    for (const x of PORT_SEA) if (PORT_SEA_T[x[0]]) L.push({ n: x[0], lat: x[1], lon: x[2], s: Math.sqrt(Math.min(1, PORT_SEA_T[x[0]] / 5e7)), q: fmtTon(PORT_SEA_T[x[0]]) });
+    for (const g of (GS && GS.gs) || []) if (/Logistik|Luftfracht|Versand|Paket/i.test(g.br || '') && !/^Zentrale$/.test(g.fn || '')) L.push({ n: g.n, lat: g.lat, lon: g.lon, s: Math.sqrt(Math.min(1, (g.ma || 1000) / 5000)), q: g.ma ? fmtN(g.ma, 0, 'Beschäftigte') : '' });
+    return L; }
   async function cluData() { if (CLU) return CLU;
     try { const r = await fetch(ZBASE.replace(/zensus\/$/, '') + 'cluster.json'); CLU = r.ok ? await r.json() : { cl: [] }; } catch (e) { CLU = { cl: [] }; }
     renderKz(); return CLU; }

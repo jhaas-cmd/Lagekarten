@@ -1,0 +1,195 @@
+{
+"quelle": "ATLAS-Liste Logistikregionen (Entwurf 7.12.2026, nach gängigen Branchenrankings – von Julius zu prüfen)",
+"stand": "2026-12",
+"lr": [
+{
+"n": "Rhein-Ruhr West / Duisburg–Niederrhein",
+"ort": "Duisburg",
+"lat": 51.43,
+"lon": 6.72,
+"r": 28
+},
+{
+"n": "Niederrhein / Venlo-Korridor",
+"ort": "Kempen–Venlo",
+"lat": 51.4,
+"lon": 6.3,
+"r": 20
+},
+{
+"n": "Östliches Ruhrgebiet / Dortmund–Unna–Hamm",
+"ort": "Dortmund",
+"lat": 51.56,
+"lon": 7.62,
+"r": 25
+},
+{
+"n": "Köln / Bonn",
+"ort": "Köln",
+"lat": 50.9,
+"lon": 7.0,
+"r": 25
+},
+{
+"n": "Rhein-Main / Frankfurt",
+"ort": "Frankfurt am Main",
+"lat": 50.04,
+"lon": 8.6,
+"r": 30
+},
+{
+"n": "Rhein-Neckar",
+"ort": "Mannheim",
+"lat": 49.45,
+"lon": 8.5,
+"r": 25
+},
+{
+"n": "Mittlerer Oberrhein / Karlsruhe",
+"ort": "Karlsruhe",
+"lat": 49.0,
+"lon": 8.4,
+"r": 20
+},
+{
+"n": "Stuttgart",
+"ort": "Stuttgart",
+"lat": 48.8,
+"lon": 9.2,
+"r": 25
+},
+{
+"n": "Ulm / Neu-Ulm",
+"ort": "Ulm",
+"lat": 48.4,
+"lon": 10.0,
+"r": 20
+},
+{
+"n": "Augsburg",
+"ort": "Augsburg",
+"lat": 48.37,
+"lon": 10.9,
+"r": 20
+},
+{
+"n": "München",
+"ort": "München",
+"lat": 48.2,
+"lon": 11.62,
+"r": 30
+},
+{
+"n": "Ingolstadt",
+"ort": "Ingolstadt",
+"lat": 48.76,
+"lon": 11.42,
+"r": 15
+},
+{
+"n": "Regensburg",
+"ort": "Regensburg",
+"lat": 49.0,
+"lon": 12.1,
+"r": 20
+},
+{
+"n": "Nürnberg",
+"ort": "Nürnberg",
+"lat": 49.45,
+"lon": 11.05,
+"r": 25
+},
+{
+"n": "Mainfranken / Würzburg–Schweinfurt",
+"ort": "Würzburg",
+"lat": 49.85,
+"lon": 10.05,
+"r": 25
+},
+{
+"n": "Nordhessen / Kassel–Bad Hersfeld",
+"ort": "Kassel–Bad Hersfeld",
+"lat": 51.08,
+"lon": 9.6,
+"r": 35
+},
+{
+"n": "Erfurt / Thüringer Kreuz",
+"ort": "Erfurt",
+"lat": 50.9,
+"lon": 10.9,
+"r": 30
+},
+{
+"n": "Leipzig / Halle",
+"ort": "Leipzig–Halle",
+"lat": 51.42,
+"lon": 12.2,
+"r": 30
+},
+{
+"n": "Dresden",
+"ort": "Dresden",
+"lat": 51.05,
+"lon": 13.75,
+"r": 20
+},
+{
+"n": "Magdeburg",
+"ort": "Magdeburg",
+"lat": 52.1,
+"lon": 11.6,
+"r": 20
+},
+{
+"n": "Berlin / Brandenburg",
+"ort": "Berlin",
+"lat": 52.45,
+"lon": 13.4,
+"r": 35
+},
+{
+"n": "Hannover / Braunschweig",
+"ort": "Hannover",
+"lat": 52.35,
+"lon": 9.95,
+"r": 30
+},
+{
+"n": "Ostwestfalen-Lippe",
+"ort": "Bielefeld–Gütersloh",
+"lat": 51.95,
+"lon": 8.45,
+"r": 25
+},
+{
+"n": "Osnabrück / Münsterland",
+"ort": "Osnabrück",
+"lat": 52.25,
+"lon": 7.9,
+"r": 25
+},
+{
+"n": "Bremen",
+"ort": "Bremen",
+"lat": 53.1,
+"lon": 8.8,
+"r": 25
+},
+{
+"n": "Hamburg",
+"ort": "Hamburg",
+"lat": 53.5,
+"lon": 10.0,
+"r": 30
+},
+{
+"n": "Saarland",
+"ort": "Saarbrücken",
+"lat": 49.3,
+"lon": 6.95,
+"r": 25
+}
+]
+}
