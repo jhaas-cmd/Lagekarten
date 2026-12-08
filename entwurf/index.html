@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 13:45</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 14:20</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -3262,10 +3262,10 @@ return maplibregl$1;
           if (one.some(x => x && x.time != null)) road = one; else luft = true; }
         } }   // zweiter Versuch ohne Einrast-Optionen
       // Nürnberg Hafen (7.12.): Kreuz 26 km Straße bei wenigen km Luftlinie – Route ist auf die falsche Fahrbahn eingerastet. Unplausible Umwege (> 3 × Luftlinie + 4 km) verwerfen → Luftlinie
-      if (road) road = road.map((r, i) => r && r.distance != null && r.distance > 3 * crow(here, goals[i].at) + 4 ? null : r);
+      if (road) road = road.map((r, i) => r && r.distance != null && (r.distance > 3 * crow(here, goals[i].at) + 4 || (r.distance > 15 && r.time > 0 && r.distance / (r.time / 3600) < 32)) ? null : r);   // 8.12.: auch unplausibel langsam (Ziel auf Werks-/Flughafenweg eingerastet)
       // 8.12.: auch nach erfolgreicher Gesamtabfrage – einzelne Lücken (Ziel ließ sich nicht routen) aus OSRM füllen
       if (road && road.some(x => !x || x.time == null)) { try { const ix = road.map((x, i) => !x || x.time == null ? i : -1).filter(i => i >= 0), o = await osrmTable('auto', here, ix.map(i => goals[i].at)); ix.forEach((i, k) => { if (o[k] && o[k].time != null) road[i] = o[k]; }); } catch (e6) {} }
-      if (road) road = road.map((r, i) => r && r.distance != null && r.distance > 3 * crow(here, goals[i].at) + 4 ? null : r);
+      if (road) road = road.map((r, i) => r && r.distance != null && (r.distance > 3 * crow(here, goals[i].at) + 4 || (r.distance > 15 && r.time > 0 && r.distance / (r.time / 3600) < 32)) ? null : r);   // 8.12.: auch unplausibel langsam (Ziel auf Werks-/Flughafenweg eingerastet)
       // je Zielart nur das beste: Anschlussstelle / Flughafen mit der kürzesten Fahrzeit; Drehkreuz entfällt, wenn es schon der nächste Flughafen ist
       { const tOf = i => road && road[i] && road[i].time != null ? road[i].time : crow(here, goals[i].at) * 90, keep = new Set();
         for (const k of ['as', 'sx', 'fh', 'kreuz', 'fhf', 'kv', 'hb', 'hs']) { const ix = goals.map((g, i) => g.key === k ? i : -1).filter(i => i >= 0); if (ix.length) keep.add(ix.reduce((a, b) => tOf(b) < tOf(a) ? b : a)); }
@@ -6094,6 +6094,9 @@ return maplibregl$1;
   // Julius' Prüfung 4.12. (Stachus: „Alter Botanischer Garten“, „Heilpraktiker-Ausbildung“): Einrichtung zählt nur mit eindeutigem Namen
   const WISS_OK = { f: /institut|forschung|research|zentrum|center|centre|labor|\blab\b|fraunhofer|planck|helmholtz|leibniz|\bdlr\b|wista|akademie der wissenschaften|observatori|sternwarte|campus|universit|klinikum/i,
     h: /universit|hochschule|fakultät|faculty|college|institut|\btum\b|\blmu\b|campus|school of/i };
+  // 8.12. (Works Karlsruhe, Martinsried): Fernuni-Studienzentren sind keine Hochschule am Ort; eine Universität als Ganzes ist keine Forschungseinrichtung (steht unter Hochschulen)
+  const WISS_X = { h: n => /fernuniversit|fernhochschule|studienzentrum|regionalzentrum|studienort/i.test(n),
+    f: n => /universit|hochschule/i.test(n) && !/institut|zentrum|center|centre|forschung|research|labor|\blab\b|klinikum/i.test(n) };
   const WISS_TR = [[/fraunhofer/i, 'Fraunhofer'], [/max-planck/i, 'Max-Planck'], [/helmholtz/i, 'Helmholtz'], [/leibniz/i, 'Leibniz'], [/luft- und raumfahrt|\bDLR\b/i, 'DLR']];
   const wissStale = () => { const W = P.kz && P.kz.wiss; return !W || !samePt(W) || W.v !== 1 || (W.err && Date.now() - (W.at || 0) > 10 * 60000); };
   async function loadResearch() {
@@ -6128,7 +6131,7 @@ return maplibregl$1;
       if (!L.length && X.d != null) L.push({ n: X.nm || (k === 'h' ? 'Hochschule' : 'Forschungseinrichtung'), k, d: X.d, tr: '' }); return L; };
     const o = osm('uni', 'h').concat(osm('forsch', 'f')); if (!WD && !o.length) return null;
     const key = t => String(t || '').toLowerCase().replace(/[^a-zäöüß0-9]/g, '').slice(0, 16), seen = new Set(), all = [];
-    for (const x of (WD || []).concat(o)) { if (!x.n || x.d == null || WISS_NOT.test(x.n) || !WISS_OK[x.k].test(x.n)) continue; const k = key(x.n); if (seen.has(k)) continue; seen.add(k);
+    for (const x of (WD || []).concat(o)) { if (!x.n || x.d == null || WISS_NOT.test(x.n) || !WISS_OK[x.k].test(x.n) || (WISS_X[x.k] && WISS_X[x.k](x.n))) continue; const k = key(x.n); if (seen.has(k)) continue; seen.add(k);
       if (!x.tr) { const T = WISS_TR.find(([re]) => re.test(x.n)); if (T) x.tr = T[1]; } all.push(x); }
     all.sort((a, b) => a.d - b.d);
     return { all, h: all.filter(x => x.k === 'h'), f: all.filter(x => x.k === 'f'), R: WISS_R * 1000, full: !!WD, src: WD ? 'Wikidata und OpenStreetMap, Luftlinie' : 'OpenStreetMap, Luftlinie' };
@@ -6271,7 +6274,7 @@ return maplibregl$1;
     wohnen: ['__amiete', '__baul', '__dichte', '__entw'],          // fest (Julius, 1.12.): Angebotsmiete, Baulandpreise, Dichte und Entwicklung im Radius
     buero: ['__mmx', '__lage', '__bbesch', '__heb', '__bbil', '__opv'],   // Julius 2.12. 20:40: erste vier vorhandene; mit Marktmiete und Lage entfällt die Flächenbilanz               // fest (2.12.): Marktmiete (sonst ÖPNV), Büroflächenbilanz, Bürobeschäftigte, Hebesatz
     light: ['__mmx', '__fern', '__lisch', '__libil', '__heb'],   // Julius 5.12.: Marktmiete (wenn eingetragen), Autobahn, Industriebesatz, Hallenflächenbilanz
-    logistik: ['Autobahn-Anschlussstelle', 'Einwohner im Umkreis 25 km', 'Arbeitsplatzdichte (Erwerbstätige je 1.000 EW)', 'Verkehrsflughafen'],
+    logistik: ['__mmx', '__fern', '__lgreach', '__lgmulti', '__lgbes'],   // 8.12. (GVZ Bremen): feste Logistik-Kernwerte statt der alten allgemeinen (Einwohner 25 km, Arbeitsplatzdichte, Flughafen)
     fue: ['__mmx', '__lage', '__wissF', '__wissH', '__bbesch', '__opv']   // Julius 3.12.: Marktmiete (wenn eingetragen), Cluster, Forschung, Hochschule
   };
   const SHORT = {
@@ -6301,7 +6304,7 @@ return maplibregl$1;
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   // 8.12.: Anzeigen und Bewerten mit jedem vorhandenen Ergebnis für diesen Ort (auch wenn es zum Neurechnen ansteht) – vorher verschwanden die Fahrzeiten nach 3/15 min
   const kpiUse = () => !!(P.kpiList && P.kpiList.length && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v >= 6);
-  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 9 || ((P.kpiAt.v === 8 || P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))) && !P.kpiList.some(a => a.luft))))   // 8.12.: ältere Ergebnisse mit Luftlinien-Zielen einmal neu (OSRM-Ausweiche)
+  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 9 || ((P.kpiAt.v === 8 || P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))) && !P.kpiList.some(a => a.luft))) && !P.kpiList.some(a => !a.luft && a.km > 15 && a.min > 0 && a.km / (a.min / 60) < 24))   // 8.12. (Böblingen: Flughafen Stuttgart 29 km in 79 min) – unplausibel langsame Strecken einmal neu   // 8.12.: ältere Ergebnisse mit Luftlinien-Zielen einmal neu (OSRM-Ausweiche)
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < (P.kpiAt.rf ? 3 : 15) * 60e3)   // 7.12.: Routing ausgefallen → schon nach 3 min neu versuchen
                        // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
     && (kzSet().asset === 'wohnen' || (!!P.kpiAt.sxs && P.kpiAt.b4 === 3))   // 7.12.: nur Gewerbe braucht Schnellstraßen
@@ -7850,6 +7853,11 @@ return maplibregl$1;
     while (over() && f > 8.5) { f -= 0.5; setF(); }
     while (im && over() && h > 58) { h -= 2; im.style.height = h + 'mm'; im.style.objectFit = 'cover'; }
     while (over() && f > 7) { f -= 0.5; setF(); }
+    // 8.12. (Böblingen, Martinsried): mit zwei Hinweisen unter dem Scoreboard reichte das nicht – Lagetext wurde abgeschnitten.
+    // Dann Hinweise kompakter, Titelkarte bis 44 mm, Scoreboard-Abstände enger – der Lagetext bleibt vollständig.
+    if (over()) el.querySelectorAll('.sboard .potn').forEach(n => { n.style.fontSize = '8px'; n.style.padding = '3px 8px'; n.style.marginTop = '3px'; });
+    while (im && over() && h > 44) { h -= 2; im.style.height = h + 'mm'; im.style.objectFit = 'cover'; }
+    if (over()) el.querySelectorAll('.dfz1').forEach(n => { n.style.marginTop = '1.5mm'; });
   }
   // Kachelwerte passend machen: Text höchstens zwei Zeilen (Umbruch nur an Wortgrenzen), sonst und bei Zahlen Schrift schrittweise kleiner (bis 55 %)
   function fitTiles(box) { if (!box) return;
@@ -8468,6 +8476,11 @@ return maplibregl$1;
         return opvRow(); },
       __mmx: () => { const M = mmOf(); return M && +M.v > 0 ? kt(fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : ''), '€/m²', mmLbl(), esc(M.src || M.t || 'eigene Eingabe')) : null; },
       __opv: () => opvRow(),
+      __lgreach: () => { const pr = popWithin(240); return pr ? kt(fmtN(pr / 1e6, 1, ''), 'Mio. EW', 'In Lkw-Reichweite', 'rund 300 km Straße · nur Deutschland') : null; },
+      __lgmulti: () => { const m = SF.multi(); if (!m || m.p == null) return null; const nm = m.val.split(' ')[0], d = m.val.replace(/^\S+ /, ''), mm = d.match(/^([\d.,]+)\s*(km|m)\b/);
+        const G = (P.kpiList || []).filter(x => x.key === m.k && x.km != null).sort((a, b) => a.km - b.km)[0], sub = G ? esc(cut(G.label, 34)) : 'bester multimodaler Knoten';
+        return mm ? kt(mm[1], mm[2], nm, sub) : kt(`<span class="sm">${esc(d)}</span>`, '', nm, sub); },
+      __lgbes: () => { const x = SF.lbes(); if (!x) return null; const v = x.val.match(/^([\d.,]+)\s*%(.*)$/); return v ? kt(v[1], '%', 'Logistikbesatz', 'Unternehmen Verkehr/Lagerei · Kreis' + v[2].replace(/^\s*\(/, ' · ').replace(/\)\s*$/, '')) : null; },
       __wissF: () => { const W = wissAll(), x = W && W.f[0]; if (!x) return null; const t = fmtK(x.d); return kt(t.replace(/ (m|km)$/, ''), / km$/.test(t) ? 'km' : 'm', 'Forschungseinrichtung', esc(cut(x.n, 34))); },
       __wissH: () => { const W = wissAll(), x = W && W.h[0]; if (!x) return null; const t = fmtK(x.d); return kt(t.replace(/ (m|km)$/, ''), / km$/.test(t) ? 'km' : 'm', 'Hochschule', esc(cut(x.n, 34))); },
       __lage: () => { const inC = cluNear(10).filter(c => c.in && (kzSet().asset !== 'fue' || /Wissens|Technologie/.test(c.typ)))[0], PF = kzSet().asset === 'fue' ? [] : umfProfile();   // F&E: nur Wissens-/Technologiecluster
@@ -8489,8 +8502,8 @@ return maplibregl$1;
       __entw: () => { const r = rows.find(r => r.k.n === 'Entwicklung 2011–2022'); if (!r || r.v == null) return null;
         return kt(fmtN(r.v, 1, '', true), '%', 'Bevölkerung Radius', '2011–22' + (r.um != null ? ' · ' + esc(cName || 'Stadt') + ' ' + fmtN(r.um, 1, '%', true) : '')); }
     };
-    const fixed = K.asset === 'wohnen' || K.asset === 'buero' || K.asset === 'fue' || K.asset === 'light';
-    const tileRows = [...new Set((KZKEY[K.asset] || []).concat(fixed ? [] : KEYFILL))].map(n => KSP[n] ? KSP[n]() : n === 'ÖPNV' ? opvRow() : rows.find(r => r.k.n === n)).filter(Boolean).slice(0, /^(buero|fue|light)$/.test(K.asset) ? 4 : 99);
+    const fixed = K.asset === 'wohnen' || K.asset === 'buero' || K.asset === 'fue' || K.asset === 'light' || K.asset === 'logistik';
+    const tileRows = [...new Set((KZKEY[K.asset] || []).concat(fixed ? [] : KEYFILL))].map(n => KSP[n] ? KSP[n]() : n === 'ÖPNV' ? opvRow() : rows.find(r => r.k.n === n)).filter(Boolean).slice(0, /^(buero|fue|light|logistik)$/.test(K.asset) ? 4 : 99);
     const tiles = tileRows.map(r => {
       if (r.html) return r.html;
       if (r.wl !== undefined) { const I = r.wl; if (!I || I.d == null) return null;
