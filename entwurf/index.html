@@ -598,7 +598,7 @@ return maplibregl$1;
   .wiz .wz-step > button { margin: 4px 0 10px; }
   .eabox .ealist { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; } .eabox .ealist div { display: flex; gap: 6px; align-items: baseline; font-size: 12px; padding: 4px 6px; background: #F4F7FC; border-radius: 6px; }
   .eabox .ealist div b { flex: 1; font-weight: 600; } .eabox .ealist div small { color: #6A7486; } .eabox .ealist div button { border: 0; background: none; cursor: pointer; color: #8A97AB; font-size: 14px; padding: 0 2px; }
-  body:not(.kza-buero) #kzEa { display: none; } body:not(.kza-tech) #xt_pow { display: none; } #wzDots i.wzd9 { display: none; } #wzDots.d9 i.wzd9 { display: inline-block; }
+  body:not(.kza-buero) #kzEa { display: none; } body:not(.kza-tech) #xt_pow, body:not(.kza-tech) #xt_fib { display: none; } #wzDots i.wzd9 { display: none; } #wzDots.d9 i.wzd9 { display: inline-block; }
   .wiz #wzBrwNA.on { border-color: #14284B; background: #EEF2F8; color: #14284B; font-weight: 600; } .wiz #wzBrwNA.on::before { content: '✓ '; color: #F0642D; }
   .wiz .wz-warn { font-size: 12px; color: #B3261E; background: #FCEDEC; border-radius: 8px; padding: 7px 10px; margin: 0; }
   .kzrep .prx { color: #C0392B; font-weight: 600; }
@@ -650,7 +650,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 14:35</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 17:55</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -771,6 +771,11 @@ return maplibregl$1;
           <label class="f">Quelle<input type="text" id="powS" placeholder="z. B. Kapazitätskarte Netze BW, Umspannwerk …"></label>
           <button id="powOpen" style="font-size:11px">Netzbetreiber finden (VNBdigital)</button>
           <p class="hint">Die Netzbetreiber veröffentlichen die freie Anschlusskapazität je Umspannwerk (Hoch-/Mittelspannung) in eigenen Karten, monatlich aktualisiert. ATLAS findet das nächste Umspannwerk automatisch; die freie Kapazität ist ein freiwilliger Eintrag und fließt dann in die Bewertung ein.</p></div></div>
+<div class="tier xt" id="xt_fib"><button class="xh"><b>Glasfaser</b><span class="xs" id="xs_fib"></span><i>bearbeiten</i></button><div class="xb">
+          <div class="row"><label class="f">Glasfaser am Standort<select id="fibSt"><option value="">automatisch (Breitbandatlas)</option><option value="ja">vorhanden</option><option value="nein">nicht vorhanden</option></select></label></div>
+          <label class="f">Anbieter / Hinweis<input type="text" id="fibT" placeholder="z. B. Colt, Vodafone, M-net"></label>
+          <label class="f">Quelle<input type="text" id="fibS" placeholder="z. B. Standortgutachten 2/2026"></label>
+          <p class="hint">Der Breitbandatlas bildet vor allem die Versorgung von Haushalten ab; auf Gewerbe- und Campusflächen fehlt die Glasfaser dort oft. Ohne Eintrag zählt „nicht ausgewiesen“ deshalb neutral. Ein Eintrag hier hat Vorrang.</p></div></div>
 <div class="tier eabox xt" id="kzEa"><button class="xh"><b>Eigene Arbeitgeber</b><span class="xs" id="xs_ea"></span><i>bearbeiten</i></button><div class="xb">
           <div class="row"><label class="f">Unternehmen / Institution<input type="text" class="eaN" placeholder="z. B. dm-drogerie markt Zentrale"></label></div>
           <div class="row"><label class="f">Branche<input type="text" class="eaI" placeholder="z. B. Handel"></label><label class="f">Beschäftigte<input type="number" class="eaE" min="0" step="100" placeholder="optional"></label><button class="eaAdd">Hinzufügen</button></div>
@@ -6128,7 +6133,10 @@ return maplibregl$1;
     const WD = Z.wiss && samePt(Z.wiss) && Z.wiss.list ? Z.wiss.list : null, I = (Z.infra && Z.infra.items) || {};
     const osm = (id, k) => { const X = I[id] || {}, L = (X.list || []).map(x => ({ n: x.nm, k, d: x.d, tr: '' }));
       if (!L.length && X.d != null) L.push({ n: X.nm || (k === 'h' ? 'Hochschule' : 'Forschungseinrichtung'), k, d: X.d, tr: '' }); return L; };
-    const o = osm('uni', 'h').concat(osm('forsch', 'f')); if (!WD && !o.length) return null;
+    const o = osm('uni', 'h').concat(osm('forsch', 'f'));
+    // Einrichtungen laut Clusterliste (Feld wiss, 8.12.2026): neue Standorte, die in Wikidata/OSM noch fehlen (z. B. TUM Campus Ottobrunn) – stehen vorn, Doppelte entfallen
+    const cw = []; if (CLU && CLU.cl && P.lon != null) for (const c of CLU.cl) for (const w of c.wiss || []) { const d = crow([P.lon, P.lat], [w.lon, w.lat]) * 1000; if (d <= WISS_R * 1000) cw.push({ n: w.n, k: w.k, d, tr: '', cl: true }); }
+    o.unshift(...cw); if (!WD && !o.length) return null;
     const key = t => String(t || '').toLowerCase().replace(/[^a-zäöüß0-9]/g, '').slice(0, 16), seen = new Set(), all = [];
     for (const x of (WD || []).concat(o)) { if (!x.n || x.d == null || WISS_NOT.test(x.n) || !WISS_OK[x.k].test(x.n) || (WISS_X[x.k] && WISS_X[x.k](x.n))) continue; const k = key(x.n); if (seen.has(k)) continue; seen.add(k);
       if (!x.tr) { const T = WISS_TR.find(([re]) => re.test(x.n)); if (T) x.tr = T[1]; } all.push(x); }
@@ -6322,6 +6330,7 @@ return maplibregl$1;
   const berlinOld = () => { const I = P.kz && P.kz.ink; return !!(I && (/^11(?!000)/.test(String(I.ags || '')) || (I.ags && INK && INK.n && !(I.ags in INK.n)) || (I.err && (inHamburg(P.lon, P.lat) || inBerlin(P.lon, P.lat))))); };   // 8.12.: Kreis unbekannt (Hamburg) → neu   // alter Berlin-Bezirk statt Kreis 11000 → neu rechnen   // Wohnlage „keine Bewohner“ aus älterer Fassung: neu (Suche bis 1 km)   // zv 4: mit Wohnungen nach Räumen, Haushalten, Altersgruppen, Gebäudetypen, Heizenergie
   function syncKzUI() {
     const K = kzSet(); document.body.classList.toggle('kza-buero', K.asset === 'buero' || K.asset === 'fue'); document.body.classList.toggle('kza-tech', /^(buero|fue|light|logistik)$/.test(K.asset));
+    { const G = P.fib || {}; $('fibSt').value = G.st || ''; $('fibT').value = G.t || ''; $('fibS').value = G.src || ''; }
     { const S = P.strom || {}; $('powMW').value = S.mw || ''; $('powD').value = S.d || ''; $('powS').value = S.src || ''; } try { eaRender(); } catch (e) {}
     $('kzAsset').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === K.asset));
     $('kzR').value = String(K.r); $('kzShowR').checked = !!K.showR; $('kzAnh').checked = !!K.anh;
@@ -6338,10 +6347,12 @@ return maplibregl$1;
     put('xs_mm', +M.v > 0 || M.t, +M.v > 0 ? '✓ ' + fmtN(+M.v, 2, '') + (+M.v2 > +M.v ? '–' + fmtN(+M.v2, 2, '') : '') + ' €/m²' : M.t ? '✓ Text' : 'offen');
     put('xs_brw', +B.v > 0 || B.t, +B.v > 0 ? '✓ ' + fmtN(+B.v, 0, '') + ' €/m²' : B.t ? '✓ Text' : 'offen');
     put('xs_ea', E, E ? '✓ ' + E + ' eingetragen' : 'offen');
+    const G = P.fib || {}; put('xs_fib', !!G.st, G.st === 'ja' ? '✓ vorhanden' : G.st === 'nein' ? '✓ nicht vorhanden' : 'automatisch');
     const S = P.strom || {}; put('xs_pow', +S.mw > 0, +S.mw > 0 ? '✓ ' + fmtN(+S.mw, 1, 'MW') : 'offen');
   }
   // Stromanschluss (4.12.2026): freie Kapazität als eigener Eintrag
   ['powMW', 'powD', 'powS'].forEach(id => $(id).onchange = () => { const mw = parseFloat($('powMW').value); P.strom = { mw: isFinite(mw) && mw > 0 ? mw : null, d: $('powD').value.trim(), src: $('powS').value.trim() }; snap(); renderKz(); xtSync(); });
+  ['fibSt', 'fibT', 'fibS'].forEach(id => $(id).onchange = () => { P.fib = { st: $('fibSt').value, t: $('fibT').value.trim(), src: $('fibS').value.trim() }; snap(); renderKz(); xtSync(); });
   $('powOpen').onclick = async () => { const adr = addrLines().line || ''; window.open('https://www.vnbdigital.de/', '_blank', 'noopener');
     if (adr) { try { await navigator.clipboard.writeText(adr); status('VNBdigital geöffnet – Adresse in der Zwischenablage, dort in die Netzbetreibersuche einfügen.'); } catch (e) { status('VNBdigital geöffnet – Adresse: ' + adr); } } };
   document.querySelectorAll('.xt > .xh').forEach(h => h.onclick = () => h.parentElement.classList.toggle('open'));
@@ -6613,7 +6624,11 @@ return maplibregl$1;
       return { p: Math.min(100, n * 5), val: n + ' im Umkreis 10 km', ref: 'voll ab 20 (je ≥ 500 Beschäftigte)', src: 'Wikidata' }; },
     // Technische Infrastruktur (4.12.2026): Glasfaser am Punkt (sonst Gigabit-Anteil Gemeinde), Strom (Umspannwerk + eingetragene freie Kapazität), Rechenzentrum/Internetknoten
     tech: (f) => { const I = techInfo(), T = I.T;
-      if (f.k === 'fib') { if (I.F && I.F.pt != null) return { p: I.F.pt ? 100 : 15, val: I.F.pt ? 'Glasfaser am Standort' : 'keine Glasfaser am Standort', ref: 'Breitbandatlas, 100-m-Raster', src: 'BNetzA Breitbandatlas' };
+      if (f.k === 'fib') { const M = P.fib || {};   // eigene Angabe hat Vorrang (8.12.2026, z. B. Standortgutachten)
+        if (M.st === 'ja' || M.st === 'nein') return { p: M.st === 'ja' ? 100 : 15, val: M.st === 'ja' ? 'Glasfaser am Standort' : 'keine Glasfaser am Standort', ref: 'eigene Angabe', src: M.src || 'eigene Angabe' };
+        // Breitbandatlas „nicht versorgt“ ist kein Beleg: das Raster bildet vor allem Haushalte ab, Gewerbeflächen fehlen oft → zählt neutral (fehlender Wert)
+        if (I.F && I.F.pt) return { p: 100, val: 'Glasfaser am Standort', ref: 'Breitbandatlas, 100-m-Raster', src: 'BNetzA Breitbandatlas' };
+        if (I.F && I.F.pt === false) return null;
         return I.gb && I.gb.v != null ? { p: Math.max(0, Math.min(100, I.gb.v)), val: fmtN(I.gb.v, 0, '%') + ' Gigabit', ref: (I.gb.lvl || 'Gemeinde') + ', Haushalte', src: 'INKAR' } : null; }
       if (f.k === 'pow') { const U = I.U, mw = +(P.strom || {}).mw > 0 ? +P.strom.mw : null;
         const pd = U ? (U.none ? 0 : 100 * Math.max(0, Math.min(1, (12000 - U.d) / 10000))) : null, pm = mw != null ? Math.max(0, Math.min(100, 20 + 80 * Math.log(mw / 0.5) / Math.log(20))) : null;
@@ -7435,7 +7450,7 @@ return maplibregl$1;
   // Kachel „Technische Infrastruktur“ (F&E: Glasfaser vorn; Light/Logistik: Strom vorn)
   function techTile() {
     const I = techInfo(), T = I.T; if (!T && !(I.gb && I.gb.v != null)) return '<div class="mbox none"></div>';
-    const fib = I.F && I.F.pt != null ? (I.F.pt ? 'Glasfaser ✓' : 'keine Glasfaser') : I.gb && I.gb.v != null ? 'Gigabit ' + fmtN(I.gb.v, 0, '%') : '';
+    const fib = P.fib && P.fib.st ? (P.fib.st === 'ja' ? 'Glasfaser ✓' : 'keine Glasfaser') : I.F && I.F.pt != null ? (I.F.pt ? 'Glasfaser ✓' : '') : I.gb && I.gb.v != null ? 'Gigabit ' + fmtN(I.gb.v, 0, '%') : '';
     const uw = I.U && !I.U.none ? 'Umspannwerk ' + fmtK(I.U.d) : '', dc = T && T.dc && !T.dc.none ? 'Rechenzentrum ' + fmtK(T.dc.d) : T && T.ix ? 'Internetknoten ' + fmtK(T.ix.d) : '';
     const light = /^(light|logistik)$/.test(kzSet().asset), box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     if (light && uw) { const k = fmtK(I.U.d); return box(k.replace(/ (m|km)$/, ''), / km$/.test(k) ? 'km' : 'm', 'Umspannwerk 110 kV', [fib, dc].filter(Boolean).join(' · ')); }
@@ -8160,9 +8175,11 @@ return maplibregl$1;
     const T = P.tech && samePt(P.tech) ? P.tech : null, S = P.strom || {}, gb = (() => { try { return inkRaw('gbit'); } catch (e) { return null; } })();
     const wait = !T ? (busyOn('Technische Infrastruktur') ? 'wird ermittelt …' : 'nicht ermittelt') : null;
     const U = T && T.uw, F = T && T.fib;
-    const fibT = F && F.pt != null ? (F.pt ? 'Glasfaser (FTTB/H) am Standort verfügbar' : 'keine Glasfaser im 100-m-Raster am Standort') + (T.g5 && T.g5.pt ? ' · 5G' : '')
+    const FM = P.fib || {}, fm = FM.st === 'ja' || FM.st === 'nein';
+    const fibT = fm ? (FM.st === 'ja' ? 'Glasfaser am Standort' : 'keine Glasfaser am Standort') + (FM.t ? ' · ' + esc(FM.t) : '')
+      : F && F.pt != null ? (F.pt ? 'Glasfaser (FTTB/H) am Standort verfügbar' : 'im Breitbandatlas nicht ausgewiesen (Raster bildet v. a. Haushalte ab) – vor Ort prüfen') + (T.g5 && T.g5.pt ? ' · 5G' : '')
       : gb && gb.v != null ? 'Gigabit-Anschluss ' + fmtN(gb.v, 0, '%') + ' der Haushalte (' + (gb.lvl || 'Gemeinde') + ')' : wait || 'nicht ermittelt';
-    const fibS = F && F.pt != null ? '© BNetzA, Breitbandatlas (100-m-Raster), ' + T.d : gb && gb.v != null ? 'INKAR (BBSR) – Breitbandatlas am Punkt ' + (T ? 'nicht erreichbar' : 'noch nicht abgefragt') : '';
+    const fibS = fm ? esc(FM.src || 'eigene Angabe') : F && F.pt != null ? '© BNetzA, Breitbandatlas (100-m-Raster), ' + T.d : gb && gb.v != null ? 'INKAR (BBSR) – Breitbandatlas am Punkt ' + (T ? 'nicht erreichbar' : 'noch nicht abgefragt') : '';
     const mw = +S.mw > 0 ? 'freie Kapazität ' + fmtN(+S.mw, 1, 'MW') + (S.d ? ' (Stand ' + esc(S.d) + ')' : '') : 'freie Kapazität nicht eingetragen';
     const powT = U && !U.none ? 'Umspannwerk ' + (U.kv ? fmtN(U.kv, 0, 'kV') + ' ' : '') + '· ' + fmtK(U.d) + ' · ' + mw : U && U.none ? 'kein Umspannwerk ab 110 kV im Umkreis 20 km · ' + mw : (wait || 'nicht ermittelt') + ' · ' + mw;
     const opT = U && !U.none && U.op ? esc(U.op) : U ? 'nicht ermittelt' : (wait || 'nicht ermittelt');
