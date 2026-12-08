@@ -7125,9 +7125,9 @@ return maplibregl$1;
     s += '</svg>';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
     const boxes = (AL0 ? box(fmtN(AL0.v, 2, ''), '€/m²', 'Angebotsmiete ' + now + ' · Standort', 'geschätzt: ' + esc(sa && sa.where || 'Kreis') + ' ' + fmtN(proj, 2, '') + ' × Lagefaktor ' + fmtN(AL0.f, 2, ''))
-      : proj ? box(fmtN(proj, 2, ''), '€/m²', 'Angebotsmiete ' + now, esc(sa && sa.where || 'Kreis') + (cagr != null && y1 < now ? ', fortgeschrieben ab ' + y1 : '')) : '<div class="mbox none man"></div>')
+      : proj ? box(fmtN(proj, 2, ''), '€/m²', 'Angebotsmiete ' + now, esc(sa && sa.where || 'Kreis') + (cagr != null && y1 < now ? ', fortgeschrieben ab ' + y1 : '')) : '<div class="mbox none"></div>')
       + (cagr != null ? box((cagr >= 0 ? '+' : '') + fmtN(cagr * 100, 1, ''), '% p. a.', 'Mietsteigerung', 'Trend ' + y0 + '–' + y1 + ', Angebotsmiete') : '<div class="mbox none"></div>')
-      + (spg ? box(fmtN(+spg.v, 2, '') + (+spg.v2 > +spg.v ? '–' + fmtN(+spg.v2, 2, '') : ''), '€/m²', 'Mietspiegel', esc((spg.src || '') + (spg.d ? ' · ' + spg.d : ''))) : '<div class="mbox none"></div>');
+      + (spg ? box(fmtN(+spg.v, 2, '') + (+spg.v2 > +spg.v ? '–' + fmtN(+spg.v2, 2, '') : ''), '€/m²', 'Mietspiegel', esc((spg.src || '') + (spg.d ? ' · ' + spg.d : ''))) : '<div class="mbox none man"></div>');   // 8.12.: Mietspiegel ist eine eigene Eingabe → leer weiß, ohne „nicht geladen“
     return `<div class="mrent">${s}<div class="mboxes">${boxes}</div></div>`;
   }
   // Baulandpreise als Verlauf (Kreis/Gemeinde, Region, Deutschland) + Bodenrichtwert, wenn eingetragen; Kacheln wie bei der Miete
