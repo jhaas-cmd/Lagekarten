@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 12:15</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 12:20</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -7355,7 +7355,7 @@ return maplibregl$1;
   }
   function empTable() {
     const E = P.kz && P.kz.emp && samePt(P.kz.emp) ? P.kz.emp : null, R = E && E.r ? Math.round(E.r / 1000) : 25, own = eaList().slice(0, 5);
-    if (!E && !own.length) return '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>';
+    if (!E && !own.length) return busyOn('Arbeitgeber') ? '<p class="dnote ng">Große Arbeitgeber werden geladen …</p>' : '<p class="dnote ng">Große Arbeitgeber konnten nicht geladen werden (Wikidata nicht erreichbar) – „Neu berechnen“.</p>';   // 8.12.: nicht dauerhaft „wird geladen“
     if (E && E.err && !own.length) return `<p class="dnote ng">Große Arbeitgeber: ${esc(E.err)}</p>`;
     const gsl = gsNear(R).filter(g => !own.some(o => o.n.toLowerCase().startsWith(g.n.toLowerCase().slice(0, 6)))).sort((a, b) => (b.ma || 1000) - (a.ma || 1000)).slice(0, 3)
       .map(g => ({ n: g.n + ' · ' + g.ort, ind: g.br, emp: g.ma, d: g.d, gsx: true, wn: g.wn }));
@@ -7718,7 +7718,7 @@ return maplibregl$1;
   function lightLageHtml(lg) {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
-    const GU = I.gewu, AS = kpiUse() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min)[0] : null, gs = gsNear(15)[0];
+    const GU = I.gewu, AS = kpiUse() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => (a.key === 'sx') - (b.key === 'sx') || a.min - b.min)[0] : null, gs = gsNear(15)[0];
     const tiles = (GU ? box(fmtN(GU.share * 100, 0, ''), '%', 'Gewerbe und Industrie', 'Flächenanteil im Umkreis 1 km') : '<div class="mbox none"></div>')
       + (GU ? box(GU.dres >= 1000 ? '> 1' : fmtK(GU.dres).replace(/ (m|km)$/, ''), GU.dres >= 1000 || / km$/.test(fmtK(GU.dres)) ? 'km' : 'm', 'Abstand Wohnbebauung', 'nächste Wohnbaufläche') : '<div class="mbox none"></div>')
       + (AS ? box(fmtN(AS.min, 0, ''), 'min', AS.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut((AS.label || '').replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(AS.km, AS.km < 10 ? 1 : 0, 'km')) : kpiUse() && P.kpiAt.noAs ? box('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : '<div class="mbox none"></div>')
@@ -8475,7 +8475,7 @@ return maplibregl$1;
         if (inC) return kt(big(cluTheme(inC), inC.br.split(/,\s*/)[0]), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
         if (PF.length) return kt(big(PF[0].nm.replace(/^.* und /, '')), '', 'Lage im Umfeld', `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
         return null; },
-      __fern: () => { const L = kpiUse() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min) : [], A = L[0]; if (!A) return kpiUse() && P.kpiAt.noAs ? kt('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : null;
+      __fern: () => { const L = kpiUse() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => (a.key === 'sx') - (b.key === 'sx') || a.min - b.min) : [], A = L[0]; if (!A) return kpiUse() && P.kpiAt.noAs ? kt('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : null;
         return kt(fmtN(A.min, 0, ''), 'min', A.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut(A.label.replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(A.km, A.km < 10 ? 1 : 0, 'km')); },
       __lisch: () => { const A = liA(), R = A && liRegion(A.ags); if (!A || A.sh == null) return null;
         return kt(fmtN(A.sh, 0, ''), '%', 'Industriebesatz', 'Produzierendes Gewerbe ' + A.y1 + ' · Kreis' + (R && R.sh != null ? ' · Region ' + fmtN(R.sh, 0, '%') : '')); },
