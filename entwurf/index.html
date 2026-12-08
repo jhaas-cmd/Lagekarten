@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 7.12. 22:20</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 10:50</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -2862,7 +2862,8 @@ return maplibregl$1;
   // ===== Eigene Wegberechnung aus den Kartendaten (Julius 5.12.: Routing-Server nicht erreichbar, „nur km-Routing, aber keine Kreise“) =====
   // Straßen der OpenFreeMap-Kacheln (Ebene transportation) → Straßennetz (Knoten auf ~15–80 m gerastert, damit Kachelstücke zusammenhängen)
   // → kürzeste Wege vom Projektpunkt (Strecke in km bzw. Fahrzeit nach Tempo je Straßenart) → Fläche je Stufe aus 120 Sektoren.
-  let VAL_DOWN = 0;                                  // Zeitpunkt, zu dem der Routing-Server zuletzt nicht erreichbar war (10 min überspringen)
+  let VAL_DOWN = 0; const OSRM_DOWN = {};   // OSRM_DOWN: je Ausweich-Server Zeitpunkt des letzten Ausfalls (8.12., Salzwedel: hängende Server ließen die Verkehrsanbindung minutenlang laufen)
+                                   // Zeitpunkt, zu dem der Routing-Server zuletzt nicht erreichbar war (10 min überspringen)
   const RSPD = { car: { motorway: 115, trunk: 95, primary: 75, secondary: 65, tertiary: 55, minor: 35, service: 15, track: 10 },
                  truck: { motorway: 80, trunk: 70, primary: 60, secondary: 55, tertiary: 45, minor: 25, service: 12, track: 8 } };
   async function tileIso(kind, mins, o) {
@@ -2940,10 +2941,12 @@ return maplibregl$1;
       : [['https://routing.openstreetmap.de/routed-car', 'driving'], ['https://router.project-osrm.org', 'driving']];
     let last;
     for (const [base, prof] of list) {
+      if (Date.now() - (OSRM_DOWN[base] || 0) < 600e3) { last = new Error('OSRM nicht erreichbar'); continue; }   // 8.12.: ausgefallenen Server 10 min überspringen
       try { const out = [];
         for (let k = 0; k < tgts.length; k += 90) { const part = tgts.slice(k, k + 90), co = [src, ...part].map(c => (+c[0]).toFixed(5) + ',' + (+c[1]).toFixed(5)).join(';');
           const ctl = new AbortController(), tt = setTimeout(() => ctl.abort(), 30000); let r;
-          try { r = await fetch(`${base}/table/v1/${prof}/${co}?sources=0&annotations=duration,distance`, { signal: ctl.signal }); } finally { clearTimeout(tt); }
+          try { r = await fetch(`${base}/table/v1/${prof}/${co}?sources=0&annotations=duration,distance`, { signal: ctl.signal }); } catch (e) { OSRM_DOWN[base] = Date.now(); throw e; } finally { clearTimeout(tt); }
+          if (r.status >= 500 || r.status === 429) OSRM_DOWN[base] = Date.now();
           if (!r.ok) throw new Error('OSRM ' + r.status); const j = await r.json(); if (j.code !== 'Ok') throw new Error('OSRM ' + j.code);
           part.forEach((_, i) => { const d = j.durations[0][i + 1], m = j.distances ? j.distances[0][i + 1] : null; out.push(d == null ? null : { time: d, distance: m == null ? null : m / 1000 }); }); }
         return out; }
@@ -9177,12 +9180,12 @@ return maplibregl$1;
     const Z = P.kz; if (!Z) return; const at = { lon: P.lon, lat: P.lat };
     if (!ZC.kew) ZC.kew = await zjson('kacheln_ew.json').catch(() => null);
     let polys = null;
-    try {
+    if (Date.now() - VAL_DOWN >= 600e3) try {
       const body = { locations: [{ lat: P.lat, lon: P.lon }], costing: 'auto', contours: [{ time: 30 / 1.2 }], polygons: true, denoise: 0.3, generalize: 120 };
       const fs = await isoAsk(async () => { const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
         try { const r = await fetch(VALHALLA + '/isochrone?json=' + encodeURIComponent(JSON.stringify(body)), { signal: ctl.signal }); if (!r.ok) throw new Error('Routing ' + r.status); return (await r.json()).features || []; } finally { clearTimeout(t); } });
       const g = fs[0] && fs[0].geometry; if (g) polys = (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).flat().map(r => r.map(c => laea(c[0], c[1])));
-    } catch (e) { console.warn('Absatzmarkt 30 min', e.message); }
+    } catch (e) { console.warn('Absatzmarkt 30 min', e.message); if (/abort|fetch|5\d\d/i.test(e.message || e.name || '')) VAL_DOWN = Date.now(); }
     let ew = null, src = 'val';
     if (polys && polys.length) ew = popInPoly(polys);
     if (ew == null) { src = 'luft'; ew = popWithin(20); }
