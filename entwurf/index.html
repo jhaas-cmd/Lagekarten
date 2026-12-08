@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 11:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 11:35</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -3251,8 +3251,16 @@ return maplibregl$1;
       let road = null, foot = null, luft = false;
       try { road = await matrix('auto', goals); } catch (e) { try { road = await matrix('auto', goals.map(g => Object.assign({}, g, { loc: null }))); } catch (e2) {
         // Adlershof (4.12.): ein Ziel, das nicht einrastet oder zu weit ist, lässt die ganze Abfrage scheitern – dann jedes Ziel einzeln
-        const one = await Promise.all(goals.map(g => matrix('auto', [g]).catch(() => matrix('auto', [Object.assign({}, g, { loc: null })])).then(r => r[0]).catch(() => null)));
-        if (one.some(x => x && x.time != null)) road = one; else luft = true; } }   // zweiter Versuch ohne Einrast-Optionen
+        // 8.12. (Julius' Dossiers: fast alle Fahrzeiten nur Luftlinie): Valhalla lehnt große Abfragen ab (Entfernungsgrenze bei fernen Zielen) –
+        // dann OSRM für alle Ziele; erst danach Valhalla je Ziel, nacheinander (gleichzeitige Einzelabfragen wurden abgewiesen)
+        try { const o = await osrmTable('auto', here, goals.map(g => g.at)); if (o.some(x => x && x.time != null)) road = o; } catch (e3) { console.warn('OSRM', e3.message); }
+        if (!road) { const one = [];
+          for (const g of goals) { let r = null;
+            try { r = (await matrix('auto', [g]))[0]; } catch (e4) { try { r = (await matrix('auto', [Object.assign({}, g, { loc: null })]))[0]; } catch (e5) {} }
+            one.push(r || null); await new Promise(z => setTimeout(z, 300)); }
+          if (one.some(x => x && x.time != null)) road = one; else luft = true; }
+        // einzelne Lücken (Ziel ließ sich nicht routen) aus OSRM füllen
+        if (road && road.some(x => !x || x.time == null)) { try { const ix = road.map((x, i) => !x || x.time == null ? i : -1).filter(i => i >= 0), o = await osrmTable('auto', here, ix.map(i => goals[i].at)); ix.forEach((i, k) => { if (o[k] && o[k].time != null) road[i] = o[k]; }); } catch (e6) {} } } }   // zweiter Versuch ohne Einrast-Optionen
       // Nürnberg Hafen (7.12.): Kreuz 26 km Straße bei wenigen km Luftlinie – Route ist auf die falsche Fahrbahn eingerastet. Unplausible Umwege (> 3 × Luftlinie + 4 km) verwerfen → Luftlinie
       if (road) road = road.map((r, i) => r && r.distance != null && r.distance > 3 * crow(here, goals[i].at) + 4 ? null : r);
       // je Zielart nur das beste: Anschlussstelle / Flughafen mit der kürzesten Fahrzeit; Drehkreuz entfällt, wenn es schon der nächste Flughafen ist
@@ -3278,7 +3286,7 @@ return maplibregl$1;
       });
       P.kpiList = list;
       if (g0 !== KZGEN || P.lon !== here[0] || P.lat !== here[1]) return;   // 7.12.: inzwischen gewechselt → verwerfen
-      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: wantSx, b4: wantSx ? 3 : 0, noRail: needLg() || undefined, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || (!goals.some(g => g.key === 'as') && !asNone) || undefined, rf: luft || undefined, noAs: asNone || undefined };
+      P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 8, lg: needLg() ? kzSet().asset : '', sxs: wantSx, b4: wantSx ? 3 : 0, noRail: needLg() || undefined, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || (!goals.some(g => g.key === 'as') && !asNone) || undefined, rf: luft || undefined, noAs: asNone || undefined };
       if (luft) { const at0 = P.kpiAt.at; setTimeout(() => { if (P.kpiAt && P.kpiAt.at === at0 && kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); }, 185e3); }   // 7.12.: Routing ausgefallen – nach gut 3 min selbst neu versuchen
       $('kpiOut').value = P.kpi; snap();   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
@@ -6289,8 +6297,8 @@ return maplibregl$1;
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 6 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   // 8.12.: Anzeigen und Bewerten mit jedem vorhandenen Ergebnis für diesen Ort (auch wenn es zum Neurechnen ansteht) – vorher verschwanden die Fahrzeiten nach 3/15 min
-  const kpiUse = () => !!(P.kpiList && P.kpiList.length && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || P.kpiAt.v === 6));
-  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
+  const kpiUse = () => !!(P.kpiList && P.kpiList.length && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v >= 6);
+  const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 8 || ((P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))) && !P.kpiList.some(a => a.luft))))   // 8.12.: ältere Ergebnisse mit Luftlinien-Zielen einmal neu (OSRM-Ausweiche)
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < (P.kpiAt.rf ? 3 : 15) * 60e3)   // 7.12.: Routing ausgefallen → schon nach 3 min neu versuchen
                        // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
     && (kzSet().asset === 'wohnen' || (!!P.kpiAt.sxs && P.kpiAt.b4 === 3))   // 7.12.: nur Gewerbe braucht Schnellstraßen
@@ -9086,10 +9094,15 @@ return maplibregl$1;
   }
   // Kreis am Projektpunkt (Kreisschlüssel) aus den amtlichen Grenzen des Regionalatlas, gemerkt
   // Berlin: der Regionalatlas liefert teils Bezirke (11001–11012) – INKAR und Regionaldatenbank führen Berlin als einen Kreis 11000 (Julius' Adlershof, 2.12.)
-  const berlinFix = (K, typ) => { const g = String(K && K.ags || '').replace(/\D/g, ''); if (!/^11/.test(g) || g.startsWith('11000')) return K;
+  const berlinFix = (K, typ) => { let g = String(K && K.ags || '').replace(/\D/g, '');
+    // 8.12.: Hamburg (Billbrook ohne Kreisdaten) – Stadtstaat wie Berlin immer als ein Kreis 02000 / Gemeinde 02000000
+    if (/^0?2(000)?$/.test(g) || /^02/.test(g.padStart(5, '0')) && g.length !== 5 || /hamburg/i.test(K && K.gen || '') && !/^02000/.test(g.padStart(5, '0')))
+      return Object.assign({}, K, { ags: typ === 3 ? '02000' : '02000000', gen: 'Hamburg', bezirk: K.gen });
+    if (!/^11/.test(g) || g.startsWith('11000')) return K;
     return Object.assign({}, K, { ags: typ === 3 ? '11000' : '11000000', gen: 'Berlin', bezirk: K.gen }); };
+  const inHamburg = (lon, lat) => lon > 9.73 && lon < 10.33 && lat > 53.39 && lat < 53.74 && crow([lon, lat], [10.0, 53.55]) < 22;
   const inBerlin = (lon, lat) => lon > 13.08 && lon < 13.77 && lat > 52.33 && lat < 52.68 && crow([lon, lat], [13.405, 52.52]) < 26;   // Rückfall, wenn der Regionalatlas nicht antwortet
-  const kreisAt = async (lon, lat) => { try { return berlinFix(await admAt(lon, lat, 3), 3); } catch (e) { if (inBerlin(lon, lat)) return { ags: '11000', gen: 'Berlin' }; throw e; } };
+  const kreisAt = async (lon, lat) => { try { return berlinFix(await admAt(lon, lat, 3), 3); } catch (e) { if (inBerlin(lon, lat)) return { ags: '11000', gen: 'Berlin' }; if (inHamburg(lon, lat)) return { ags: '02000', gen: 'Hamburg' }; throw e; } };
   // Verwaltungseinheit am Punkt: typ 3 = Kreis, typ 5 = Gemeinde
   async function admAt(lon, lat, typ) {
     const key = (typ === 3 ? 'kreis:' : 'adm' + typ + ':') + lon.toFixed(3) + ',' + lat.toFixed(3), hit = await DBC.get(key); if (hit) return hit.v;
@@ -9398,7 +9411,7 @@ return maplibregl$1;
     try { const K = await kreisAt(P.lon, P.lat); Z.ink = { ags: K.ags.padStart(5, '0').slice(0, 5), kreis: K.gen, lon: P.lon, lat: P.lat, gem: null }; }
     catch (e) { Z.ink = { err: 'Kreis nicht ermittelbar' }; return; }
     try {                                              // Gemeinde (AGS 8-stellig; Regionalschlüssel 12-stellig wird umgerechnet)
-      const Gm = await admAt(P.lon, P.lat, 5).then(g => berlinFix(g, 5)).catch(e => { if (inBerlin(P.lon, P.lat)) return { ags: '11000000', gen: 'Berlin' }; throw e; }); let g = String(Gm.ags || '').replace(/\D/g, '');
+      const Gm = await admAt(P.lon, P.lat, 5).then(g => berlinFix(g, 5)).catch(e => { if (inBerlin(P.lon, P.lat)) return { ags: '11000000', gen: 'Berlin' }; if (inHamburg(P.lon, P.lat)) return { ags: '02000000', gen: 'Hamburg' }; throw e; }); let g = String(Gm.ags || '').replace(/\D/g, '');
       if (g.length === 12) g = g.slice(0, 5) + g.slice(9); g = g.padStart(8, '0');
       if (g.slice(0, 5) === Z.ink.ags) { Z.ink.gem = g; Z.ink.gemN = Gm.gen; await inkGem(g.slice(0, 2)); }
     } catch (e) { console.warn('INKAR Gemeinde', e.message); }
