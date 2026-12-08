@@ -290,9 +290,7 @@ return maplibregl$1;
   .xt .xs { font-size: 11px; color: #8A97AB; } .xt .xs.ok { color: #2E7D4F; } .xt:not(.open) .xb { display: none; } .xt.open .xh i { color: var(--grau); }
   .xt .xb { padding: 0 0 8px; display: flex; flex-direction: column; gap: 6px; }
   /* Beta: aufwendige Funktionen nur im Entwicklermodus; Assetklassen außer Wohnen und Büro (2.12.) „in Arbeit“ */
-  body:not(.dev) .devonly { display: none !important; }
-  body:not(.dev) #kzAsset button:not([data-a="wohnen"]):not([data-a="buero"]):not([data-a="fue"]):not([data-a="light"]), body:not(.dev) #wzAsset button:not([data-v="wohnen"]):not([data-v="buero"]):not([data-v="fue"]):not([data-v="light"]) { opacity: .42; pointer-events: none; }
-  body:not(.dev) #wzAsset button:not([data-v="wohnen"]):not([data-v="buero"]):not([data-v="fue"]):not([data-v="light"]) b::after, body:not(.dev) #kzAsset button:not([data-a="wohnen"]):not([data-a="buero"]):not([data-a="fue"]):not([data-a="light"])::after { content: ' · in Arbeit'; font-weight: 400; font-size: .85em; }
+  /* Beta: aufwendige Funktionen nur im Entwicklermodus; alle fünf Nutzungen freigegeben (8.12.2026) */
   .kzrep .dfz1 { margin-top: 4mm; } .kzrep .dfz1 .kick small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--mid); margin-left: 6px; } .kzrep .dfz1 .dfazit { font-size: 10.5px; line-height: 1.5; padding: 6px 10px; margin-top: 4px; }
   /* Seite Markt: drei gleich hohe Drittel */
   .kzrep .dblk.mp4 { height: 262mm; display: grid; grid-template-rows: auto auto 1fr 1fr 1fr; } .kzrep .dblk.mp4.mp4b { grid-template-rows: auto auto 1fr 1fr 1fr 1fr; } .kzrep .mp4b .mrent .mboxes { padding: 5mm 0 2mm; gap: 2.2mm; } .kzrep .mp4b .mbox { padding: 6px 11px 5px; } .kzrep .mp4b .mbox .mv { font-size: 16px; } .kzrep .mp4b .mbox .ml { margin-top: 2px; font-size: 7.5px; } .kzrep .mp4b .mbox .ms { font-size: 7.3px; margin-top: 1px; }
@@ -652,7 +650,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 14:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 14:35</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -10220,7 +10218,7 @@ return maplibregl$1;
     if (again) { $('stage').scrollTop = 0; setTimeout(() => fitFazit($('kzRep').querySelector('.dv-dos')), 50); return; }
     document.querySelectorAll('.stage .panel').forEach(p => { p.hidden = p.dataset.kind !== 'kz'; }); setTimeout(() => fitFazit($('kzRep').querySelector('.dv-dos')), 50);
     for (const g of groups) if (g.tabs.length) { const on = g.tabs.includes('kz'); g.gh.hidden = !on; if (on) g.set(false); else g.body.hidden = true; g.gh.classList.toggle('act', on); }
-    if (!document.body.classList.contains('dev') && !['wohnen', 'buero', 'fue', 'light'].includes(kzSet().asset)) { kzSet().asset = 'wohnen'; P.asset = 'wohnen'; saveS(); }   // freigegeben: Wohnen, Büro, F&E (3.12.), Light Industrial (5.12.)
+    if (!['wohnen', 'buero', 'fue', 'light', 'logistik'].includes(kzSet().asset)) { kzSet().asset = 'wohnen'; P.asset = 'wohnen'; saveS(); }   // alle fünf Nutzungen freigegeben (8.12.2026)
     syncKzUI(); renderKz();
     if (kzStale()) runKz();
     else if (P.kz && infraStale() && !busyOn('Infrastruktur')) loadInfra().catch(() => {});
