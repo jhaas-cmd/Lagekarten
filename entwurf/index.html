@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 10:50</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 11:10</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -3279,7 +3279,8 @@ return maplibregl$1;
       P.kpiList = list;
       if (g0 !== KZGEN || P.lon !== here[0] || P.lat !== here[1]) return;   // 7.12.: inzwischen gewechselt → verwerfen
       P.kpi = lines.join('\n'); P.kpiAt = { lon: P.lon, lat: P.lat, at: Date.now(), v: 7, lg: needLg() ? kzSet().asset : '', sxs: wantSx, b4: wantSx ? 3 : 0, noRail: needLg() || undefined, kz: needLg() ? 1 : undefined, pos: true, ovf: ovFail || luft || (!goals.some(g => g.key === 'as') && !asNone) || undefined, rf: luft || undefined, noAs: asNone || undefined };
-      if (luft) { const at0 = P.kpiAt.at; setTimeout(() => { if (P.kpiAt && P.kpiAt.at === at0 && kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); }, 185e3); }   // 7.12.: Routing ausgefallen – nach gut 3 min selbst neu versuchen   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen $('kpiOut').value = P.kpi; snap();
+      if (luft) { const at0 = P.kpiAt.at; setTimeout(() => { if (P.kpiAt && P.kpiAt.at === at0 && kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); }, 185e3); }   // 7.12.: Routing ausgefallen – nach gut 3 min selbst neu versuchen
+      $('kpiOut').value = P.kpi; snap();   // Overpass/Routing ausgefallen oder keine Autobahn: nach 15 min neu versuchen
       $('kpiHint').textContent = luft ? 'Routing nicht erreichbar – Entfernungen nach Luftlinie, Fahrzeiten geschätzt.'
         : 'Entfernungen über das Straßennetz; Pkw-Zeiten mit üblichem Verkehr „' + ({ 30: 'Innenstadt / Stoßzeit', 40: 'normaler Verkehr', 55: 'Umland mit Autobahn' })[spd] + '“ (Zuschlag je nach Straßenart; Einstellung bei Fahrzeiten der Landkarte)' + (Object.keys(rail).length ? '; Bahn/ÖPNV aus dem Fahrplan (Transitous), Werktag 7:30.' : '.');
     } catch (e) {
@@ -6287,6 +6288,8 @@ return maplibregl$1;
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 6 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
     || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
+  // 8.12.: Anzeigen und Bewerten mit jedem vorhandenen Ergebnis für diesen Ort (auch wenn es zum Neurechnen ansteht) – vorher verschwanden die Fahrzeiten nach 3/15 min
+  const kpiUse = () => !!(P.kpiList && P.kpiList.length && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || P.kpiAt.v === 6));
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))))
     && (!P.kpiAt.ovf || Date.now() - P.kpiAt.at < (P.kpiAt.rf ? 3 : 15) * 60e3)   // 7.12.: Routing ausgefallen → schon nach 3 min neu versuchen
                        // Overpass war ausgefallen: nach 15 min neu versuchen (Bahnhof, Autobahn)
@@ -6434,8 +6437,8 @@ return maplibregl$1;
         if (I === undefined && Z.infra) continue;
         if (k.inf === 'ubahn' && Z.infra && !Z.infra.urban) continue;        // ländlich: nur Bahnhöfe
         out.push({ g, k, inf: I || null, c: INFRA.find(c => c.id === k.inf) }); continue; }
-      if (k.anb) { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === k.anb) : null;
-        if (!A && kpiOk() && P.kpiList) continue;
+      if (k.anb) { const A = kpiUse() ? (P.kpiList || []).find(x => x.key === k.anb) : null;
+        if (!A && kpiUse() && P.kpiList) continue;
         out.push({ g, k, anb: A || null }); continue; }
       if (k.ra) { const R = (Z.ra || {})[k.ra]; out.push({ g, k, raw: R || null }); continue; }
       if (k.traffic) { out.push({ g, k, traffic: Z.traffic || null }); continue; }
@@ -6489,7 +6492,7 @@ return maplibregl$1;
   const urbanNow = () => !!(P.kz && P.kz.infra && P.kz.infra.urban) || (P.lon != null && CITIES.some(c => { const d = crow([P.lon, P.lat], [c[1], c[2]]); return c[4] >= 500000 ? d < 25 : c[4] >= 100000 && d < 10; }));   // Metropole 25 km, Großstadt 10 km (Julius 1.12.: Leipheim ländlich)
   const infraD = id => { const I = P.kz && P.kz.infra && P.kz.infra.items ? P.kz.infra.items[id] : null; return I && I.d != null ? I.d : null; };
   // nächster Bahnhof aus der Verkehrsanbindung, wenn die Einrichtungssuche keinen Halt gefunden hat (Tegernsee: 4,2 km)
-  const stKpi = () => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === 'st') : null; return A && A.km != null ? A : null; };
+  const stKpi = () => { const A = kpiUse() ? (P.kpiList || []).find(x => x.key === 'st') : null; return A && A.km != null ? A : null; };
   let OPV_OVR = null;   // Zweitrechnung „mit Verkehrsprojekt“: Entfernung zum künftigen Halt (Julius 4.12.)
   const opvD = () => { if (OPV_OVR != null) { const o = opvD0(); return o == null ? OPV_OVR : Math.min(o, OPV_OVR); } return opvD0(); };
   const opvD0 = () => { const a = urbanNow() ? infraD('ubahn') : null, b = infraD('bahn'), m = a == null ? b : b == null ? a : Math.min(a, b); if (m != null) return m; const S = stKpi(); return S ? Math.round(S.km * 1000) : null; };
@@ -6499,7 +6502,7 @@ return maplibregl$1;
   // Angebotsmiete auf den Standort umgelegt: Kreiswert × (Bestandsmiete im Radius ÷ Bestandsmiete im Kreis, Zensus 2022), begrenzt auf 0,7–1,4
   function amLoc(v) { const Z = P.kz, ags = Z && Z.ink && Z.ink.ags, rr = Z && Z.res ? Z.res.r : null, K = ags && ZC.reg && ZC.reg.kreise ? ZC.reg.kreise[ags] : null, kr = K && K.r;
     if (!(v > 0) || !(rr > 0) || !(kr > 0)) return null; const f = Math.max(0.7, Math.min(1.4, rr / 100 / kr)); return { v: v * f, f, rr: rr / 100, kr }; }
-  const anbKm = key => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === key) : null; return A ? A.km : null; };
+  const anbKm = key => { const A = kpiUse() ? (P.kpiList || []).find(x => x.key === key) : null; return A ? A.km : null; };
   const fmtK = v => v == null ? '–' : v >= 1000 ? (v / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km' : Math.round(v / 10) * 10 + ' m';
   // Landeswert-Trend für einen INKAR-Indikator
   const landTrend = id => { const Z = P.kz; if (!INK || !Z || !Z.ink || !Z.ink.ags) return null; return inkTrend(((INK.land || {})[id] || {})[Z.ink.ags.slice(0, 2)]); };
@@ -6694,7 +6697,7 @@ return maplibregl$1;
       if (!L.length) return W.full ? { p: 0, val: 'keine bis ' + fmtK(W.R), ref: 'voll bis ' + fmtK(a) + ', null ab ' + fmtK(b), src: W.src } : null;
       return { p: ptsDist(L[0].d, a, b), val: cut(L[0].n, 24) + ' · ' + fmtK(L[0].d), ref: 'voll bis ' + fmtK(a) + ', null ab ' + fmtK(b), src: W.src }; },
     // Büro (Julius 2.12. 23:32): Reisezeit statt Kilometer – schnellstes Verkehrsmittel (Auto mit Verkehrszuschlag oder Bahn nach Fahrplan)
-    anbT: (f) => { const A = kpiOk() ? (P.kpiList || []).find(x => x.key === f.key) : null; if (!A) return null;
+    anbT: (f) => { const A = kpiUse() ? (P.kpiList || []).find(x => x.key === f.key) : null; if (!A) return null;
       const t = [A.min, A.rail].filter(v => v != null && isFinite(v)); if (!t.length) return null; const m = Math.min(...t);
       return { p: ptsDist(m, f.a, f.b), val: Math.round(m) + ' min' + (A.rail != null && A.rail <= m ? ' Bahn' : ''), ref: 'voll bis ' + f.a + ' min, null ab ' + f.b + ' min', src: 'Valhalla (Auto mit Verkehr) / Fahrplan' }; },
     // Zentrum ODER Cluster – das Bessere zählt; ein Cluster zählt voll nur, wenn die Erreichbarkeit einigermaßen stimmt (Julius 2.12. 23:32)
@@ -6707,7 +6710,7 @@ return maplibregl$1;
     fern: (f) => { const B = f.time ? SF.anbT : SF.anb, a = B(Object.assign({}, f, { key: 'as' })), x = B(Object.assign({}, f, { key: 'sx' })), xp = x && x.p != null ? x.p * 0.85 : null;
       if (xp != null && (!a || a.p == null || xp > a.p)) { const S = (P.kpiList || []).find(k => k.key === 'sx');
         return Object.assign({}, x, { p: xp, val: x.val + (S ? ' · ' + cut(S.label.replace(/ · AS .*$/, ''), 24) : ''), ref: 'Schnellstraße zählt 85 % · ' + x.ref }); }
-      if ((!a || a.p == null) && kpiOk() && P.kpiAt.noAs) return { p: 0, val: 'keine Autobahn im Umkreis 60 km', ref: f.time ? 'voll bis ' + f.a + ' min, null ab ' + f.b + ' min' : '', src: 'OpenFreeMap-Kacheln' };
+      if ((!a || a.p == null) && kpiUse() && P.kpiAt.noAs) return { p: 0, val: 'keine Autobahn im Umkreis 60 km', ref: f.time ? 'voll bis ' + f.a + ' min, null ab ' + f.b + ' min' : '', src: 'OpenFreeMap-Kacheln' };
       return a; },
     anb: (f) => { let km = anbKm(f.key); const A = ANB[f.key]; if (km == null || !A) return null;
       // Julius 6.12. (Keferloh): das Kreuz erreicht man nur über die Anschlussstelle – es zählt höchstens so nah wie die Auffahrt
@@ -7704,10 +7707,10 @@ return maplibregl$1;
   function lightLageHtml(lg) {
     const I = P.kz && P.kz.infra && P.kz.infra.items; if (!I) return '';
     const box = (v, u, l, sub) => `<div class="mbox"><div class="mv${String(v).replace(/<[^>]*>/g, '').length > 7 ? ' sm' : ''}">${v}<small>${u}</small></div><div class="ml">${l}</div>${sub ? `<div class="ms">${sub}</div>` : ''}</div>`;
-    const GU = I.gewu, AS = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min)[0] : null, gs = gsNear(15)[0];
+    const GU = I.gewu, AS = kpiUse() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min)[0] : null, gs = gsNear(15)[0];
     const tiles = (GU ? box(fmtN(GU.share * 100, 0, ''), '%', 'Gewerbe und Industrie', 'Flächenanteil im Umkreis 1 km') : '<div class="mbox none"></div>')
       + (GU ? box(GU.dres >= 1000 ? '> 1' : fmtK(GU.dres).replace(/ (m|km)$/, ''), GU.dres >= 1000 || / km$/.test(fmtK(GU.dres)) ? 'km' : 'm', 'Abstand Wohnbebauung', 'nächste Wohnbaufläche') : '<div class="mbox none"></div>')
-      + (AS ? box(fmtN(AS.min, 0, ''), 'min', AS.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut((AS.label || '').replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(AS.km, AS.km < 10 ? 1 : 0, 'km')) : kpiOk() && P.kpiAt.noAs ? box('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : '<div class="mbox none"></div>')
+      + (AS ? box(fmtN(AS.min, 0, ''), 'min', AS.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut((AS.label || '').replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(AS.km, AS.km < 10 ? 1 : 0, 'km')) : kpiUse() && P.kpiAt.noAs ? box('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : '<div class="mbox none"></div>')
       + techTile();
     const L = umfeldList(8); let tab = '';
     if (L.length) { const td = o => `<td class="no">${o.no ? `<i>${o.no}</i>` : ''}</td><td class="nm">${esc(cut(o.nm, 34))}<small>${esc(cut(o.t, 26))}</small></td><td class="v">${o.d == null ? 'im Cluster' : fmtK(o.d)}</td>`, h = Math.ceil(L.length / 2);
@@ -8336,7 +8339,7 @@ return maplibregl$1;
       out.push({ g: 'n', id, n: M.n, nm: id === 'opv' ? opNm() : (I[id] || {}).nm || '', dist: fmtK(d), bm, p });
     }
     const opv = opvD();
-    for (const a of (kpiOk() ? P.kpiList || [] : [])) {
+    for (const a of (kpiUse() ? P.kpiList || [] : [])) {
       const A = ANB[a.key]; if (!A || a.km == null) continue;
       const car = a.mode === 'Pkw' ? a.min : null, m = a.km * 1000;
       const pt = opv != null && opv <= 1200 && a.km > 2 && /^(zt|zc|hbf|st|messe|fh)$/.test(a.key) && (urb || a.key !== 'fh') ? opv * 1.3 / 80 + 5 + a.km * 60 / (urb ? 25 : 40) : null;
@@ -8345,7 +8348,7 @@ return maplibregl$1;
       out.push({ g: 'a', key: a.key, at: a.at, min: a.min, luft: a.luft, km: a.km, tt: bm.t != null ? bm.t : a.min != null ? a.min : 999, n: short(a.label).replace(/ \(([A-Z]{3})\)$/, ''), nm: '', dist: fmtN(a.km, a.km < 10 ? 1 : 0, 'km') + (a.luft ? ' Luftl.' : ''), bm, p: accP(asset, a, A) });
     }
     // Autobahn immer aufführen (Julius 3.12.): fehlt sie (OSM-Server ausgefallen), Zeile „nicht ermittelt“ statt Weglassen
-    if (kpiOk() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push(P.kpiAt.noAs ? { g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'über 60 km', bm: { m: 'keine Autobahn im Umkreis 60 km', t: null }, p: 0 }
+    if (kpiUse() && !(P.kpiList || []).some(a => a.key === 'as' && a.km != null)) out.push(P.kpiAt.noAs ? { g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'über 60 km', bm: { m: 'keine Autobahn im Umkreis 60 km', t: null }, p: 0 }
       : { g: 'a', tt: 998, n: 'Autobahn-Anschlussstelle', nm: '', dist: 'nicht ermittelt', bm: { m: 'OSM-Dienst nicht erreichbar – später neu berechnen', t: null }, p: null });
     // Verkehrsanbindung strikt nach Reisezeit (Julius 2.12.: sonst Flughafen Frankfurt vor Messe Stuttgart), höchstens 7 (Autobahn bleibt immer drin)
     // Schnellstraße nur, wenn sie schneller erreichbar ist als die Autobahn (Julius 5.12. 23:02)
@@ -8461,7 +8464,7 @@ return maplibregl$1;
         if (inC) return kt(big(cluTheme(inC), inC.br.split(/,\s*/)[0]), '', 'Cluster', `<span class="tc2">${esc(inC.n)}</span>`);
         if (PF.length) return kt(big(PF[0].nm.replace(/^.* und /, '')), '', 'Lage im Umfeld', `${PF[0].n} ${esc(PF[0].lb)} bis 1 km`);
         return null; },
-      __fern: () => { const L = kpiOk() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min) : [], A = L[0]; if (!A) return kpiOk() && P.kpiAt.noAs ? kt('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : null;
+      __fern: () => { const L = kpiUse() ? (P.kpiList || []).filter(x => /^(as|sx)$/.test(x.key) && x.min != null).sort((a, b) => a.min - b.min) : [], A = L[0]; if (!A) return kpiUse() && P.kpiAt.noAs ? kt('> 60', 'km', 'Autobahn', 'keine Autobahn im Umkreis 60 km') : null;
         return kt(fmtN(A.min, 0, ''), 'min', A.key === 'sx' ? 'Schnellstraße' : 'Autobahn', esc(cut(A.label.replace(/^(Autobahn|Schnellstraße) /, ''), 30)) + ' · ' + fmtN(A.km, A.km < 10 ? 1 : 0, 'km')); },
       __lisch: () => { const A = liA(), R = A && liRegion(A.ags); if (!A || A.sh == null) return null;
         return kt(fmtN(A.sh, 0, ''), '%', 'Industriebesatz', 'Produzierendes Gewerbe ' + A.y1 + ' · Kreis' + (R && R.sh != null ? ' · Region ' + fmtN(R.sh, 0, '%') : '')); },
@@ -8715,7 +8718,7 @@ return maplibregl$1;
     return null;
   }
   async function netRoutes(M) { for (const m of M) m.geo = await routeGeo([P.lon, P.lat], m.at).catch(() => null); return M; }
-  const netMarks = () => kzSet().asset === 'logistik' && kpiOk() ? accRows('logistik').filter(r => r.g === 'a' && r.no && r.at).map(r => ({ no: r.no, at: r.at, n: r.n })) : [];
+  const netMarks = () => kzSet().asset === 'logistik' && kpiUse() ? accRows('logistik').filter(r => r.g === 'a' && r.no && r.at).map(r => ({ no: r.no, at: r.at, n: r.n })) : [];
   // Logistiknetz in der Dossier-Karte: Julius' Zeichen-Einstellungen (Farbe, Größe, Schrift) der Landkarte, Knotenarten fest
   const dosLgiCfg = () => Object.assign({}, S.lgi && S.lgi.ov || {}, { on: true, ap: true, kv: true, hb: true, hs: true, yard: true, kreuz: false, grenze: false, gvz: false, kep: false, rast: false, hpc: false, zoll: false,
     lbl: true, legend: true, bigAll: true, sc: { ap: 0, hs: 0, hb: 0, kv: 0, yard: 0 } });
