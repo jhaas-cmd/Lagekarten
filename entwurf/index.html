@@ -652,7 +652,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 14:20</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 14:30</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -4464,7 +4464,8 @@ return maplibregl$1;
   }
   $('projSel').onchange = () => { kzAbort();
     const p = projects.find(x => x.id === $('projSel').value); if (!p) return;
-    P = JSON.parse(JSON.stringify(p)); drawRing = []; store.set('current', P.id); if (P.asset) kzSet().asset = P.asset; renderCalc(); if (kzOn) { syncKzUI(); renderKz(); if (kzStale()) runKz(); }
+    P = JSON.parse(JSON.stringify(p)); drawRing = []; store.set('current', P.id); if (P.asset) kzSet().asset = P.asset; { const K = kzSet(); if (P.kzR) K.r = P.kzR; else if (P.lon != null) { const setR = () => { K.r = START_DEF.radius[K.asset][isUrban() ? 0 : 1]; P.kzR = K.r; }; try { setR(); } catch (e) { setTimeout(() => { try { setR(); syncKzUI(); } catch (e2) {} }, 0); } } }   // 8.12.: Radius je Projekt (vorher blieb der Radius des zuletzt geöffneten Projekts stehen)
+    renderCalc(); if (kzOn) { syncKzUI(); renderKz(); if (kzStale()) runKz(); }
     $('projName').value = P.name || ''; $('kpiOut').value = P.kpi || ''; renderNotes(); renderPois(); renderHl(); relayout(false); refreshData();
   };
   $('projName').addEventListener('input', () => { P.name = $('projName').value; repaint(); if (typeof syncProjLine === 'function') syncProjLine(); });
@@ -6350,9 +6351,9 @@ return maplibregl$1;
   $('kzAnh').onchange = () => { kzSet().anh = $('kzAnh').checked; saveS(); document.body.classList.toggle('kzv-anh', kzSet().anh); if (kzOn) setTimeout(() => fitFazit($('kzRep').querySelector('.dv-anh')), 50); };
   // Nutzung wechseln: Radius und Kartenmaßstäbe der Nutzung übernehmen (START_DEF), Verkehrsziele bei Bedarf neu rechnen (Kreuze, Häfen …)
   $('kzAsset').querySelectorAll('button').forEach(b => b.onclick = () => { const a = b.dataset.a, old = kzSet().asset; if (a !== old) kzAbort(); kzSet().asset = a; P.asset = a;
-    if (a !== old) { try { kzSet().r = START_DEF.radius[a][isUrban() ? 0 : 1]; } catch (e) {} try { autoScale(); } catch (e) {} }
+    if (a !== old) { try { kzSet().r = START_DEF.radius[a][isUrban() ? 0 : 1]; P.kzR = kzSet().r; } catch (e) {} try { autoScale(); } catch (e) {} }
     saveS(); syncKzUI(); renderKz(); if (kzOn && kzStale()) runKz(); else if (kzOn && P.lon != null && !kpiOk()) computeKpi().then(() => renderKz()).catch(() => {}); });
-  $('kzR').onchange = () => { kzAbort(); kzSet().r = +$('kzR').value; saveS(); syncKzUI(); repaint(); if (kzOn) runKz(); };
+  $('kzR').onchange = () => { kzAbort(); kzSet().r = +$('kzR').value; P.kzR = kzSet().r; saveS(); syncKzUI(); repaint(); if (kzOn) runKz(); };
   // Marktmiete je Assetklasse (P.mm[asset] = {v, v2, art, d, src, t})
   const MMART = { neu: 'Neuvermietung Ø', erst: 'Neubau Erstbezug', spitze: 'Spitzenmiete', spanne: 'Marktspanne', spiegel: 'Mietspiegel' };
   const mmSync = () => { const a = kzSet().asset, M = (P.mm || {})[a] || {}; $('mmFor').textContent = '· ' + ANAME[a];
@@ -10542,7 +10543,7 @@ return maplibregl$1;
   function wzFinish() {
     const p = wzPlan(), fam = $('gsFam').value;
     P.asset = WZ.asset; P.use = WZ.use; P.started = true;
-    const K = kzSet(); K.asset = WZ.asset; K.r = p.r;
+    const K = kzSet(); K.asset = WZ.asset; K.r = p.r; P.kzR = p.r;
     S.mapIn.mi = false; S.mapIn.mk = false;                        // Mapping zum Start aus
     for (const kk of KINDS) S.zone[kk].on = false;                 // Fahrzeiten/Routing zum Start aus (Julius, 1.12.)
     if (fam === 'std') useCombo();
