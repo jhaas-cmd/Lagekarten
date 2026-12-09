@@ -650,7 +650,7 @@ return maplibregl$1;
 <body>
 <div class="app">
   <aside>
-    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 8.12. 17:55</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
+    <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="lgc"><circle cx="16" cy="16" r="14"/></clipPath></defs><circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/><g clip-path="url(#lgc)" fill="none"><path d="M7.25 31.16 L16.00 1.40 L24.75 31.16" stroke="#14284B" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="20"/><path d="M23.00 28.12 L12.50 15.06" stroke="#F0642D" stroke-width="2.2" stroke-linecap="butt"/></g></svg><div><h1>ATLAS</h1><span>axperon site analysis</span></div><b class="draft" title="Stand der Entwurfsdatei">ENTWURF · 9.12. 16:55</b><b class="devb" id="devB" hidden title="Entwicklermodus (Strg+Alt+D)">DEV</b></div>
     <button class="projline" id="projLine" title="Projekte, Ort, Sichern und Einlesen"><span><b id="plName"></b><small id="plSub"></small></span><i>▾</i></button>
 
     <div class="group"><span>01</span>Projekt</div>
@@ -5879,6 +5879,10 @@ return maplibregl$1;
     { id: 'bahn', n: 'S-Bahn- und Bahnhalte', q: ['node["railway"~"^(station|halt)$"]["station"!~"^(subway|light_rail|monorail|funicular|miniature)$"]["usage"!="tourism"]["railway:preserved"!="yes"]'], near: 3000, far: 30000, good: 800, ok: 1500, as: ['wohnen', 'buero', 'fue', 'light'], name: true, opv: true }
   ];
   const infraFor = asset => INFRA.filter(c => c.as.includes(asset));
+  // 9.12.2026 (Julius, Karlsruhe Wohnen): Einrichtungen hingen an einer Overpass-Zählung der Büros, die Wohnen gar nicht braucht –
+  // Bürozählung nur noch bei Büro, F&E, Light Industrial; Overpass-Ergänzungen mit Zeitgrenze, danach zählt, was aus den Kacheln da ist
+  const offNeed = () => ['buero', 'fue', 'light'].includes(kzSet().asset);
+  const ovLimit = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Zeitgrenze')), ms))]);
   async function loadInfra() {
     const Z = P.kz; if (!Z) return;
     const R = Z.r, L = `${P.lat.toFixed(5)},${P.lon.toFixed(5)}`, cats = INFRA;
@@ -5890,11 +5894,11 @@ return maplibregl$1;
       if (miss.length) {
         let q2 = '[out:json][timeout:60];';
         miss.forEach((c, j) => { q2 += '(' + c.q.map(x => `${x}(around:${c.far},${L});`).join('') + `)->.m${j};.m${j} ${c.name ? 'out tags center qt;' : 'out skel center qt;'}.m${j} out count;`; });
-        try { const e2 = await overpassQ(q2); let j = 0, buf = [];
+        try { const e2 = await ovLimit(overpassQ(q2), 45000); let j = 0, buf = [];
           for (const e of e2) { if (e.type === 'count') { const c = miss[j++], ds = buf.map(x => { const p = x.center || x; return { d: crow(here, [p.lon, p.lat]) * 1000, nm: (x.tags || {})['name:de'] || (x.tags || {}).name || '', p: [p.lon, p.lat] }; }).filter(x => x.d <= c.far * 1.15 + 50).sort((a, b) => a.d - b.d);
               if (ds.length) T[c.id] = { n: 0, d: Math.round(ds[0].d), nm: ds[0].nm, at: ds[0].p, pts: [] }; else { T[c.id].far = c.far; delete T[c.id].unk; } buf = []; } else buf.push(e); } } catch (e) {}
       }
-      if (T.bdens) { const o = await officeCount(); T.bdens.n = o ? o.n : null; T.bdens.list = o ? o.list : null; T.bdens.ty = o ? o.ty : null; }
+      if (T.bdens && offNeed()) { const o = await ovLimit(officeCount(), 45000).catch(() => null); T.bdens.n = o ? o.n : null; T.bdens.list = o ? o.list : null; T.bdens.ty = o ? o.ty : null; T.bdens.oc = 1; }
       if (P.kz !== Z) return;
       Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: T, src: 'tiles', v: 6, urban: T.ubahn && T.ubahn.d != null && T.ubahn.d < 6000 };
       renderKz(); snap(); return;
@@ -5944,7 +5948,7 @@ return maplibregl$1;
     if (P.kz !== Z) return;
     if (bad) { console.warn('Infrastruktur: ' + bad + ' Treffer außerhalb des Umkreises verworfen – Zwischenspeicher wird geleert'); DBC.set('ovp:' + q, { t: 0, v: [] }); OVQ.delete(q); }
     if (!out.erhol) out.erhol = { n: 0, d: null, unk: 2500 };
-    { const o = await officeCount(); out.bdens = { n: o ? o.n : null, list: o ? o.list : null, ty: o ? o.ty : null }; }
+    if (offNeed()) { const o = await ovLimit(officeCount(), 45000).catch(() => null); out.bdens = { n: o ? o.n : null, list: o ? o.list : null, ty: o ? o.ty : null, oc: 1 }; } else out.bdens = { n: null };
     Z.infra = { at: Date.now(), r: R, lon: P.lon, lat: P.lat, items: out, bad, v: 6, urban: out.ubahn && out.ubahn.d != null && out.ubahn.d < 6000 };
     renderKz(); snap();
   }
@@ -6308,7 +6312,8 @@ return maplibregl$1;
   const ANAME = { wohnen: 'Wohnen', buero: 'Büro', light: 'Light Industrial', logistik: 'Logistik', fue: 'Forschung & Entwicklung' };
   const kzSet = () => { S.kz = S.kz || { asset: 'wohnen', r: 1000 }; return S.kz; };
   const infraStale = () => { const I = P.kz && P.kz.infra; return !I || (I.v || 1) < 6 || I.r !== P.kz.r || !samePt(I) || INFRA.some(c => !(c.id in (I.items || {})))
-    || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol)); };   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
+    || (I.items.erhol && I.items.erhol.d != null && !('gd' in I.items.erhol))   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
+    || (offNeed() && I.items.bdens && !I.items.bdens.oc && !('ty' in I.items.bdens)); };   // Wechsel zu Büro/F&E/Light: Bürozählung nachholen   // ältere Naherholung ohne getrennte Wasser-/Grün-Entfernung
   // 8.12.: Anzeigen und Bewerten mit jedem vorhandenen Ergebnis für diesen Ort (auch wenn es zum Neurechnen ansteht) – vorher verschwanden die Fahrzeiten nach 3/15 min
   const kpiUse = () => !!(P.kpiList && P.kpiList.length && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && P.kpiAt.v >= 6);
   const kpiOk = () => !!(P.kpiList && P.kpiAt && P.kpiAt.lon === P.lon && P.kpiAt.lat === P.lat && (P.kpiAt.v === 9 || ((P.kpiAt.v === 8 || P.kpiAt.v === 7 || (P.kpiAt.v === 6 && P.kpiList.some(a => a.key === 'as'))) && !P.kpiList.some(a => a.luft))) && !P.kpiList.some(a => !a.luft && a.km > 15 && a.min > 0 && a.km / (a.min / 60) < 24))   // 8.12. (Böblingen: Flughafen Stuttgart 29 km in 79 min) – unplausibel langsame Strecken einmal neu   // 8.12.: ältere Ergebnisse mit Luftlinien-Zielen einmal neu (OSRM-Ausweiche)
@@ -7313,7 +7318,7 @@ return maplibregl$1;
     }
     const out = [{ h: secH('', 'Makrolage', locN + ' · ' + (RG ? 'Region ' + RG.name : 'Region') + ' · Deutschland') + mapH + mLegend(RG ? 'Region ' + RG.name : 'Region', locN + ' (' + (sb ? sb.lvl : 'Kreis') + ')') + `<div class="mtiles">${tiles}</div>`, brk: true }];
     out.push({ h: `<div class="mgrid">${cB || NA('Bevölkerung · Entwicklung und Prognose', 140)}${cS || NA('Beschäftigte am Arbeitsort', 140)}</div>` });
-    out.push({ h: `<div class="mgrid">${cK || NA('Kaufkraft', 140)}${cW || NA('Wirtschaftsstruktur', 140)}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis, auf die Standortlinie übertragen)</div>` });
+    out.push({ h: `<div class="mgrid">${cK || NA('Kaufkraft', 140)}${cW || NA('Wirtschaftsstruktur', 140)}</div><div class="tsrc">Quelle: INKAR (BBSR), Gemeinde, sonst Kreis · Region = Raumordnungsregion · Prognose: BBSR 2045 (Kreis, auf die Standortlinie übertragen)</div>`, fit: true });
     return out;
   }
   // Eigene Arbeitgeber (freiwillig, Projekteinstieg Schritt 9 und Lagedossier): Standort über die Ortssuche „<Name> <Ort>“ (bis 40 km)
@@ -8234,7 +8239,9 @@ return maplibregl$1;
       SEC.mak.push({ h: bigTable100() });
     }
     else if (!accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accEmpty('Verkehrsanbindung', 'Erreichbarkeiten')}</div>` });
-    else if (accA) SEC.mak.push({ h: `<div class="dmikt dmak">${accA}</div><div class="tsrc">Auto über das Straßennetz (Valhalla) mit Zuschlag für üblichen Verkehr · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst geschätzt</div>` });
+    else if (accA) { const tb = { h: `<div class="dmikt dmak">${accA}</div><div class="tsrc">Auto über das Straßennetz (Valhalla) mit Zuschlag für üblichen Verkehr · Bahn aus dem Fahrplan (Transitous, Werktag 7:30), sonst geschätzt</div>` }, lb = SEC.mak[SEC.mak.length - 1];
+      // Wohnen (9.12., Karlsruhe): Tabelle in den letzten Diagrammblock, damit dessen Diagramme schrumpfen, statt dass die Tabelle allein auf eine neue Seite rutscht
+      if (asset === 'wohnen' && lb && lb.fit) lb.h += tb.h; else SEC.mak.push(tb); }
     SEC.mak.push(...MKT);
     // 3 Mikrolage: je Ziel Entfernung, bestes Verkehrsmittel mit Zeit und Ampel
     const GU = Z && Z.infra && Z.infra.items && Z.infra.items.gewu;
