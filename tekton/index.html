@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEKTON · axperon building analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@300;400;500;700&display=swap">
+<style>
+  :root { --font: 'Inter', system-ui, sans-serif; --navy: #14284B; --orange: #F0642D; --mute: #5A6B85; --line: #DDE3EC; --soft: #F4F6F9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 400 14px/1.5 var(--font); color: var(--navy); background: #fff; }
+  header { display: flex; align-items: center; gap: 11px; padding: 22px 40px; border-bottom: 1px solid var(--line); }
+  .logo { width: 40px; height: 40px; flex: 0 0 auto; }
+  header h1 { font: 800 23px/1 'Archivo', var(--font); letter-spacing: .3em; margin: 0 0 5px; }
+  header span { display: block; font: 500 8.5px/1.2 var(--font); letter-spacing: .13em; text-transform: uppercase; color: var(--mute); }
+  header nav { margin-left: auto; font: 500 11px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; }
+  header nav a { color: var(--mute); text-decoration: none; margin-left: 22px; }
+  header nav a:hover { color: var(--navy); }
+  main { max-width: 1040px; margin: 0 auto; padding: 44px 40px 60px; }
+  .kick { font: 500 10px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--mute); margin-bottom: 10px; }
+  h2 { font: 900 34px/1.05 'Archivo', var(--font); letter-spacing: .01em; text-transform: uppercase; margin: 0 0 14px; }
+  h2 em { font-style: normal; color: var(--orange); }
+  .lead { max-width: 620px; color: var(--mute); margin: 0 0 36px; }
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-bottom: 40px; border-top: 1.3px solid var(--navy); border-bottom: 1px solid var(--line); }
+  .flow div { padding: 14px 16px 16px 0; }
+  .flow b { display: block; font: 800 11px/1 'Archivo', var(--font); color: var(--orange); letter-spacing: .1em; margin-bottom: 6px; }
+  .flow p { margin: 0; font-size: 12.5px; }
+  .grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; }
+  .card { background: var(--soft); border-radius: 3px; padding: 22px 24px; }
+  .card h3 { font: 700 15px/1.2 var(--font); margin: 0 0 6px; }
+  .card p { margin: 0 0 16px; color: var(--mute); font-size: 13px; }
+  .btn { display: inline-block; background: var(--navy); color: #fff; text-decoration: none; font: 600 12px/1 var(--font); letter-spacing: .04em; padding: 11px 16px; border-radius: 3px; }
+  .btn:hover { background: #0B3C6B; }
+  .btn.off { background: #C9D0DB; pointer-events: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font: 500 9.5px/1 var(--font); letter-spacing: .12em; text-transform: uppercase; color: var(--mute); padding: 0 8px 8px 0; border-bottom: 1.3px solid var(--navy); }
+  td { padding: 9px 8px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 1.3px solid var(--navy); }
+  td.nm { font-weight: 600; white-space: nowrap; }
+  td.nm code { font: 500 12px/1 ui-monospace, Menlo, monospace; }
+  td.dl a { color: var(--navy); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  td.dl a:hover { color: var(--orange); }
+  .empty td { color: var(--mute); font-style: italic; }
+  .note { margin-top: 12px; font-size: 11px; color: var(--mute); }
+  footer { max-width: 1040px; margin: 0 auto; padding: 18px 40px 40px; border-top: 1px solid var(--line); font: 500 9.5px/1 var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--mute); display: flex; justify-content: space-between; }
+  @media (max-width: 760px) { .grid, .flow { grid-template-columns: 1fr; } header, main { padding-left: 20px; padding-right: 20px; } }
+</style>
+</head>
+<body>
+<header>
+  <!-- Logo: Kreis wie ATLAS, kräftiges T, orange Höhenkote ±0,00 am Fuß des Stamms -->
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><clipPath id="tc"><circle cx="16" cy="16" r="14"/></clipPath></defs>
+    <circle cx="16" cy="16" r="14" fill="none" stroke="#14284B" stroke-width="1.5"/>
+    <g clip-path="url(#tc)"><path d="M6.5 9.5 H25.5 M16 9.5 V31" stroke="#14284B" stroke-width="3" fill="none"/>
+      <path d="M18.6 22.6 H26" stroke="#F0642D" stroke-width="1.2"/><path d="M19.2 18.4 H24.4 L21.8 22.6 Z" fill="#F0642D"/></g></svg>
+  <div><h1>TEKTON</h1><span>axperon building analysis</span></div>
+  <nav><a href="#pruefung">Prüfseite</a><a href="#skripte">Skripte</a><a href="../">ATLAS</a></nav>
+</header>
+<main>
+  <div class="kick">Axperon · Architektur · Bestand und Potenzial</div>
+  <h2>Vom Plan zum <em>Modell</em></h2>
+  <p class="lead">DWG oder Planscan rein, sauber sortierte Vectorworks-Datei nach dem TEKTON-Klassenbaum heraus – Grundlage für 3D-Bestand, Planung und Raumbuch.</p>
+  <div class="flow">
+    <div><b>01</b><p>DWG oder Planscan hochladen, Nullpunkt ±0,00 festlegen</p></div>
+    <div><b>02</b><p>Sortieren nach dem TEKTON-Klassenbaum</p></div>
+    <div><b>03</b><p>Prüfen auf der Prüfseite</p></div>
+    <div><b>04</b><p>Import in Vectorworks, Raumbuch</p></div>
+  </div>
+  <div class="grid">
+    <section class="card" id="pruefung">
+      <h3>Prüfseite</h3>
+      <p>Ergebnis vor dem Import in Vectorworks kontrollieren.</p>
+      <a class="btn off" id="pruefBtn" href="#">Prüfseite folgt</a>
+    </section>
+    <section id="skripte">
+      <table><thead><tr><th>Skript</th><th>Zweck</th><th></th></tr></thead><tbody id="skList"><tr class="empty"><td colspan="3">Skripte werden geladen …</td></tr></tbody></table>
+      <div class="note">Python 3 · Aufruf jeweils im Kopf des Skripts beschrieben</div>
+    </section>
+  </div>
+</main>
+<footer><span>TEKTON · axperon building analysis</span><span>GIEAG · München</span></footer>
+<script>
+  // Inhalt aus skripte.json: {pruefseite, skripte: [{datei, zweck}]} – neue Skripte nur dort eintragen und in skripte/ ablegen
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  fetch('skripte.json', { cache: 'no-store' }).then(r => r.json()).then(M => {
+    const L = M.skripte || [], tb = document.getElementById('skList');
+    tb.innerHTML = L.length ? L.map(s => `<tr><td class="nm"><code>${esc(s.datei)}</code></td><td>${esc(s.zweck)}</td><td class="dl"><a href="skripte/${encodeURIComponent(s.datei)}" download>⇩ Laden</a></td></tr>`).join('')
+      : '<tr class="empty"><td colspan="3">Noch keine Skripte abgelegt.</td></tr>';
+    if (M.pruefseite) fetch(M.pruefseite, { method: 'HEAD' }).then(r => { if (r.ok) { const b = document.getElementById('pruefBtn'); b.href = M.pruefseite; b.textContent = 'Prüfseite öffnen'; b.classList.remove('off'); } }).catch(() => {});
+  }).catch(() => { document.getElementById('skList').innerHTML = '<tr class="empty"><td colspan="3">Liste nicht erreichbar (Seite bitte über GitHub Pages öffnen).</td></tr>'; });
+</script>
+</body>
+</html>
