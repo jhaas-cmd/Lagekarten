@@ -18,6 +18,10 @@ Aufruf:
   python3 tekton_schraffuren.py plan.dxf --toleranz 2    → Toleranz in mm (Standard 5 mm)
   python3 tekton_schraffuren.py plan.dxf --nur-pruefen   → nur Bericht, keine neue Datei
 
+Als Regel in der TEKTON-Konvertierung (vor dem Sortieren in den Klassenbaum):
+  from tekton_schraffuren import schraffuren_zusammenfuehren
+  bericht = schraffuren_zusammenfuehren(doc)        # doc = geöffnete ezdxf-Zeichnung
+
 Benötigt: Python 3, ezdxf (pip install ezdxf). DWG vorher als DXF speichern.
 """
 import argparse, math, sys
@@ -137,6 +141,20 @@ def process(container, tol, flat, rep, dry):
         rep['schraffuren'] += 1
 
 
+def schraffuren_zusammenfuehren(doc, toleranz_mm=5.0, nur_pruefen=False):
+    """Regel für die TEKTON-Konvertierung: vor dem Sortieren in den Klassenbaum aufrufen.
+    Ändert das geöffnete ezdxf-Dokument direkt und gibt den Bericht (dict) zurück."""
+    mm = UNIT_MM.get(doc.header.get('$INSUNITS', 0), 1.0)
+    tol = toleranz_mm / mm
+    rep = {'schraffuren': 0, 'paare': 0, 'neu': 0, 'ohne_rand': 0, 'leer': 0, 'fehler': [],
+           'muster': defaultdict(int), 'paar_ebenen': defaultdict(int), 'mm': mm}
+    process(doc.modelspace(), tol, tol / 2, rep, nur_pruefen)
+    for blk in doc.blocks:
+        if not blk.is_any_layout:
+            process(blk, tol, tol / 2, rep, nur_pruefen)
+    return rep
+
+
 def main():
     ap = argparse.ArgumentParser(description='TEKTON: Schraffuren und deckungsgleiche Umrandungen zu einem Objekt zusammenführen')
     ap.add_argument('dxf'); ap.add_argument('--toleranz', type=float, default=5.0, help='mm, Standard 5')
@@ -144,15 +162,7 @@ def main():
     a = ap.parse_args()
     src = Path(a.dxf)
     doc = ezdxf.readfile(src)
-    mm = UNIT_MM.get(doc.header.get('$INSUNITS', 0), 1.0)
-    tol = a.toleranz / mm                  # Toleranz in Zeichnungseinheiten
-    flat = tol / 2                         # Bögen feiner zerlegen als die Toleranz
-    rep = {'schraffuren': 0, 'paare': 0, 'neu': 0, 'ohne_rand': 0, 'leer': 0, 'fehler': [],
-           'muster': defaultdict(int), 'paar_ebenen': defaultdict(int)}
-    process(doc.modelspace(), tol, flat, rep, a.nur_pruefen)
-    for blk in doc.blocks:
-        if not blk.is_any_layout:
-            process(blk, tol, flat, rep, a.nur_pruefen)
+    rep = schraffuren_zusammenfuehren(doc, a.toleranz, a.nur_pruefen); mm = rep['mm']
 
     L = [f'TEKTON · Schraffuren und Umrandungen · {src.name}',
          f'Einheit: 1 = {mm:g} mm · Toleranz {a.toleranz:g} mm', '',
