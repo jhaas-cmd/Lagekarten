@@ -1,4 +1,6 @@
 {
   "pruefseite": "pruefung.html",
-  "skripte": []
+  "skripte": [
+    { "datei": "tekton_schraffuren.py", "zweck": "Schraffur und deckungsgleiche Umrandung zu einem Objekt zusammenführen (DXF); Schraffuren ohne Rand bekommen eine Umrandung. Bericht: Muster je Ebene für die Klassenfüllung." }
+  ]
 }
